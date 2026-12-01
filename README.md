@@ -1,6 +1,6 @@
 # Magdalen College School Simulator
 
-**[Play the public multiplayer simulator](https://mcs-simulator.kailunli001221.workers.dev/)**
+**[Play the public multiplayer simulator at mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/)**
 
 Explore Magdalen College School and its surrounding Oxford streets on foot or by bike. Cross the two branches of the Cherwell from School Field, ride over Magdalen Bridge and turn onto High Street. Real street lengths and building footprints come from OpenStreetMap. The game runs in a WebGL 2 browser on desktop or mobile.
 
@@ -71,7 +71,9 @@ node --test tests/*.test.mjs
 
 To test a running instance, use `node scripts/check-live.mjs <simulator-url>`. It checks that both clients can join, receive movement and leave.
 
-The included Cloudflare Workers configuration serves `web/` and the multiplayer API together. From a Cloudflare-authenticated environment, run `npx wrangler deploy`. Wrangler creates the `CampusRoom` Durable Object using the migration in `wrangler.jsonc`. Local development uses the in-memory room with the same protocol. A static web host can serve solo play from `web/`. Multiplayer requires the API.
+Cloudflare Pages serves `web/` at [mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/). Its `/api/presence` function forwards requests to the multiplayer Worker through the `CAMPUS` service binding. The Worker owns the existing shared room and redirects visitors who open the earlier address to Pages.
+
+From the repository root, deploy changes to the room with `npx wrangler@4 deploy --config server/wrangler.jsonc`. Publish the site and Pages Function with `npx wrangler@4 pages deploy web --project-name mcs-simulator --branch main --force`. Check the public release with `node scripts/check-live.mjs https://mcs-simulator.pages.dev`.
 
 For an optional Sites deployment, supply the project’s own `.openai/hosting.json` locally with its `project_id`, `"d1": "DB"` and `"r2": null`. Its self-contained Worker uses the checked-in SQLite migration in `drizzle/`. Build and verify the Worker with the following commands.
 

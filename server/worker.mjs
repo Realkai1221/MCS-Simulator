@@ -15,6 +15,9 @@ export default {
       if (env.DB) return handleD1Presence(request, env.DB);
       return reply({ error: 'Multiplayer is unavailable' }, 503);
     }
-    return env.ASSETS.fetch(request);
+    const target = new URL(request.url);
+    target.protocol = 'https:';
+    target.host = 'mcs-simulator.pages.dev';
+    return Response.redirect(target.href, 308);
   },
 };
