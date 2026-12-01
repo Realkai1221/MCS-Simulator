@@ -8,6 +8,7 @@ import { groundMaterial } from './ground-material.js';
 import { buildRoadscape } from './roadscape.js';
 import { applyAerialGround } from './aerial-ground.js';
 import {buildStreetFurniture, streetFurnitureLayout} from './street-furniture.js';
+import {magdalenBridgeFixture} from './magdalen-bridge-fixtures.js';
 import {
   BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
   BOX, CYL,
@@ -318,6 +319,7 @@ export class City {
     for (let i = 0; i < F.length; i += 4) {
       if (street.replaced.has(i)) continue;
       const kind = kinds[F[i]];
+      if (magdalenBridgeFixture(kind,F[i+1],F[i+2])) continue;
       if (!byKind.has(kind)) byKind.set(kind, []);
       byKind.get(kind).push([F[i + 1], F[i + 2], F[i + 3]]);
     }

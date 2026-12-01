@@ -58,7 +58,7 @@ function lantern(art,base,angle) {
   const foot=ring(.142,2.22), brim=ring(.234,2.64), eaves=ring(.270,2.68);
   for(let i=0;i<6;i++){
     const j=(i+1)%6;
-    art.surface([foot[i],foot[j],brim[j],brim[i]],'#c6cdc7','glass');
+    art.surface([foot[i],foot[j],brim[j],brim[i]],'#c6cdc7','lanternGlass');
     art.beam(foot[i],brim[i],.019,.019,iron);
     art.surface([brim[i],brim[j],eaves[j],eaves[i]],edgeIron);
     art.surface([eaves[i],eaves[j],[x,y+2.82,z]],iron);

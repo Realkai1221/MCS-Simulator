@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import {buildingUniforms} from './geom.js';
 
 const glazingSky = {value: new THREE.Color('#a4bdcb')};
+// Same warm emission and full-night intensity as the Oxford street lamps.
+const lanternGlow = {value: new THREE.Color('#ffcf86').multiplyScalar(2.2)};
 export function updateGlazing(environment) {
   glazingSky.value.copy(environment.uniforms.horizon.value);
 }
@@ -140,9 +143,20 @@ export function makeArt(scene) {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(data.positions,3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(data.colors,3));
       geo.computeVertexNormals();
-      const mat = materials[key].clone();
-      mat.onBeforeCompile=materials[key].onBeforeCompile;
-      mat.customProgramCacheKey=materials[key].customProgramCacheKey;
+      const source=materials[key==='lanternGlass' ? 'glass' : key];
+      const mat = source.clone();
+      mat.onBeforeCompile=source.onBeforeCompile;
+      mat.customProgramCacheKey=source.customProgramCacheKey;
+      if(key==='lanternGlass') {
+        mat.customProgramCacheKey=()=>'mcs-surface-lantern-glass';
+        mat.onBeforeCompile=shader=>{
+          source.onBeforeCompile(shader);
+          shader.uniforms.uLampNight=buildingUniforms.uNight;
+          shader.uniforms.uLampGlow=lanternGlow;
+          shader.fragmentShader='uniform float uLampNight;\nuniform vec3 uLampGlow;\n'+shader.fragmentShader
+            .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n  totalEmissiveRadiance += uLampGlow*uLampNight;');
+        };
+      }
       mat.vertexColors=true; mat.side=THREE.DoubleSide;
       const mesh = new THREE.Mesh(geo,mat);
       mesh.name='Campus '+key+' surfaces';

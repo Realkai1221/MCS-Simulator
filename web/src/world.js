@@ -20,6 +20,7 @@ import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.
 import { campusDestinations } from './sports-destinations.js';
 import { streetPlaces } from './street-places.js';
 import { drawCherwellShoreline } from './riverbank.js';
+import { drawMagdalenBridge } from './magdalen-bridge.js';
 import { ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
 import { drawBigSchoolForecourt } from './big-school-forecourt.js';
@@ -86,8 +87,9 @@ function drawLandmarks(scene, data, terrain) {
   return frames;
 }
 
-function drawBridges(art, bridges, terrain) {
+function drawBridges(art, bridges, terrain, scene) {
   for (const b of bridges) {
+    if (drawMagdalenBridge(art,b,terrain,scene)) continue;
     const point=(u, v, extra=0) => {
       const [x,z]=bridgePoint(b,u,v);
       return [x,crossingHeight(b,u,v,terrain)+extra,z];
@@ -245,7 +247,7 @@ export function createWorld(scene,data,options={}) {
   const forecourt=drawBigSchoolForecourt(scene,data,terrain);
   const bridges=getCrossings(data,terrain);
   const landscape=makeArt(scene);
-  drawBridges(landscape,bridges,terrain);
+  drawBridges(landscape,bridges,terrain,scene);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   const parking=drawSchoolCarPark(scene,data,terrain);
@@ -270,6 +272,7 @@ export function createWorld(scene,data,options={}) {
     if (x<minX+r || x>maxX-r || z<minZ+r || z>maxZ-r) return true;
     if(blocked(x,z) || blocked(x+r,z) || blocked(x-r,z) || blocked(x,z+r) || blocked(x,z-r)) return true;
     const crossing=getCrossingAt(bridges,x,z);
+    if(crossing?.edgeClearance!==undefined) return crossing.edgeClearance<=r;
     if(crossing) return Math.abs(crossing.u)<crossing.b.length*.47 && Math.abs(crossing.v)>crossing.b.width/2-r;
     return river.contains(x,z);
   }

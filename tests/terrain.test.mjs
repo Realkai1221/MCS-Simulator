@@ -12,7 +12,7 @@ registerHooks({resolve(specifier,context,next) {
 }});
 const THREE=await import('three');
 const {createWorld}=await import('../web/src/world.js');
-const {bridgePoint}=await import('../web/src/world-data.js');
+const {bridgePoint,crossingHeight}=await import('../web/src/world-data.js');
 const {IFFLEY_MODELS}=await import('../web/src/iffley-buildings.js');
 const {drawBigSchoolForecourt}=await import('../web/src/big-school-forecourt.js');
 const {ringOf}=await import('../web/src/geom.js');
@@ -158,6 +158,20 @@ test('both White Bridges have continuous playable ramps from measured banks and 
     assert.ok(world.heightAt(b.x,b.z)>terrain.waterLevel+1.5);
     const [x,z]=bridgePoint(b,0,b.width/2+2);
     assert.equal(world.collides(x,z),true);
+  }
+});
+
+test('the public bridge walk follows its shaped pavements, solid railings and deck elevation',()=>{
+  const b=world.map.bridges.find(span=>span.id==='w1154991954');
+  for(const [u,v,blocked] of [[-43,6.24,false],[-43,-5.42,false],[-43,7.5,true],[-43,-7.01,true],[-6,7.55,false]]) {
+    const [x,z]=bridgePoint(b,u,v);
+    assert.equal(world.collides(x,z),blocked,`bridge pavement at ${u},${v}`);
+    if (!blocked) assert.ok(Math.abs(world.heightAt(x,z)-crossingHeight(b,u,v,terrain))<.001);
+  }
+  for(const id of ['magdalen-bridge','school-field','quincentenary']) {
+    const view=world.views.find(view=>view.id===id);
+    assert.ok(view && view.eye.every(Number.isFinite) && view.target.every(Number.isFinite),id);
+    assert.deepEqual(world.freeSpot(...view.arrival,0),view.arrival,id+' arrival has player clearance');
   }
 });
 

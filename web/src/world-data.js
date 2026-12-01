@@ -1,5 +1,7 @@
 import {centroidOf, obb, pointInRing, ringOf} from './geom.js';
 import {IFFLEY_MODELS} from './iffley-buildings.js';
+import {MAGDALEN_BRIDGE_ID, magdalenBridgeCrossing} from './magdalen-bridge-plan.js';
+import {magdalenBridgeFixture} from './magdalen-bridge-fixtures.js';
 import {streetFurnitureLayout, streetFurnitureObstacles} from './street-furniture.js';
 
 export const MODELS = new Map([
@@ -104,7 +106,13 @@ export function crossingHeight(b,u,v,terrain) {
 export function getCrossingAt(bridges,x,z) {
   for (const b of bridges) {
     const dx=x-b.x, dz=z-b.z, u=dx*b.c+dz*b.s, v=-dx*b.s+dz*b.c;
-    if (Math.abs(u)>b.length/2+(b.approach || 1.2) || Math.abs(v)>b.width/2+1) continue;
+    if (Math.abs(u)>b.length/2+(b.approach || 1.2)) continue;
+    if (b.id===MAGDALEN_BRIDGE_ID && Math.abs(u)<=b.length/2) {
+      const crossing=magdalenBridgeCrossing(b,u,v);
+      if (crossing) return crossing;
+      continue;
+    }
+    if (Math.abs(v)>b.width/2+1) continue;
     if (Math.abs(v)<=b.width*(Math.abs(u)>b.length/2 ? .5 : .42) || b.rings && pointInRing(x,z,b.rings[0])) return {b,u,v};
   }
   return null;
@@ -167,7 +175,11 @@ export function propObstacles(data) {
   for(let i=0;i<data.furniture.length;i+=4) {
     if(street.replaced.has(i)) continue;
     const [index,x,z,angle]=data.furniture.slice(i,i+4);
-    const size=sizes[data.furnitureKinds[index]];
+    const kind=data.furnitureKinds[index];
+    // Bridge lanterns stand on the solid parapets. The six separate bench
+    // footprints still match their slatted replacements on the pavement.
+    if (kind==='lamp' && magdalenBridgeFixture(kind,x,z)) continue;
+    const size=sizes[kind];
     if(!size) continue;
     const c=Math.cos(angle),s=Math.sin(angle);
     const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{

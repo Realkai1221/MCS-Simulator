@@ -197,3 +197,28 @@ test('the twelve parapet lanterns and six seats replace exactly their mapped and
     assert.ok(top-deck(u,v)>3.1 && top-deck(u,v)<4.55,'Lantern above its stone die');
   }
 });
+
+test('lantern glazing shares the city night cycle and preserves daytime glazing', async()=>{
+  const {City}=await import('../web/src/world-city.js');
+  const lantern=surveyed.scene.getObjectByName('Campus lanternGlass surfaces');
+  assert.equal(lantern.geometry.attributes.position.count,12*6*6);
+  const scene=new THREE.Group(), art=makeArt(scene);
+  art.surface([[0,0,0],[1,0,0],[0,1,0]],'#aaa','glass');
+  art.finish();
+  function compile(material) {
+    const shader={...THREE.ShaderLib.phong,uniforms:{}};
+    material.onBeforeCompile(shader);
+    return shader.uniforms;
+  }
+  const glass=scene.children[0].material, lit=compile(lantern.material), unlit=compile(glass);
+  assert.equal(lit.uGlazingSky,unlit.uGlazingSky);
+  assert.equal(unlit.uLampNight,undefined);
+  assert.notEqual(glass.customProgramCacheKey(),lantern.material.customProgramCacheKey());
+  const city=new City(data,{quality:'low'});
+  for(const night of [0,.5,1,0]) {
+    city.setNight(night);
+    const head=city.lampHeadMat.emissive.clone().multiplyScalar(city.lampHeadMat.emissiveIntensity);
+    const pane=lit.uLampGlow.value.clone().multiplyScalar(lit.uLampNight.value);
+    assert.deepEqual(pane.toArray(),head.toArray());
+  }
+});

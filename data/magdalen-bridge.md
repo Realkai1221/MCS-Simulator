@@ -12,12 +12,9 @@ The 135.72 m centreline runs northwest to southeast. Its midpoint is world x/z `
 
 Arch rises, towpath clearances and carving dimensions are estimated from the elevations and photographs. The outside western towpath barrel fits beneath the landward bridge approach. Ground can conceal parts of the land arches. The level-terrain fallback compresses that outer opening inside its shorter deck. Stone colours, individual joints and lamp mouldings are procedural. [Environment Agency terrain survey](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/SP5005)
 
-## Integration on base 964f58f
+## Bridge rendering and walking
 
-- In `world.js`, pass `scene` as the fourth argument to `drawBridges`. At the start of its bridge loop, use `if (drawMagdalenBridge(art, b, terrain, scene)) continue;`. Import the function from `./magdalen-bridge.js`. The caller owns the existing landscape batch and calls `art.finish()` once. The function places the shared baluster mesh in the same world-space scene.
-- In `world-data.js`, import `MAGDALEN_BRIDGE_ID` and `magdalenBridgeCrossing` from `./magdalen-bridge-plan.js`. In `getCrossingAt`, immediately after computing `u,v`, handle this ID while `Math.abs(u) <= b.length / 2`. Return the result of `magdalenBridgeCrossing(b,u,v)` if it exists. Otherwise continue to the next bridge. Beyond those two endpoints use the existing approach calculation.
-- In `world.js`’s `collides`, before the ordinary crossing-width check, use `if (crossing?.edgeClearance !== undefined) return crossing.edgeClearance <= r;`. Rendering and walking now follow the same variable-width parapets and both lookouts.
-- Import `magdalenBridgeFixture` from `./magdalen-bridge-fixtures.js`. In `City.buildFurniture`, skip a raw item when `magdalenBridgeFixture(kind,x,z)` returns a value. In `propObstacles`, skip results `'lamp'` and `'synthetic'`. Keep `'bench'` obstacles at their original positions and orientations. The classifier covers the twelve stone-mounted lamps, six seats and five duplicate generated streetlights. The authored lantern faces use the existing `glass` material.
+The bridge uses the same deck profile for drawing and movement. Each pavement follows its own parapet line, including the wider seating bays over the island. The original bench footprints still match the seats. Lamp posts sit on the solid parapets. Their twelve lanterns share a batch for all 72 glazed panes, which reflect the sky by day and glow with the other Oxford street lights at night.
 
 ## Checked views
 
