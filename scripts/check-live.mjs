@@ -38,12 +38,14 @@ const [aerial, terrain] = await Promise.all(['oxford-aerial.json','oxford-terrai
 }));
 assert.deepEqual(aerial.bounds,map.bounds,'survey image covers the plotted district');
 assert.equal(terrain.localSurveyDate,map.heightSurvey.localSurveyDate,'matched ground and height surveys');
-const [photograph, grid] = await Promise.all([aerial.image,terrain.file].map(async name => {
+const [photograph, flyoverPhoto, grid] = await Promise.all([aerial.image,'oxford-aerial-ground.webp',terrain.file].map(async name => {
   const response = await fetch(new URL(name,dataRoot));
   assert.equal(response.status,200,name);
   return Buffer.from(await response.arrayBuffer());
 }));
 assert.equal(photograph.toString('ascii',8,12),'WEBP','aerial photograph');
+assert.equal(flyoverPhoto.toString('ascii',8,12),'WEBP','masked aerial ground texture');
+assert.ok(flyoverPhoto.length < photograph.length,'the flyover uses the compact photograph');
 assert.equal(grid.length,terrain.width*terrain.height*2,'16-bit elevation grid');
 assert.equal(createHash('sha256').update(grid).digest('hex'),terrain.sha256,'survey checksum');
 const a = randomBytes(16).toString('hex'), b = randomBytes(16).toString('hex');

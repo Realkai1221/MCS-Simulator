@@ -1,6 +1,6 @@
 # Magdalen College School Simulator
 
-**[Play the public multiplayer simulator at mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/)** · [Start at the White Bridges](https://mcs-simulator.pages.dev/#white-bridges) · [Open the aerial map](https://mcs-simulator.pages.dev/#aerial)
+**[Play the public multiplayer simulator at mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/)** · [Start at the White Bridges](https://mcs-simulator.pages.dev/#white-bridges) · [Visit Iffley Road](https://mcs-simulator.pages.dev/#iffley-road) · [Open the aerial map](https://mcs-simulator.pages.dev/#aerial)
 
 Explore Magdalen College School and its surrounding Oxford streets on foot or by bike. Cross the two branches of the Cherwell from School Field, ride over Magdalen Bridge and turn onto High Street. Real street lengths and building footprints come from OpenStreetMap. The game runs in a WebGL 2 browser on desktop or mobile.
 
@@ -18,6 +18,7 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 
 ## Explore
 
+- **Iffley Road.** Walk past the Science Block, the 1928 Building and the Colin Sanders Building as they stood before the planned redevelopment. Their exterior models follow mapped footprints, LiDAR roof profiles and published school and planning illustrations. Window divisions and joinery are approximate. [Planning elevations and photographs](https://mycouncil.oxford.gov.uk/documents/s87926/Magdalen%20College%20School%2025.02092.FUL%20-%20Presentation.pdf)
 - **White Bridges.** Follow the 2020 LiDAR terrain across the riverbanks to School House. Near the bridges, desktop water reflects the actual trees, rails and façades. Touch devices use sky reflections to keep the scene lightweight. The six mapped Milham Ford tennis courts have painted lines and nets.
 - **Aerial photography.** Select **Aerial** on the campus map to see the Environment Agency’s 11 January 2014 photograph under the building outlines, courts and sports-ground boundary. The same view appears on the minimap. The winter photograph shows floodwater on parts of the meadow and predates later construction. In 3D, the photograph fades into view on distant ground. Flooded meadows, the redeveloped Richard Record site and mapped hard surfaces keep their present-day appearance.
 - **Campus map.** The map highlights the Iffley Road school buildings, Milham Ford courts and Christ Church Sports Ground. Zoom in to see the individual footprints. Seven discovery stops include School House, the White Bridges, School Field, the pavilion, the Cherwell, Big School and the view of Magdalen College’s Great Tower. Click a point in the playable area to travel to nearby walkable ground. The minimap rotates with the camera and shows nearby players and your run target.
@@ -61,7 +62,7 @@ Run `python tools/build_aerial_ground.py` with Pillow 13.0.0 to rebuild the mobi
 | Implementation | Where to look |
 | --- | --- |
 | Geographic source, projection and landmark records | `tools/fetch_osm.py`, `tools/build_world.py`, `web/data/world.json` |
-| Buildings, windows, clock cupola and Oxford skyline | `web/src/world-buildings.js` |
+| Iffley Road exteriors, riverside landmarks and Oxford skyline | `web/src/iffley-buildings.js`, `web/src/world-buildings.js` |
 | World geometry, collision and bridge elevations | `web/src/world.js`, `web/src/world-city.js`, `web/src/geom.js` |
 | Oxford sun, night sky, weather and time controls | `web/src/env.js`, `web/src/time-controls.js` |
 | Character, camera, input and bike | `web/src/player.js`, `web/src/input.js`, `web/src/outfits.js` |

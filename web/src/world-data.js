@@ -1,6 +1,8 @@
 import {centroidOf, obb, pointInRing, ringOf} from './geom.js';
+import {IFFLEY_MODELS} from './iffley-buildings.js';
 
 export const MODELS = new Map([
+  ...IFFLEY_MODELS,
   ['w130878031', 'school-house'], ['w130878465', 'big-school'],
   ['w191317781', 'pavilion'], ['w77881357', 'tower-view'],
 ]);

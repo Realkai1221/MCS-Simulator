@@ -7,6 +7,7 @@ import { drawRiverbank } from './riverbank.js';
 import { BuildingBuilder, makeBuildingMaterial, ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
 import { drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
+import { IFFLEY_MODELS, drawIffleyBuilding } from './iffley-buildings.js';
 import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, crossingHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
 
 function drawLandmarks(scene, data, terrain) {
@@ -18,14 +19,15 @@ function drawLandmarks(scene, data, terrain) {
     if (!kind) continue;
     const ring=ringOf(record.r[0]), frame=frameOf(ring);
     const base=foundation(terrain,ring);
-    if (kind==='big-school') {
-      const assembly=new THREE.Group();
-      assembly.name=record.id+' '+kind;
-      const art=makeArt(assembly);
-      drawAssemblyHall(art,ring,centerOfRecord(record));
+    if (kind==='big-school' || IFFLEY_MODELS.has(record.id)) {
+      const building=new THREE.Group();
+      building.name=record.id+' '+kind;
+      const art=makeArt(building);
+      if (kind==='big-school') drawAssemblyHall(art,ring,centerOfRecord(record));
+      else drawIffleyBuilding(art,record,{glass:'glass',timber:'timber'});
       art.finish();
-      assembly.position.y=base;
-      scene.add(assembly);
+      building.position.y=base;
+      scene.add(building);
       frames[kind]=frame;
       continue;
     }

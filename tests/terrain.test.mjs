@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import test from 'node:test';
-import {decodeTerrain} from '../web/src/terrain.js';
+import {decodeTerrain, foundation} from '../web/src/terrain.js';
 
 const page=new URL('../web/index.html',import.meta.url);
 const files=JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
@@ -13,6 +13,8 @@ registerHooks({resolve(specifier,context,next) {
 const THREE=await import('three');
 const {createWorld}=await import('../web/src/world.js');
 const {bridgePoint}=await import('../web/src/world-data.js');
+const {IFFLEY_MODELS}=await import('../web/src/iffley-buildings.js');
+const {ringOf}=await import('../web/src/geom.js');
 const metadata=JSON.parse(readFileSync(new URL('data/oxford-terrain.json',page)));
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const bytes=readFileSync(new URL('data/'+metadata.file,page));
@@ -36,6 +38,18 @@ test('the packed Oxford DTM matches the source checkpoints in metres ODN and cov
 const scene=new THREE.Scene();
 const world=createWorld(scene,data,{terrain});
 scene.updateMatrixWorld(true);
+
+test('the Iffley Road arrival faces the three surveyed exterior models in the playable scene',()=>{
+  for(const [id,kind] of IFFLEY_MODELS) {
+    const record=data.buildings.find(b=>b.id===id);
+    const buildings=scene.children.filter(group=>group.name===id+' '+kind);
+    assert.equal(buildings.length,1,kind);
+    assert.equal(buildings[0].position.y,foundation(terrain,ringOf(record.r[0])));
+    assert.ok(buildings[0].children.some(mesh=>mesh.isInstancedMesh),kind+' façade details');
+  }
+  const view=world.views.find(v=>v.id==='iffley-road');
+  assert.ok(view && !world.collides(...view.arrival) && world.collides(...view.lookAt));
+});
 
 test('the real 3D terrain, playing surface, mapped trees and landmark foundations share a height datum',()=>{
   const mesh=scene.getObjectByName('Oxford survey terrain');
