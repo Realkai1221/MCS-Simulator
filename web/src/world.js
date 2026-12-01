@@ -231,7 +231,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
       arrival:[3,35.5],lookAt:[37,-1]},
     destinationView('school-car-park',[-21,18,133],[9,1,145]),
-    destinationView('school-quad',[57,9.9,119],[35,.5,93],.085),
+    destinationView('school-quad',[32,6.8,133],[53,.65,119],.07),
     destinationView('michael-peagram',[1,17,144],[-18,5,167.1],.09),
     destinationView('hildas-hall',[-6,9,86],[-29,7,60],.10),
     destinationView('st-hildas',[-1,13,92],[-30,9,124],.10),
