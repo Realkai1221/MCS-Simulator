@@ -58,3 +58,24 @@ test('the inset casements and brick reveals follow the northwest gable after an 
       second.isInstancedMesh?second.instanceMatrix.array:second.geometry.attributes.position.array);
   }
 });
+
+test('the Iffley Road elevation has paired rooflights, a recessed upper casement and a single broad lower sash',()=>{
+  const glass=m.getObjectByName('Campus glass surfaces');
+  function roofGlass(u,v) {
+    const [x,z]=pt(u,v);
+    return new THREE.Raycaster(new THREE.Vector3(x,20,z),down).intersectObject(glass)[0]?.point.y;
+  }
+  for(const u of [1.36,2.50,4.81,5.95,9.48,15.61,18.64,19.83,22.52,23.75]) {
+    const lift=roofGlass(u,3.34)-roof(u,3.34);
+    assert.ok(lift>.10 && lift<.14,'glazing raised above the slate at '+u);
+  }
+  for(const u of [1.93,3.7,5.38,8,12.5,19.23,23.15]) assert.equal(roofGlass(u,3.34),undefined);
+  function front(u,y) {
+    const [x,z]=pt(u,-3),direction=new THREE.Vector3(-dz,0,dx);
+    return new THREE.Raycaster(new THREE.Vector3(x,y,z),direction).intersectObjects(m.children,true)[0];
+  }
+  assert.equal(front(4.27,1.85).object,glass);
+  assert.equal(front(8.52,1.85).object.name,'Campus brick surfaces');
+  assert.equal(front(11.73,5.12).object,glass);
+  assert.ok(front(11.73,5.12).distance>6.7,'upper window at the back of the 3.7 m notch');
+});
