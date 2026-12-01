@@ -5,6 +5,7 @@
 // https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n4avmur34g447y2o.pdf#page=5
 // Roof sections use the 2020 Oxford survey, Environment Agency 2022 LiDAR composites.
 // © Environment Agency copyright and/or database right 2022. Open Government Licence v3.0.
+import { drawChristChurchPavilion } from './christ-church-pavilion.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { ringArea, ringOf } from './geom.js';
 
@@ -40,6 +41,7 @@ const exteriors = new Map([
   ['w130878464', { kind: 'colin-sanders', draw: drawSanders, height: 12.5, northCorner: 4 }],
   ['w708451828', { kind: 'richard-record', draw: drawRichardRecord, height: 14.8, northCorner: 0 }],
   ['w940696211', { kind: 'music-school', draw: drawMusicSchool, height: 6.0, northCorner: 0 }],
+  ['w130879257', { kind: 'christ-church-pavilion', draw: drawChristChurchPavilion, height: 7.0, northCorner: 3 }],
 ]);
 export const IFFLEY_MODELS = new Map(Array.from(exteriors, ([id, model]) => [id, model.kind]));
 
