@@ -31,6 +31,17 @@ for (const quality of ['high','low']) test('Iffley roadside beds and surveyed cr
   const leaf=group.getObjectByName('Iffley Road leaf clusters'), wood=group.getObjectByName('Iffley Road trunks and boughs');
   group.updateMatrixWorld(true);
   assert.ok(soil && leaf && wood);
+  // Gaps between leaves must reveal the building and cast dappled shadows.
+  // Only the foliated half of the existing twig atlas is sampled here.
+  const {data:pixels,width,height}=leaf.material.map.image;
+  let holes=0,blades=0;
+  for(let y=0;y<height;y++) for(let x=width/2;x<width;x++) {
+    if(pixels[4*(y*width+x)+3]<255*leaf.material.alphaTest) holes++;
+    else blades++;
+  }
+  assert.ok(leaf.castShadow && holes>blades*.25 && blades>holes*.15,'open leaf sprays');
+  const triangles=(wood.geometry.index.count+leaf.count*leaf.geometry.index.count)/3;
+  assert.ok(triangles<(quality==='low'?19000:34000),'five roadside trees in the quality budget');
   // Public pavement clearance applies to stems, edging, low leaves and
   // soil. High branches may overhang the walking line as they do in the view.
   const p=new Vector3(),matrix=new Matrix4();

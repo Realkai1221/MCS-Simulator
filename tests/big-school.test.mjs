@@ -11,6 +11,7 @@ registerHooks({resolve(specifier,context,next) {
 const THREE=await import('three');
 const {makeArt}=await import('../web/src/world-art.js');
 const {drawAssemblyHall}=await import('../web/src/world-buildings.js');
+const {drawBigSchoolFestivalBanner}=await import('../web/src/big-school.js');
 const {ringOf}=await import('../web/src/geom.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page),'utf8'));
 const hall=data.buildings.find(b=>b.id==='w130878465');
@@ -54,4 +55,23 @@ test('the Plain-facing end has high stained glazing, and the 1928 end has six lo
   const lights=scan(-20,1.40,1,-4.5,4.8);
   const runs=lights.filter((visible,i)=>visible && !lights[i-1]);
   assert.equal(runs.length,6);
+});
+
+test('the summer festival cloth faces The Plain and hangs below the clerestory',()=>{
+  const scene=new THREE.Scene(), building=new THREE.Group();
+  assert.equal(drawBigSchoolFestivalBanner(scene,data,'summer'),null);
+  building.name='w130878465 big-school';
+  building.position.y=4.8; scene.add(building);
+  const controller=drawBigSchoolFestivalBanner(scene,data,'spring');
+  const cloth=building.children[0];
+  for(const key of ['spring','summer','autumn','winter','summer']) {
+    controller.setSeason(key);
+    assert.equal(cloth.visible,key==='summer',key);
+  }
+  scene.updateMatrixWorld(true);
+  const towardWall=new THREE.Vector3(-.6,0,.8);
+  const streetRay=new THREE.Raycaster(new THREE.Vector3(36.28+12,4.8+4.6,32.97-16),towardWall);
+  assert.ok(streetRay.intersectObject(cloth).length,'printed face visible from The Plain');
+  streetRay.ray.origin.y=4.8+6.02;
+  assert.equal(streetRay.intersectObject(cloth).length,0,'cloth leaves the sill clear');
 });

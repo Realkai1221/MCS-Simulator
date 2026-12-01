@@ -52,7 +52,7 @@ function sprayGeometry(high) {
   return g;
 }
 
-export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',season='summer',label='Junior School garden') {
+export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',season='summer',label='Junior School garden',foliage) {
   const high=quality!=='low', p=[], n=[], uv=[], colours=[], indices=[], sprays=[];
   const bark=new THREE.Color(), tangent=new THREE.Vector3(), axis=new THREE.Vector3(), cross=new THREE.Vector3();
 
@@ -155,7 +155,8 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
   geometry.setIndex(indices); geometry.computeBoundingSphere();
   const timber=new THREE.Mesh(geometry,barkMaterial());
   timber.name=label+' trunks and boughs'; timber.receiveShadow=true; timber.castShadow=true;
-  const canopy=new THREE.InstancedMesh(sprayGeometry(high),crownMaterial(),sprays.length);
+  const canopy=new THREE.InstancedMesh(foliage?.geometry ?? sprayGeometry(high),
+    foliage?.material ?? crownMaterial(),sprays.length);
   canopy.name=label+' leaf clusters'; canopy.receiveShadow=true; canopy.castShadow=true;
   parent.add(timber,canopy);
   const matrix=new THREE.Matrix4(), scale=new THREE.Vector3(), q=new THREE.Quaternion(), colour=new THREE.Color();

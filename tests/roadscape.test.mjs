@@ -14,6 +14,9 @@ const {FlatBuilder,ringOf}=await import('../web/src/geom.js');
 const {decodeTerrain,flatTerrain}=await import('../web/src/terrain.js');
 const {createGroundIndex}=await import('../web/src/walkable-ground.js');
 const {drawBigSchoolForecourt}=await import('../web/src/big-school-forecourt.js');
+const {drawIffleyStreetSigns}=await import('../web/src/iffley-street-signs.js');
+const {makeArt}=await import('../web/src/world-art.js');
+const {Footprints}=await import('../web/src/world-data.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const byId=id=>data.roads.find(r=>r.id===id);
 
@@ -32,6 +35,27 @@ test('continuous offsets share one corner before and after a road bends',()=>{
   assert.deepEqual(line.at(10,1),[1,9]);
   assert.deepEqual(line.at(10,-1),[-1,11]);
   assert.ok(line.at(10-.0001,1).every((v,i)=>Math.abs(v-line.at(10+.0001,1)[i])<.001));
+});
+
+test('the public direction board faces approaching traffic and the nameplate fits on the low wall',()=>{
+  const scene=new THREE.Scene(),art=makeArt(scene);
+  assert.deepEqual(drawIffleyStreetSigns(scene,art,{roads:[]},flatTerrain),[]);
+  const feet=new Footprints(drawIffleyStreetSigns(scene,art,data,flatTerrain));
+  art.finish(); scene.updateMatrixWorld(true);
+  const boards=scene.getObjectByName('The Plain direction sign and Iffley Road nameplate');
+  function readFrom(eye,target) {
+    const from=new THREE.Vector3(...eye),dir=new THREE.Vector3(...target).sub(from).normalize();
+    return new THREE.Raycaster(from,dir).intersectObject(boards)[0];
+  }
+  const positions=boards.geometry.attributes.position;
+  const centre=(a,b)=>[0,1,2].map(axis=>(positions.array[a*3+axis]+positions.array[b*3+axis])/2);
+  const board=centre(0,2),plate=centre(6,8);
+  assert.ok(readFrom([74,2.05,75],board));
+  assert.ok(readFrom([56,1.7,44],plate));
+  assert.ok(plate[1]>.25 && plate[1]+.275/2<.6);
+  assert.ok(feet.contains(board[0]-.077*Math.sin(.59),board[2]-.077*Math.cos(.59)));
+  const path=streetRoute(ringOf(byId('w1154991959').p));
+  for(let s=63;s<70;s+=.25) assert.equal(feet.contains(...path.at(s)),false);
 });
 
 // Look for painted triangles in plan view, at their actual world positions.
@@ -201,6 +225,11 @@ test('both Iffley Road footways follow their mapped lines and lower at the signa
   const mesh=kerbs.getObjectByName('Iffley Road asphalt footways');
   assert.ok(mesh && mesh.geometry.attributes.position.count/3<4200);
   const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+  for(const [x,z] of [[51.151,37.720],[50.469,35.566],[51.015,34.857]]) {
+    ray.set(new THREE.Vector3(x,20,z),down);
+    const hit=ray.intersectObject(mesh)[0];
+    assert.ok(hit && Math.abs(hit.point.y-ground.heightAt(x,z))<.002,'asphalt across the Big School splay');
+  }
   const get=(s,d)=>{
     const [x,z]=route.at(s,d);
     ray.set(new THREE.Vector3(x,20,z),down);

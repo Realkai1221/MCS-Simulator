@@ -8,20 +8,40 @@
 // The conservation appraisal identifies the lead roof and stained glass.
 // https://www.oxford.gov.uk/downloads/file/114/st-clements-and-iffley-road-conservation-area-appraisal#page=12
 // The stained pattern and lead roll spacing are illustrative, not surveyed.
+import {ringOf} from './geom.js';
+import {makeFestivalBanner} from './hall-festival-banner.js';
 
 const brick = '#94795e', darkBrick = '#8c735a', concrete = '#beb9a8';
 const lead = '#91a298', flashing = '#92a197', sill = '#969486';
 const window = '#52666b', reveal = '#47504e';
 const stained = ['#577a86','#477187','#627e87','#667c9a','#708792','#52798d'];
+const plainEnd=[18.07,-4.02,4.44,8.36];
 
-export function drawBigSchool(art,ring) {
+function hallProjection(ring) {
   const uValues=ring.map(([x,z])=>.6*x-.8*z), vValues=ring.map(([x,z])=>.8*x+.6*z);
   const u0=Math.min(...uValues),u1=Math.max(...uValues),v0=Math.min(...vValues),v1=Math.max(...vValues);
   const cu=(u0+u1)/2,cv=(v0+v1)/2, su=(u1-u0)/36.36,sv=(v1-v0)/25.16;
-  function point([u,v],y) {
+  return function point([u,v],y) {
     const along=cu+su*u, across=cv+sv*v;
     return [.6*along+.8*across,y,-.8*along+.6*across];
-  }
+  };
+}
+
+export function drawBigSchoolFestivalBanner(scene,data,season) {
+  const building=scene.getObjectByName('w130878465 big-school');
+  const record=data.buildings?.find(building=>building.id==='w130878465');
+  if(!building || !record) return null;
+  const point=hallProjection(ringOf(record.r[0]));
+  const [u,left,right]=plainEnd;
+  const banner=makeFestivalBanner(point([u,left],0),point([u,right],0));
+  function setSeason(key) {banner.visible=key==='summer';}
+  setSeason(season);
+  building.add(banner);
+  return {setSeason};
+}
+
+export function drawBigSchool(art,ring) {
+  const point=hallProjection(ring);
   function face(a,b,base,top,colour=brick) {
     art.surface([point(a,base),point(b,base),point(b,top),point(a,top)],colour,'brick');
   }
@@ -55,7 +75,7 @@ export function drawBigSchool(art,ring) {
     wall.block(.5,mid,wall.length,h,.15,.035,reveal);
     for(let i=0;i<bays;i++) {
       const along=margin+(1-2*margin)*(i+.5)/bays;
-      wall.block(along,mid,cell-.115,h-.16,.11,.10,isStained?stained[i%stained.length]:window,'glass');
+      wall.block(along,mid,cell-.115,h-.16,.11,.10,isStained?stained[i%stained.length]:window,isStained?'stained-glass':'glass');
       if(isStained) {
         // Exterior colour and scale from the Council photograph; the individual
         // kites of glass are an interpretation, not a copy of the window design.
@@ -65,10 +85,10 @@ export function drawBigSchool(art,ring) {
           const span=cell*(.14+.025*(seed%3))/wall.length, rise=h*.095;
           const sample=(dt,dy)=>wall.plane(ct+dt,cy+dy,.167);
           art.surface([sample(-span,0),sample(-span*.22,rise),sample(span,rise*.13),sample(span*.25,-rise)],
-            ['#7296a2','#5484a4','#7791a8','#8ba7a5','#517e9e','#637f9e','#728e9b'][seed%7],'glass');
+            ['#7296a2','#5484a4','#7791a8','#8ba7a5','#517e9e','#637f9e','#728e9b'][seed%7],'stained-glass');
         }
-        if(i===Math.floor(bays*.57)) wall.block(along,low+h*.19,cell*.25,h*.16,.026,.167,'#8a4f58','glass');
-        if(i===Math.floor(bays*.57)+1) wall.block(along,low+h*.23,cell*.21,h*.12,.026,.167,'#ac9962','glass');
+        if(i===Math.floor(bays*.57)) wall.block(along,low+h*.19,cell*.25,h*.16,.026,.167,'#8a4f58','stained-glass');
+        if(i===Math.floor(bays*.57)+1) wall.block(along,low+h*.23,cell*.21,h*.12,.026,.167,'#ac9962','stained-glass');
       }
     }
     const rib=isStained ? .17 : .115;
@@ -168,7 +188,7 @@ export function drawBigSchool(art,ring) {
     }
     return slices;
   }
-  const north=cap([[11.85,-3.35,5.85,eaves],[15.65,-4.20,6.16,9.10],[18.07,-4.02,4.44,8.36]]);
+  const north=cap([[11.85,-3.35,5.85,eaves],[15.65,-4.20,6.16,9.10],plainEnd]);
   const n=north.at(-1);
   face(n.a,n.b,-.7,n.y);
   clerestory(n.a,n.b,9,6.02,8.05,true);

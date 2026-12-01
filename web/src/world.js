@@ -8,6 +8,7 @@ import { IFFLEY_BUS_STOP_TERRACE_ID, drawIffleyBusStopTerrace, fitsIffleyBusStop
 import { NORTH_IFFLEY_TERRACE_ID, drawNorthIffleyTerrace } from './north-iffley-terrace.js';
 import { BOTANIC_GATEWAY_ID, drawBotanicFrontage } from './botanic-frontage.js';
 import { drawIffleySchoolPlanting } from './iffley-school-planting.js';
+import { drawIffleyStreetSigns } from './iffley-street-signs.js';
 import { drawMilhamRoadside } from './milham-roadside.js';
 import { drawPlainIsland } from './plain-island.js';
 import { City } from './world-city.js';
@@ -44,6 +45,7 @@ import { drawMagdalenBridge } from './magdalen-bridge.js';
 import { ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
 import { drawBigSchoolForecourt } from './big-school-forecourt.js';
+import { drawBigSchoolFestivalBanner } from './big-school.js';
 import { SCHOOL_HOUSE_ID, drawSchoolHouse, drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
 import { IFFLEY_MODELS, drawIffleyBuilding } from './iffley-buildings.js';
 import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, crossingHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
@@ -297,6 +299,7 @@ export function createWorld(scene,data,options={}) {
   const terrain=options.terrain ?? flatTerrain;
   const season=options.season || 'summer';
   const frames=drawLandmarks(scene,data,terrain);
+  const hallBanner=drawBigSchoolFestivalBanner(scene,data,season);
   const fieldPavilion=data.buildings.find(b=>b.id===SCHOOL_FIELD_PAVILION_ID);
   const veranda=fieldPavilion && schoolFieldPavilionGround(fieldPavilion,foundation(terrain,ringOf(fieldPavilion.r[0])));
   const pavilion=drawHildasPavilion(scene,data,terrain);
@@ -306,6 +309,7 @@ export function createWorld(scene,data,options={}) {
   const bridges=getCrossings(data,terrain);
   const fieldPaths=drawSchoolFieldPaths(scene,data,bridges,terrain,season);
   const landscape=makeArt(scene);
+  const streetSignFeet=drawIffleyStreetSigns(scene,landscape,data,terrain);
   const plainIsland=drawPlainIsland(landscape,data,terrain);
   const milhamRoadside=drawMilhamRoadside(scene,data,terrain,options);
   const iffleyPlanting=drawIffleySchoolPlanting(scene,data,terrain,options);
@@ -332,7 +336,7 @@ export function createWorld(scene,data,options={}) {
     [MCS_STUDIO_ID,studioGroundPolygons],[SCHOOL_FIELD_PAVILION_ID,()=>veranda.obstacles]]);
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
     .flatMap(b=>groundFootprints.get(b.id)?.(b) ?? [b.r.map(ringOf)]);
-  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...courtSeating,...sports.obstacles,
+  const walls=new Footprints([...buildings,...propObstacles(data),...streetSignFeet,...courtNets,...courtSeating,...sports.obstacles,
     ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds,...schoolFrontage,...playground.obstacles]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
@@ -390,6 +394,7 @@ export function createWorld(scene,data,options={}) {
     terrain, waterLevel:terrain.waterLevel, river: city.river,
     setSeason(key) {
       city.setSeason(key);
+      hallBanner?.setSeason(key);
       sports.setSeason(key);
       fieldPaths?.setSeason(key);
       cricket?.setSeason(key);

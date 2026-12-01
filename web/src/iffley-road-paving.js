@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {ringOf} from './geom.js';
 import {groundMaterial} from './ground-material.js';
+import {schoolFootwayFinish} from './iffley-footway-detail.js';
 
 // Two public approaches take the pavement from The Plain into the long
 // two-way section beside the school. Positive offsets follow the way's left.
@@ -13,6 +14,7 @@ const kerb=.17;
 const asphalt=new THREE.Color('#807d78'), aggregate=new THREE.Color('#85817b');
 const oldPatch=new THREE.Color('#777775'), freshPatch=new THREE.Color('#6e6e6a');
 const joints=new THREE.Color('#797673');
+const kerbReturn=new THREE.Color('#aaa79d');
 const stops=[{sign:1,s:94.4},{sign:-1,s:113.4}];
 const ochre=new THREE.Color('#dcc16c').toArray();
 const smooth=THREE.MathUtils.smoothstep;
@@ -23,6 +25,9 @@ function measuredWidth(route,s,sign,paths) {
   const [x,z]=route.at(s), edge=route.at(s,sign);
   const nx=edge[0]-x,nz=edge[1]-z;
   let back=2.25;
+  // The school pavement splays out beside the mouth of the one-way arm.
+  // Its mapped centre remains continuous as the road narrows at the fork.
+  const maxSetback=route.road.id===inbound && s<route.stations[1] ? 5.5 : 3.5;
   for(const path of paths) {
     for(let i=1;i<path.length;i++) {
       const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az;
@@ -30,7 +35,7 @@ function measuredWidth(route,s,sign,paths) {
       if(Math.abs(det)<.001) continue;
       const t=((ax-x)*nz-(az-z)*nx)/det;
       const dist=((ax-x)*dz-(az-z)*dx)/det;
-      if(t>=0 && t<=1 && dist>route.half-.6 && dist<route.half+3.5)
+      if(t>=0 && t<=1 && dist>route.half-.6 && dist<route.half+maxSetback)
         back=Math.max(back,dist-route.half+1.1);
     }
   }
@@ -64,7 +69,7 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
   const mainRoad=routes.find(r=>r.road.id===main);
   const paths=data.roads.filter(r=>footways.has(r.id)).map(r=>ringOf(r.p));
   const surface=new Map(),positions=[],colours=[];
-  const joins=new Map(),pads=[];
+  const joins=new Map(),pads=[],schoolFinish=schoolFootwayFinish();
   const repairs=[{a:35,b:40,sign:-1},{a:72,b:82,sign:1},{a:123,b:128,sign:-1},
     {a:142,b:147,sign:1},{a:164,b:177,sign:-1}];
   function face(a,b,c,colour) {
@@ -104,6 +109,22 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
     const stations=[...cuts].sort((a,b)=>a-b);
     for(const side of r.road.street.pavements) {
       const sign=side==='left'?1:-1;
+      if(r.road.id===inbound || (isMain && sign===-1)) {
+        const arm=r.road.id===inbound;
+        const point=(s,offset)=>{
+          const width=measuredWidth(r,s,sign,paths);
+          const d=offset<0 ? width+offset : offset;
+          const [x,z]=r.at(s,sign*(r.half+d));
+          const rise=THREE.MathUtils.lerp(kerbTop(s),.066,(d-kerb)/(width-kerb));
+          return [x,terrain.height(x,z)+rise+.002,z];
+        };
+        // The fittings are flush in their asphalt patches. The small negative
+        // offsets in the detail builder are measured inwards from the garden.
+        const fixtures=arm ? [[6.7,1.35,.78,.54,true],[14.1,.85,1.3,.52,false]] :
+          [[8.1,1.56,.93,.52,true],[20.5,1.29,1.63,.63,false],[33.7,.78,.60,.54,true],[48.5,1.4,.72,.48,false]];
+        schoolFinish.draw(point,arm?0:1,arm?r.length:Math.min(52,r.length),
+          fixtures.filter(([s])=>s+1<r.length),arm?19413:72428);
+      }
       const rows=stations.map(s=>{
         const width=measuredWidth(r,s,sign,paths);
         return [kerb,kerb+.13,width*.48,width*.82,width].map(d=>{
@@ -114,6 +135,13 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
       });
       for(let i=1;i<rows.length;i++) {
         const s=(stations[i-1]+stations[i])/2, a=rows[i-1], b=rows[i];
+        if(r.road.id===inbound && s<3.1 && sign===1) {
+          // The main-road ribbon clips the first two individual kerbstones.
+          // Close the exposed edge under the asphalt at the join.
+          const p=a[0],q=b[0],lowP=[p[0],p[1]-.22,p[2]],lowQ=[q[0],q[1]-.22,q[2]];
+          positions.push(...p,...lowP,...q,...lowP,...lowQ,...q);
+          for(let j=0;j<6;j++) colours.push(kerbReturn.r,kerbReturn.g,kerbReturn.b);
+        }
         const repair=isMain && repairs.find(r=>r.sign===sign && r.a<s && s<r.b);
         for(let j=1;j<a.length;j++) {
           const colour=j===1 ? joints : repair && (j===3 || (j===2 && repair.a%2)) ?
@@ -138,6 +166,8 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
   const mesh=new THREE.Mesh(g,groundMaterial('road'));
   mesh.name='Iffley Road asphalt footways';mesh.renderOrder=-93.5;mesh.receiveShadow=true;
   const meshes=[mesh];
+  const schoolDetails=schoolFinish.mesh();
+  if(schoolDetails) meshes.push(schoolDetails);
   if(pads.length) meshes.push(tactileSurface(pads));
   return {surface,meshes,mainRoad:routes.length===3 ? mainRoad : undefined};
 }

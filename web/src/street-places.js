@@ -2,6 +2,20 @@
 // arrivals use the normal camera rig and remain connected to the public paths.
 export const streetPlaces=[
   {
+    id:'big-school-garden',name:'Big School Garden',footprint:'w130878465',
+    description:'Look across Iffley Road towards the planted garden beneath Big School’s high stained-glass windows.',
+    arrival:'The garden and Big School face you across the road, with The Plain to your right.',
+    x:57.4,z:17,yaw:2.218,pitch:-.105,
+    eye:[57.4,1.86,17],target:[36.3,4.15,33],arc:.024,
+  },
+  {
+    id:'science-frontage',name:'Science Block Frontage',footprint:'w130878463',
+    description:'See the raised planting and the laboratory rooflights from the Iffley Road pavement.',
+    arrival:'Look across the street at the Science Block garden and its lower laboratory wing.',
+    x:69.32,z:48.91,yaw:1.855,pitch:-.045,
+    eye:[69.32,1.86,48.91],target:[46.2,2.94,55.7],arc:.024,
+  },
+  {
     id:'iffley-road-walk',name:'Iffley Road Walk',footprint:'w130878465',
     description:'Follow Iffley Road south from The Plain, past Big School and the bus stop towards the Music School and Milham Ford.',
     arrival:'From The Plain, follow the pavement beside Big School towards the Music School.',

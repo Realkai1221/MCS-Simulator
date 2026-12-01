@@ -30,6 +30,7 @@ export function makeArt(scene) {
     slate: new THREE.MeshLambertMaterial({ flatShading: true }),
     timber: new THREE.MeshLambertMaterial(),
     glass: new THREE.MeshPhongMaterial({shininess: 80, specular: 0x6f8690}),
+    'stained-glass': new THREE.MeshPhongMaterial({shininess: 42, specular: 0x343e41}),
     grass: new THREE.MeshLambertMaterial({ flatShading: true }),
     water: new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 38, specular: 0x71b9b3 }),
   };
@@ -44,7 +45,7 @@ export function makeArt(scene) {
       float visibility = 1.0-smoothstep(.2,.85,max(fwidth(cell.x),fwidth(cell.y)));
       return 1.0 + visibility*(contrast*(artHash(floor(cell))-.5)+.1*max(mortar.x,mortar.y));
     }`;
-  for (const kind of ['masonry', 'brick', 'rubble', 'slate', 'grass','water','timber','glass']) {
+  for (const kind of ['masonry', 'brick', 'rubble', 'slate', 'grass','water','timber','glass','stained-glass']) {
     const material = materials[kind];
     material.customProgramCacheKey = () => 'mcs-surface-' + kind;
     material.onBeforeCompile = shader => {
@@ -82,6 +83,18 @@ export function makeArt(scene) {
         vec2 timberUV = vec2(artPos.x*.8+artPos.z*.6,-artPos.x*.6+artPos.z*.8);
         float grain = sin(timberUV.y*58.+2.*sin(timberUV.x*2.2)) * (1.-smoothstep(.15,1.2,fwidth(timberUV.y)*12.));
         diffuseColor.rgb *= .95 + .065*grain + .05*sin(timberUV.y*5.+sin(timberUV.x*.42));`;
+      else if (kind === 'stained-glass') effect = `
+        // Fine lead cames hold the irregular panes in Big School's blue glass.
+        float across=dot(artPos.xz,vec2(.8,.6)), height=artPos.y;
+        vec2 cell=vec2(across+.72*height,across-.86*height)*3.8;
+        cell+=.20*sin(vec2(height*3.1+across,across*3.6-height*.8));
+        vec2 edge=min(fract(cell),1.-fract(cell));
+        vec2 footprint=max(fwidth(cell),vec2(.001));
+        vec2 line=smoothstep(vec2(.022)-footprint*.5,vec2(.022)+footprint*.5,edge);
+        float detail=1.-smoothstep(.15,.75,max(footprint.x,footprint.y));
+        float pane=artHash(floor(cell));
+        diffuseColor.rgb*=mix(1.,(.80+.36*pane)*(.37+.63*line.x*line.y),detail);
+        totalEmissiveRadiance+=uGlazingSky*.013;`;
       else if (kind === 'glass') effect = `
         vec3 facet = normalize(cross(dFdx(artPos),dFdy(artPos)));
         vec3 direction = normalize(artPos-cameraPosition);

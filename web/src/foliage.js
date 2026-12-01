@@ -226,7 +226,7 @@ export function crownMaterial() {
 
 // The two White Bridges put the player close enough to see individual sprays of
 // leaves. A single instanced layer adds open silhouettes to nearby crowns.
-function twigTextures() {
+export function twigTextures(includeBare=true) {
   const size = 128;
   const pixels = new Uint8Array(size * size * 4);
 
@@ -274,7 +274,7 @@ function twigTextures() {
   twig(64, 68, 78, 99, 1.25);
   twig(78, 99, 81, 112, .9);
   for (const [ax, ay, bx, by] of sprays) twig(ax, ay, bx, by, 1);
-  const twigs = pixels.slice();
+  const twigs = includeBare ? pixels.slice() : null;
 
   for (const [i, [ax, ay, bx, by]] of sprays.entries()) {
     const direction = Math.atan2(by - ay, bx - ax);
@@ -330,7 +330,7 @@ function twigTextures() {
     map.needsUpdate = true;
     return map;
   }
-  return {foliated: texture(pixels), bare: texture(twigs)};
+  return {foliated: texture(pixels), bare: twigs && texture(twigs)};
 }
 
 // Sample the actual exterior once per crown form. Spacing the attachment

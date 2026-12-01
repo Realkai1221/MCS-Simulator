@@ -4,17 +4,18 @@ import {crownGeometries,crownMaterial} from './foliage.js';
 import {groundMaterial} from './ground-material.js';
 import {drawJuniorGardenPlanting} from './junior-garden-planting.js';
 import {drawJuniorGardenTrees} from './junior-garden-trees.js';
+import {iffleyTreeFoliage} from './iffley-tree-foliage.js';
 import {streetRoute} from './roadscape.js';
 import {makeArt, seededRandom} from './world-art.js';
 
 // Heights are the 97.5th-percentile returns within the five April 2023 EA
 // vegetation crowns. The stems are inferred beneath them on the garden side.
 const crowns=[
-  {x:32.9,z:25.7,height:8.5,radius:3.9,yaw:-.46,bark:'#928376'},
-  {x:45.8,z:39.9,height:11.6,radius:5.9,yaw:2.40,bark:'#8a806d'},
-  {x:43.8,z:56.0,height:8.0,radius:3.5,yaw:.66,bark:'#736c5b'},
-  {x:63.25,z:63.5,height:11.5,radius:5.4,yaw:-1.01,bark:'#9c8e76'},
-  {x:75.1,z:82.0,height:15.1,radius:5.8,yaw:2.10,bark:'#938a75'},
+  {x:32.9,z:25.7,height:8.5,radius:3.9,yaw:-.46,bark:'#928376',leafSpread:1.23},
+  {x:45.8,z:39.9,height:11.6,radius:5.9,yaw:2.40,bark:'#8a806d',leafSpread:1.40},
+  {x:43.8,z:56.0,height:8.0,radius:3.5,yaw:.66,bark:'#736c5b',leafSpread:1.10},
+  {x:63.25,z:63.5,height:11.5,radius:5.4,yaw:-1.01,bark:'#9c8e76',leafSpread:1.20},
+  {x:75.1,z:82.0,height:15.1,radius:5.8,yaw:2.10,bark:'#938a75',leafSpread:1.36},
 ];
 
 // A rounded clipping line, with foliage tips catching light above and on
@@ -137,35 +138,16 @@ export function drawIffleySchoolPlanting(scene,data,terrain,{quality='high',seas
   const base=soil.mesh(groundMaterial('path'),-66);
   base.name='Iffley Road garden soil';
   art.finish(); blooms.finish(); group.add(lawn,base,spring); scene.add(group);
-  // Reuse a softly lobed crown and textured leaf material for the shrubs and
-  // the inner foliage of the deciduous trees. The separate boughs carry the
-  // outside sprays and stay visible as the crowns thin in autumn.
+  // The clipped shrubs have a different silhouette from the open tree foliage.
   const [form,...unused]=crownGeometries(false);
   for(const g of unused) g.dispose();
   const leaves=crownMaterial(), shrubs=group.getObjectByName('Campus leaf-plain');
   leaves.side=THREE.DoubleSide;
   group.getObjectByName('Campus plain surfaces').material=leaves;
   shrubs.geometry=form; shrubs.material=leaves; shrubs.computeBoundingSphere();
-  const inner=new THREE.InstancedMesh(form,leaves,crowns.length), pose=new THREE.Object3D();
-  inner.name='Iffley Road inner canopies'; inner.castShadow=high; inner.receiveShadow=true;
-  for(const [i,t] of crowns.entries()) {
-    pose.position.set(t.x,terrain.height(t.x,t.z)+t.height*.66,t.z);
-    pose.rotation.y=t.yaw;
-    pose.scale.set(t.radius*.91,t.height*.31,t.radius*.84);
-    pose.updateMatrix();
-    inner.setMatrixAt(i,pose.matrix);
-  }
-  inner.computeBoundingSphere(); group.add(inner);
-  const trees=drawJuniorGardenTrees(group,crowns,terrain,quality,season,'Iffley Road');
+  const trees=drawJuniorGardenTrees(group,crowns,terrain,quality,season,'Iffley Road',iffleyTreeFoliage(high));
   function setSeason(name) {
     spring.visible=name==='spring';
-    inner.visible=name==='summer' || name==='autumn';
-    if(inner.visible) {
-      const palette=name==='autumn' ? ['#a69b59','#ac9455','#a18047','#91925c','#bd9f56']
-        : ['#768955','#7d9251','#758651','#6c8149','#758e50'];
-      for(const [i,colour] of palette.entries()) inner.setColorAt(i,new THREE.Color(colour));
-      inner.instanceColor.needsUpdate=true;
-    }
     trees.setSeason(name);
   }
   setSeason(season);
