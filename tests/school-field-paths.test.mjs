@@ -13,6 +13,7 @@ const {drawSchoolFieldPaths,drawSpitLawn,spitLawnRing}=await import('../web/src/
 const {Footprints,getCrossings,getCrossingAt,bridgePoint,crossingHeight,centerOfRecord}=await import('../web/src/world-data.js');
 const {FlatBuilder,ringOf,pointInRing}=await import('../web/src/geom.js');
 const {decodeTerrain,flatTerrain}=await import('../web/src/terrain.js');
+const {surveyGround}=await import('../web/src/terrain-mesh.js');
 const read=name=>readFileSync(new URL('../web/data/'+name,import.meta.url));
 const world=JSON.parse(read('world.json')), meta=JSON.parse(read('oxford-terrain.json')), bytes=read(meta.file);
 const measured=decodeTerrain(meta,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
@@ -41,12 +42,17 @@ test('the short field surfaces meet the White Bridges and preserve open playing 
       for(const b of paths.ramps) {
         const dx=x-b.x, dz=z-b.z, u=dx*b.c+dz*b.s, v=-dx*b.s+dz*b.c;
         if(Math.abs(u)<b.length/2-.0001 || Math.abs(u)>b.length/2+b.approach+.0001 || Math.abs(v)>b.width/2+.0001) continue;
-        assert.ok(Math.abs(y-crossingHeight(b,u,v,terrain))<.0001,'the ramp follows the walking surface');
+        const lift=y-crossingHeight(b,u,v,terrain);
+        const fieldToe=b===west && Math.abs(u-b.length/2-b.approach)<.0001;
+        if(fieldToe) assert.ok(lift>0 && lift<.06,'only a shallow gravel layer covers the field toe');
+        else assert.ok(Math.abs(lift)<.0001,'the ramp follows the walking surface');
         onRamp=true;
       }
       if(!onRamp) {
         const lift=y-terrain.height(x,z);
-        assert.ok(lift>0 && lift<(terrain===measured ? .05 : .13));
+        const nearFieldToe=Math.hypot(x-joins[2][0],z-joins[2][1])<3;
+        const maxLift=terrain===flatTerrain ? .13 : nearFieldToe ? .08 : .05;
+        assert.ok(lift>0 && lift<maxLift);
       }
       assert.ok(normal.getY(i)>.9);
       assert.ok(!walls.contains(x,z));
@@ -87,6 +93,21 @@ test('the short field surfaces meet the White Bridges and preserve open playing 
     assert.deepEqual(tintChanged,new Set(['landing','veranda']));
     paths.setSeason('summer');
     assert.deepEqual(color.array,summer);
+  }
+});
+
+test('gravel clears the rendered terrain ridge at the School Field landing',()=>{
+  const scene=new Scene(), bridges=getCrossings(world,measured);
+  drawSchoolFieldPaths(scene,world,bridges,measured);
+  const path=scene.children[0], ground=surveyGround(measured,[1,1,1],new MeshLambertMaterial(),0);
+  const west=bridges.find(b=>b.roadId==='w49588154'), toe=west.length/2+west.approach;
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+  for(const along of [-.1,0,.1,.2,.3,.4,.5]) for(const across of [.25,.5,.75]) {
+    const [x,z]=bridgePoint(west,toe+along,across);
+    ray.ray.origin.set(x,10,z);
+    const gravel=ray.intersectObject(path)[0], bank=ray.intersectObject(ground)[0];
+    assert.ok(gravel && bank && gravel.point.y>bank.point.y+.002,
+      `survey terrain breaks through the gravel at ${x}, ${z}`);
   }
 });
 

@@ -55,12 +55,12 @@ export function drawSpitLawn(grass,data,color) {
   grass.c.push(...lawn.c);
 }
 
-function landing(bridge,other,toward) {
+function landing(bridge,other,toward,gravelDepth=0) {
   const dot=(other.x-bridge.x)*bridge.c+(other.z-bridge.z)*bridge.s;
   const sign=Math.sign(dot)*(toward?1:-1);
   const [x,z]=bridgePoint(bridge,sign*(bridge.length/2+(bridge.approach||0)),0);
   return {bridge,sign,point:new THREE.Vector2(x,z), away:new THREE.Vector2(sign*bridge.c,sign*bridge.s),
-    width:bridge.width/2, lift:bridge.approach?0:.082};
+    width:bridge.width/2, lift:bridge.approach?gravelDepth:.082};
 }
 
 export function drawSchoolFieldPaths(scene,data,bridges,terrain,season='summer') {
@@ -80,8 +80,7 @@ export function drawSchoolFieldPaths(scene,data,bridges,terrain,season='summer')
     for(let i=1;i<a.length;i++) indices.push(a[i-1],a[i],b[i-1],a[i],b[i],b[i-1]);
   }
 
-  // Use precisely the height the player walks. The bank row doubles as the
-  // next strip's first cross section, so every sample and normal meets.
+  // The bank row also starts the next strip, including its gravel finish.
   function ramp(end,connected=true) {
     const {bridge,sign,width}=end;
     if(!bridge.approach) return undefined;
@@ -91,9 +90,10 @@ export function drawSchoolFieldPaths(scene,data,bridges,terrain,season='summer')
     for(let i=0;i<=steps;i++) {
       const t=i/steps, u=sign*(bridge.length/2+bridge.approach*t);
       const feather=smooth(t,.2,.9), strength=connected?1:1-.75*smooth(t,.78,1);
+      const lift=i===steps ? end.lift : 0;
       const row=sides.map(s=>{
         const v=sign*s*width, [x,z]=bridgePoint(bridge,u,v);
-        return vertex(x,crossingHeight(bridge,u,v,terrain),z,s,1,strength,feather);
+        return vertex(x,crossingHeight(bridge,u,v,terrain)+lift,z,s,1,strength,feather);
       });
       if(previous) connect(previous,row);
       previous=row;
@@ -130,7 +130,9 @@ export function drawSchoolFieldPaths(scene,data,bridges,terrain,season='summer')
   strip(spit,length,t=>({width:THREE.MathUtils.lerp(a.width,b.width,t),stone:1,strength:1,
     lift:a.lift*(1-smooth(t,0,.17))+b.lift*smooth(t,.83,1)}),aRow,bRow?.reverse());
 
-  const field=landing(west,east,false), start=field.point;
+  // The triangulated bank rises 4.2 cm through the first field-side gravel
+  // panel. Carry a 5.5 cm finish over the toe and taper it into the field.
+  const field=landing(west,east,false,.055), start=field.point;
   const entry=new THREE.CubicBezierCurve(start,start.clone().addScaledVector(field.away,5),
     start.clone().add(new THREE.Vector2(-9,8)),start.clone().add(new THREE.Vector2(-11.6,15)));
   strip(entry,20,t=>{
