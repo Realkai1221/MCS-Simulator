@@ -67,7 +67,9 @@ export function makeArt(scene) {
         diffuseColor.rgb *= laidCourse(uv,vec2(.225,.075),.24);`;
       else if (kind === 'rubble') effect = `
         vec3 n=abs(normalize(cross(dFdx(artPos),dFdy(artPos))));
-        vec2 uv=n.y>.7?artPos.xz:(n.x>n.z?artPos.zy:artPos.xy);
+        // Cowley Place has an exact 45-degree wall. Break the tie consistently
+        // when the screen-space derivatives fluctuate across adjacent pixels.
+        vec2 uv=n.y>.7?artPos.xz:(n.x+.005>n.z?artPos.zy:artPos.xy);
         float row=floor(uv.y/.28);
         vec2 coursed=vec2(uv.x+artHash(vec2(row,3.0))*.42,uv.y);
         diffuseColor.rgb*=laidCourse(coursed,vec2(mix(.36,.8,artHash(vec2(1.0,row))),.28),.25);
