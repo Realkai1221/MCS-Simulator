@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
+import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.js';
+import { campusDestinations } from './sports-destinations.js';
 import { drawRiverbank } from './riverbank.js';
 import { BuildingBuilder, makeBuildingMaterial, ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
@@ -186,6 +188,11 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     if (Math.abs(Math.hypot(x-focusX,z-focusZ)-radius)<reach+6) height=Math.max(height,foundation(terrain,ring)+b.h+4);
   }
   const point=(x,y,z)=>[x,terrain.height(x,z)+y,z];
+  function sportView(id,eye,target) {
+    const stop=landmarks.find(p=>p.id===id);
+    return {id,name:stop.name,eye:point(...eye),target:point(...target),arrival:[stop.x,stop.z],
+      lookAt:[stop.x-Math.sin(stop.yaw)*50,stop.z-Math.cos(stop.yaw)*50]};
+  }
   return [
     {name:'School House & the Cherwell',eye:[ox,height,oz],target:point(focusX,7,focusZ),fov:53},
     {name:'The White Bridges',id:'white-bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18),
@@ -193,12 +200,14 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'School Field',eye:point(field.x-57,36,field.z+65),target:point((tower.x+field.x)/2,12,(tower.z+field.z)/2)},
     {name:'The Iffley Road buildings',id:'iffley-road',eye:point(112,42,145),target:point(science.x,5,science.z+17),
       arrival:[85,99],lookAt:[science.x,science.z]},
+    sportView('milham-ford',[97,39,211],[52,1,178]),
+    sportView('christ-church-sports-ground',[106,80,437],[3,1,338]),
   ];
 }
 
 export function createWorld(scene,data,options={}) {
   const selected=data.buildings.filter(b=>!MODELS.has(b.id));
-  const city=new City({...data, buildings:selected},options);
+  const city=new City({...data,buildings:selected,areas:data.areas.filter(a=>!isSeasonalPitch(a))},options);
   scene.add(city.group);
   const terrain=options.terrain ?? flatTerrain;
   const frames=drawLandmarks(scene,data,terrain);
@@ -206,22 +215,24 @@ export function createWorld(scene,data,options={}) {
   const landscape=makeArt(scene);
   drawBridges(landscape,bridges,terrain);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
+  const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   dressField(landscape,data,terrain);
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5).map(b=>b.r.map(ringOf));
-  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets]), river=new Footprints(water);
+  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles]), river=new Footprints(water);
   drawRiverbank(scene,data,bridges,water,river,terrain,walls);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
   function collides(x,z,r=.32) {
     if (x<minX+r || x>maxX-r || z<minZ+r || z>maxZ-r) return true;
-    if(walls.contains(x,z) || walls.contains(x+r,z) || walls.contains(x-r,z) || walls.contains(x,z+r) || walls.contains(x,z-r)) return true;
+    if(blocked(x,z) || blocked(x+r,z) || blocked(x-r,z) || blocked(x,z+r) || blocked(x,z-r)) return true;
     const crossing=getCrossingAt(bridges,x,z);
     if(crossing) return Math.abs(crossing.u)<crossing.b.length*.47 && Math.abs(crossing.v)>crossing.b.width/2-r;
     return river.contains(x,z);
   }
+  function blocked(x,z) { return walls.contains(x,z) || sports.contains(x,z); }
   function heightAt(x,z) {
     const crossing=getCrossingAt(bridges,x,z);
     return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z);
@@ -237,7 +248,7 @@ export function createWorld(scene,data,options={}) {
     }
     return [data.spawn.x,data.spawn.z];
   }
-  const landmarks=data.landmarks.map(p=>{
+  const landmarks=campusDestinations(data).map(p=>{
     const [x,z]=freeSpot(p.x,p.z);
     return {...p,x,z};
   });
@@ -245,5 +256,6 @@ export function createWorld(scene,data,options={}) {
   const spawn={...data.spawn,x,z};
   const map={bridges,water, areas:data.areas,paths:data.roads,buildings:data.buildings,trees:data.trees};
   return {data, map, collides, heightAt, freeSpot, bounds, spawn, landmarks, ...namedPlaces(data,landmarks), views:titleViews(frames,bridges,landmarks,data.buildings,terrain),
-    terrain, waterLevel:terrain.waterLevel, river: city.river, setSeason:key=>city.setSeason(key),setNight:value=>city.setNight(value)};
+    terrain, waterLevel:terrain.waterLevel, river: city.river,
+    setSeason(key) { city.setSeason(key); sports.setSeason(key); },setNight:value=>city.setNight(value)};
 }

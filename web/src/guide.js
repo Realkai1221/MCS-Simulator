@@ -1,5 +1,5 @@
 import {basemapSelection, drawGeoImage, loadAerial} from './map-aerial.js';
-import {atlasBounds, featureColours, frameFeatures, inCampus} from './map-features.js';
+import {atlasBounds, extentOf, featureColours, frameFeatures, inCampus} from './map-features.js';
 
 // The street atlas and rotating minimap use the same local metres as the 3D world.
 const TAU = Math.PI * 2;
@@ -211,6 +211,8 @@ export function createGuide(world, onTravel) {
   let focus = [], buildingMenu, firstOpen = true;
   const categoryButtons = new Map();
   const landmarks = world.landmarks;
+  const venues = new Map(landmarks.filter(p => p.arrival).map(p => [p.id,p]));
+  let arrivalTargets = [];
   const placeLabels =
       (data.labels || [])
           .filter(
@@ -241,9 +243,9 @@ export function createGuide(world, onTravel) {
     draw();
   });
   const orientation = button('N', 'Toggle north-up minimap', toggleNorth);
-  const details = button('Landmarks', 'Show landmarks', () => showDetails(side.hidden));
+  const details = button('Landmarks', 'Show landmarks', () => showDetails(list.hidden));
   side.id = 'atlas-places';
-  details.setAttribute('aria-controls', side.id);
+  details.setAttribute('aria-controls', list.id);
   toolbar.append(zoomIn, zoomOut, fit, orientation, details);
   wrap.append(toolbar);
   if (features.length) {
@@ -350,8 +352,10 @@ export function createGuide(world, onTravel) {
   const firstKey = wrap.querySelector('.map-key');
   if (firstKey) firstKey.hidden = true;
 
-  function showDetails(open) {
-    side.hidden = !open;
+  function showDetails(open, preview = false) {
+    list.hidden = !open;
+    side.hidden = !open && !preview;
+    wrap.parentElement.classList.toggle('venue-preview', !open && preview);
     details.setAttribute('aria-expanded', String(open));
     details.title = open ? 'Hide landmarks' : 'Show landmarks';
     details.setAttribute('aria-label', details.title);
@@ -379,19 +383,25 @@ export function createGuide(world, onTravel) {
     focus = [];
     if (buildingMenu) buildingMenu.value = '';
     for (const btn of categoryButtons.values()) btn.setAttribute('aria-pressed', 'false');
+    if (list.hidden) showDetails(false);
   }
-  function focusPlaces(id) {
+  function focusPlaces(id, keepList = false) {
     focus = features.filter(
         f => id === 'school-site' ? f.kind !== 'sports-ground' : f.id === id || f.kind === id);
     if (!focus.length || !fullView) return;
-    showDetails(false);
+    const venue = venues.get(id);
+    if (venue) {
+      selected = venue;
+      syncPlaces();
+    }
+    showDetails(keepList, !!venue);
     for (const [key, btn] of categoryButtons) btn.setAttribute('aria-pressed', String(key === id));
     if (!focus.every(f => f.kind === 'school')) buildingMenu.value = '';
     frame(focus);
     draw();
   }
   function frame(items) {
-    const view = frameFeatures(bounds, items, w, h);
+    const view = frameFeatures(bounds, items, canvas.clientWidth, canvas.clientHeight);
     if (!view) return;
     ({zoom, center} = view);
     restrict();
@@ -400,13 +410,26 @@ export function createGuide(world, onTravel) {
     const item = landmarks.find(p => p.id === id);
     if (!item) return;
     selected = item;
+    if (venues.has(id) && fullView) {
+      focusPlaces(id, true);
+      return;
+    }
+    if (focus.length === 1 && venues.has(focus[0].id)) resetView();
     syncPlaces();
     draw();
   }
   function syncPlaces() {
     if (selected) {
       byId('landmark-title').textContent = selected.name;
-      byId('landmark-text').textContent = selected.description || '';
+      const text = [selected.description, selected.arrival];
+      const feature = venues.has(selected.id) && features.find(f => f.id === selected.id);
+      if (feature) {
+        const extent = extentOf([feature]);
+        if (extent && extent.some((v,i) => i < 2 ? v < data.bounds[i] : v > data.bounds[i])) {
+          text.push('Part of the mapped ground extends beyond the playable area.');
+        }
+      }
+      byId('landmark-text').textContent = text.filter(Boolean).join(' ');
       visit.setAttribute('aria-label', 'Visit ' + selected.name);
     }
     const count = landmarks.filter(p => seen.has(p.id)).length;
@@ -520,7 +543,8 @@ export function createGuide(world, onTravel) {
     g.rect(left, top, mapWidth, mapHeight);
     g.clip();
     const boxes = [];
-    function label(name, x, y, angle, font, colour, align = 'center') {
+    arrivalTargets = [];
+    function label(name, x, y, angle, font, colour, align = 'center', venue = null) {
       g.font = font;
       const a = g.measureText(name).width, cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle));
       const halfW = (cos * a + sin * 13) / 2 + 3, halfH = (sin * a + cos * 13) / 2 + 2;
@@ -530,6 +554,7 @@ export function createGuide(world, onTravel) {
           boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))
         return false;
       boxes.push(box);
+      if (venue) arrivalTargets.push({box,venue});
       g.save();
       g.translate(x, y);
       g.rotate(angle);
@@ -544,7 +569,7 @@ export function createGuide(world, onTravel) {
       g.restore();
       return true;
     }
-    // The sports ground continues just beyond the southern edge of the 3D world.
+    // A wider locator map can show a full footprint beyond the walkable district.
     const [playWest, playNorth, playEast, playSouth] = data.bounds;
     const [playLeft, playTop] = screen(playWest, playNorth);
     const [playRight, playBottom] = screen(playEast, playSouth);
@@ -592,7 +617,7 @@ export function createGuide(world, onTravel) {
         [8, 24, 'left'], [-8, -24, 'right'], [0, -37, 'center'], [0, 37, 'center']
       ];
       for (const [dx, dy, align] of positions) {
-        if (!label(f.name, px + dx, py + dy, 0, '650 12px "DM Sans", sans-serif', ink, align)) continue;
+        if (!label(f.name, px + dx, py + dy, 0, '650 12px "DM Sans", sans-serif', ink, align, venues.get(f.id))) continue;
         if (Math.abs(dy) > 12) {
           g.strokeStyle = ink;
           g.lineWidth = .8;
@@ -607,6 +632,10 @@ export function createGuide(world, onTravel) {
     for (const p of landmarks) {
       const [px, py] = screen(p.x, p.z);
       dot(g, px, py, 4.6, seen.has(p.id) ? '#55785a' : WINE);
+      if (p.arrival) {
+        arrivalTargets.unshift({box:[px-8,py-8,px+8,py+8],venue:p});
+        if (focusedIds.has(p.id)) label('Arrival', px + 9, py, 0, '600 11px "DM Sans", sans-serif', WINE, 'left', p);
+      }
       if (features.some(f => f.name === p.name)) continue;
       label(p.name, px + 8, py - 3, 0, '600 12px "DM Sans", sans-serif', INK, 'left');
     }
@@ -722,9 +751,12 @@ export function createGuide(world, onTravel) {
     drag = null;
     canvas.classList.remove('dragging');
     if (tap) {
-      const r = canvas.getBoundingClientRect(),
-            p = fullView.world(event.clientX - r.left, event.clientY - r.top);
-      if (p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1) travel(p.x, p.z);
+      const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
+      const p = fullView.world(x, y);
+      const hit = arrivalTargets.find(({box}) => x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3]);
+      const [west,north,east,south] = data.bounds;
+      if (hit && p.x >= west && p.x <= east && p.z >= north && p.z <= south) travel(hit.venue.x, hit.venue.z, hit.venue);
+      else if (p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1) travel(p.x, p.z);
     }
   });
   canvas.addEventListener('lostpointercapture', () => {

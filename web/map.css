@@ -55,7 +55,8 @@
 .atlas-credit:hover { text-decoration: underline; }
 .atlas-scale { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); height: 16px; color: #223831; text-shadow: 0 0 4px #fff; border: solid #3a4a42; border-width: 0 1.5px 2px; text-align: center; font: bold 10px/1 'DM Sans', sans-serif; pointer-events: none; }
 .guide-side { position: absolute; top: 63px; right: max(14px, env(safe-area-inset-right)); width: min(300px, calc(100% - 28px)); max-height: calc(100% - 104px); overflow: auto; padding: 14px; border-radius: 10px; }
-#landmark-list { display: grid; gap: 5px; }
+.guide-side:not([hidden]) { display: flex; flex-direction: column; }
+#landmark-list { display: grid; gap: 5px; overflow-y: auto; min-height: 56px; }
 #landmark-list button { display: flex; gap: 9px; width: 100%; padding: 8px; border: 1px solid #fff3; border-radius: 5px; background: transparent; color: inherit; align-items: center; text-align: left; font: 500 13px 'DM Sans', sans-serif; }
 #landmark-list button[aria-pressed=true] { background: #483c47; border-color: #c7a2a7; }
 .landmark-number { font-size: 10px; color: #d8bd91; font-variant-numeric: tabular-nums; }
@@ -63,6 +64,15 @@
 .landmark { margin-top: 12px; padding-top: 12px; border-top: 1px solid #fff3; }
 .landmark h3 { margin: 0; font-size: 16px; }
 .landmark p { margin: 5px 0 11px; color: #dbe3e2; }
+.guide-grid.venue-preview { display: grid; grid-template-rows: minmax(0,1fr) auto; }
+.venue-preview .map-wrap { position: relative; min-height: 0; }
+.venue-preview .guide-side {
+  position: static; width: 100%; max-height: 32dvh; padding: 9px max(14px, env(safe-area-inset-right)) max(9px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  border-width: 1px 0 0; border-radius: 0; background: #22313f;
+}
+.venue-preview .landmark { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 3px 12px; margin: 0; padding: 0; border: 0; }
+.venue-preview .landmark p { margin: 0; font-size: 12px; line-height: 1.4; }
+.venue-preview #visit { grid-column: 2; grid-row: 1 / span 2; }
 @media (max-width: 560px) {
   #panel.wide .panel-head { height: max(41px, calc(36px + env(safe-area-inset-top))); }
   #guide-section h2 { font-size: 18px; margin: 10px 9px 10px 13px; }

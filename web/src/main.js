@@ -37,7 +37,7 @@ async function boot() {
   const data = await response.json();
   const coarse = matchMedia('(pointer: coarse)').matches;
   const quality = coarse ? 'low' : 'high';
-  const season = read('season', 'summer');
+  const season = location.hash==='#christ-church-football' ? 'winter' : read('season', 'summer');
   const effectiveSeason = key => key === 'live' ? seasonFor(londonMonth()) : key;
   const renderer = new THREE.WebGLRenderer({canvas:$('scene'),antialias:!coarse,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1.15 : 1.6));
@@ -341,9 +341,12 @@ async function boot() {
       showPanel('guide');
       if (location.hash === '#aerial') guide.setAerial(true);
     } else {
-      const index=views.findIndex(view=>view.id && '#'+view.id===location.hash);
+      const football=location.hash==='#christ-church-football';
+      const id=football?'christ-church-sports-ground':location.hash.slice(1);
+      const index=views.findIndex(view=>view.id===id);
       if (index<0) return;
       if (panel.open) closePanel();
+      if (football) { $('season').value='winter'; world.setSeason('winter'); }
       const view=views[index], [x,z]=world.freeSpot(...view.arrival);
       place(x,z,Math.atan2(x-view.lookAt[0],z-view.lookAt[1]));
       if (screen === 'title') selectView(index-viewIndex);

@@ -30,6 +30,13 @@ for (const name of [
   assert.ok(feature?.polygons.some(([outline]) => outline.length >= 6), 'Mapped footprint for ' + name);
 }
 assert.equal(highlighted.get('Milham Ford courts').courtIds.length, 6, 'six mapped courts');
+const [west,north,east,south] = map.bounds;
+for (const [outline] of highlighted.get('Christ Church Sports Ground').polygons) {
+  for(let i=0;i<outline.length;i+=2) {
+    assert.ok(outline[i]>=west && outline[i]<=east && outline[i+1]>=north && outline[i+1]<=south,
+      'the live map includes the whole Christ Church playing field');
+  }
+}
 const dataRoot = new URL('/data/',origin);
 const [aerial, terrain] = await Promise.all(['oxford-aerial.json','oxford-terrain.json'].map(async name => {
   const response = await fetch(new URL(name,dataRoot));

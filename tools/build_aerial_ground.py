@@ -31,6 +31,10 @@ FLOODED_AREAS = {
 # Protect that former yard in addition to the present-day buildings and paving.
 RECORD_YARD = [-17, 146, 1, 128, 23, 127, 34, 149, 36, 162, 4, 183, -12, 173]
 
+# Southern Christ Church football markings traced from the 2014 orthophoto.
+# OSM covers the northern pitch. Both are drawn by football-pitches.js in season.
+SOUTHERN_FOOTBALL_PITCH = [-46.8, 343.8, 7.6, 314.5, 53.0, 397.2, -0.7, 427.2]
+
 
 def confidence_mask(world, size):
     west, north, east, south = world["bounds"]
@@ -74,6 +78,7 @@ def confidence_mask(world, size):
             for polygon in feature["polygons"]:
                 protect(polygon)
     protect([RECORD_YARD])
+    protect([SOUTHERN_FOOTBALL_PITCH])
     for road in world["roads"]:
         # Use the same total width (including sidewalks) as City.buildGround.
         width = road["w"] + (6 if road.get("s") else 0)

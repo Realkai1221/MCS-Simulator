@@ -3,8 +3,26 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import { extentOf, atlasBounds, frameFeatures, inCampus } from '../web/src/map-features.js';
 import { landingAt, mapView } from '../web/src/guide.js';
+import { campusDestinations } from '../web/src/sports-destinations.js';
 
 const bounds = { minX: -50, minZ: -40, maxX: 80, maxZ: 62 };
+
+test('sport discovery stops have distinct courtside and field-side arrivals facing their venues', () => {
+  const data = JSON.parse(readFileSync(new URL('../web/data/world.json', import.meta.url),'utf8'));
+  const stops = campusDestinations(data);
+  assert.deepEqual(stops.slice(0,data.landmarks.length),data.landmarks);
+  for (const id of ['milham-ford','christ-church-sports-ground']) {
+    const venue = data.mapFeatures.find(f => f.id === id), stop = stops.find(s => s.id === id);
+    assert.equal(stop.name,venue.name);
+    assert.ok(inCampus({r:[[stop.x,stop.z]]},[{r:venue.r[0]}]),'arrival is inside the sports site');
+    const vx = venue.x - stop.x, vz = venue.z - stop.z;
+    assert.ok(Math.hypot(vx,vz)>15,'separate the playable arrival from the footprint label');
+    assert.ok((-Math.sin(stop.yaw)*vx-Math.cos(stop.yaw)*vz)/Math.hypot(vx,vz)>.99);
+    assert.equal(campusDestinations({...data,landmarks:stops}).filter(s => s.id === id).length,1);
+    assert.ok(!campusDestinations({...data,bounds:[-10,-10,10,10]}).some(s => s.id === id),
+      'an overview-only venue cannot become a travel destination');
+  }
+});
 
 test('map clicks invert the same coordinate transform used to draw the markers', () => {
   for (const zoom of [1, 2.4, 6]) {
@@ -52,7 +70,9 @@ test('the opening map frames the real school footprints and full sports ground a
   const features = data.mapFeatures;
   const bounds = atlasBounds(data.bounds, features);
   const ground = features.find(f => f.kind === 'sports-ground');
-  assert.ok(extentOf([ground])[3] > data.bounds[3]);
+  const [west, north, east, south] = extentOf([ground]);
+  assert.ok(west >= data.bounds[0] && north >= data.bounds[1] &&
+    east <= data.bounds[2] && south + .32 <= data.bounds[3], 'full ground fits within the player boundary');
   for (const [w,h] of [[1280,550],[380,545]]) {
     const {zoom,center} = frameFeatures(bounds,features,w,h);
     assert.ok(zoom > 1, 'Campus and ground fill more of the viewport than Fit');

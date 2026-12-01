@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "oxford.osm.json.gz"
-BBOX = (51.7457, -1.2533, 51.7536, -1.2408)  # south, west, north, east
+BBOX = (51.7455, -1.2533, 51.7536, -1.2408)  # includes the southern tip of Christ Church Sports Ground
 ORIGIN = (51.7500, -1.2448)
 API = "https://api.openstreetmap.org/api/0.6"
 

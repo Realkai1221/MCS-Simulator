@@ -2,7 +2,7 @@
   "format": "signed little-endian 16-bit centimetres, row-major north to south",
   "file": "oxford-terrain.i16",
   "width": 464,
-  "height": 474,
+  "height": 485,
   "x0": -618,
   "z0": -434,
   "spacing": 2,
@@ -21,7 +21,7 @@
   "verticalDatum": "Ordnance Datum Newlyn",
   "transform": "ETRS89 to British National Grid using OSTN15",
   "sourceSHA256": "359eff1fbeab130cde4816b53e2c7b520fc6e513453f5ecddeef9a290b3cc14c",
-  "sha256": "21326cb0657c93c0ae9072372d0039c8f8c05ccb5b27b29e574513d50e0e3675",
+  "sha256": "5a0c1ab416eb6e351ca96499b5b3097bb65d243bb9bfbadb4cfd6e1522f24a3b",
   "attribution": "© Environment Agency copyright and/or database right 2022.",
   "license": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 }

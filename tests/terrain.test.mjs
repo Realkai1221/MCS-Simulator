@@ -15,6 +15,8 @@ const {createWorld}=await import('../web/src/world.js');
 const {bridgePoint}=await import('../web/src/world-data.js');
 const {IFFLEY_MODELS}=await import('../web/src/iffley-buildings.js');
 const {ringOf}=await import('../web/src/geom.js');
+const {christChurchPitches}=await import('../web/src/football-pitches.js');
+const {frameOf}=await import('../web/src/world-data.js');
 const metadata=JSON.parse(readFileSync(new URL('data/oxford-terrain.json',page)));
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const bytes=readFileSync(new URL('data/'+metadata.file,page));
@@ -38,6 +40,36 @@ test('the packed Oxford DTM matches the source checkpoints in metres ODN and cov
 const scene=new THREE.Scene();
 const world=createWorld(scene,data,{terrain});
 scene.updateMatrixWorld(true);
+
+test('Christ Church switches the playing surfaces, goals and net collisions together',()=>{
+  const summer=scene.getObjectByName('Christ Church summer tennis');
+  const football=scene.getObjectByName('Christ Church football layout');
+  const surface=scene.getObjectByName('Christ Church football pitches');
+  const cricket=scene.getObjectByName('Christ Church cricket nets');
+  assert.ok(cricket?.geometry && surface.geometry.index.count>0);
+  const centreOf=id=>frameOf(ringOf(data.areas.find(a=>a.id===id).r[0]));
+  const court=centreOf('w925232323'), cage=centreOf('w940696212');
+  const at=(f,u,v)=>[f.x+u*Math.cos(f.angle)-v*Math.sin(f.angle),f.z+u*Math.sin(f.angle)+v*Math.cos(f.angle)];
+  const pitches=christChurchPitches(data);
+  assert.equal(pitches.length,2);
+  const goalBack=at(pitches[0],pitches[0].length/2+2,0);
+  const cricketPartition=at(cage,0,0), lane=at(cage,0,cage.width/8);
+  for (const season of ['summer','winter','summer']) {
+    world.setSeason(season);
+    assert.equal(summer.visible,season==='summer');
+    assert.equal(football.visible,season!=='summer');
+    assert.equal(world.collides(court.x,court.z),summer.visible);
+    assert.equal(world.collides(...goalBack),football.visible);
+    assert.ok(world.collides(...cricketPartition));
+    assert.equal(world.collides(...lane),false);
+  }
+  for (const id of ['milham-ford','christ-church-sports-ground']) {
+    const stop=world.landmarks.find(p=>p.id===id);
+    const view=world.views.find(v=>v.id===id);
+    assert.deepEqual(view.arrival,[stop.x,stop.z]);
+    assert.equal(world.collides(...view.arrival),false);
+  }
+});
 
 test('the Iffley Road arrival faces the three surveyed exterior models in the playable scene',()=>{
   for(const [id,kind] of IFFLEY_MODELS) {
