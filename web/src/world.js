@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
+import { drawSchoolCarPark } from './school-car-park.js';
 import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.js';
 import { campusDestinations } from './sports-destinations.js';
 import { drawCherwellShoreline } from './riverbank.js';
@@ -199,6 +200,11 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'The White Bridges',id:'white-bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18),
       arrival:[bridgeStop.x,bridgeStop.z],lookAt:[hx,hz]},
     {name:'School Field',eye:point(field.x-57,36,field.z+65),target:point((tower.x+field.x)/2,12,(tower.z+field.z)/2)},
+    {name:'Big School',id:'big-school',eye:point(22,18,11),target:point(25,5,47),
+      arrival:[40,17],lookAt:[30,43]},
+    {name:'The Plain and Cowley Place',id:'the-plain',eye:point(12,17,24),target:point(48,0,-10),
+      arrival:[18.7,27.1],lookAt:[47,-9]},
+    sportView('school-car-park',[-21,18,133],[9,1,145]),
     {name:'The Iffley Road buildings',id:'iffley-road',eye:point(112,42,145),target:point(science.x,5,science.z+17),
       arrival:[85,99],lookAt:[science.x,science.z]},
     sportView('milham-ford',[97,39,211],[52,1,178]),
@@ -217,12 +223,13 @@ export function createWorld(scene,data,options={}) {
   drawBridges(landscape,bridges,terrain);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
+  const parking=drawSchoolCarPark(scene,data,terrain);
   dressField(landscape,data,terrain);
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5).map(b=>b.r.map(ringOf));
-  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles]), river=new Footprints(water);
+  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,...parking.obstacles]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
@@ -236,7 +243,7 @@ export function createWorld(scene,data,options={}) {
   function blocked(x,z) { return walls.contains(x,z) || sports.contains(x,z); }
   function heightAt(x,z) {
     const crossing=getCrossingAt(bridges,x,z);
-    return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z);
+    return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z)+parking.rise(x,z);
   }
   function freeSpot(x,z,maxRadius) {
     if (!collides(x,z,.55)) return [x,z];

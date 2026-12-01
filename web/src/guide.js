@@ -1,5 +1,6 @@
 import {basemapSelection, drawGeoImage, loadAerial} from './map-aerial.js';
 import {atlasBounds, extentOf, featureColours, frameFeatures, inCampus} from './map-features.js';
+import {parkingLayout,schoolParkingId} from './parking-layout.js';
 
 // The street atlas and rotating minimap use the same local metres as the 3D world.
 const TAU = Math.PI * 2;
@@ -66,6 +67,13 @@ function atlasImage(data, bounds, features) {
   g.setLineDash([]);
   for (const f of features)
     if (f.kind !== 'school') drawFeature(f);
+  if (data.areas.some(a=>a.id===schoolParkingId)) {
+    g.strokeStyle='#e8eef1';
+    g.lineWidth=.32;
+    g.beginPath();
+    for (const [a,b] of parkingLayout.lines) { g.moveTo(...a); g.lineTo(...b); }
+    g.stroke();
+  }
   for (const area of data.areas) {
     if (courts.has(area.id)) polygon(g, area.r, '#dfac57', '#fff1c8', .72);
   }

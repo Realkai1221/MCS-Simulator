@@ -21,7 +21,8 @@ const page = await fetch(origin);
 assert.ok(page.ok,'game page');
 const html = await page.text();
 assert.ok(html.includes('MCS Simulator') && html.includes('id="flight-walk"'),'game and flyover controls');
-const modules = ['main','aerial-explorer','aerial-camera','aerial-input','aerial-labels','riverbank','shoreline-plants','christ-church-pavilion'];
+const modules = ['main','aerial-explorer','aerial-camera','aerial-input','aerial-labels','riverbank','shoreline-plants',
+  'christ-church-pavilion','big-school','roadscape','parking-layout','school-car-park','parked-vehicles','inner-schoolyard'];
 await Promise.all(modules.map(async name => {
   const response = await fetch(new URL('/src/'+name+'.js',origin));
   assert.ok(response.ok && /javascript/.test(response.headers.get('content-type')),name+' served as JavaScript');
@@ -34,7 +35,7 @@ const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, featur
 for (const name of [
   'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
   'Richard Record Building', 'Quincentenary Building', 'Music School', 'Studio',
-  'Sports Hall', 'Milham Ford courts', 'Christ Church Sports Ground',
+  'Sports Hall', 'Milham Ford courts', 'Christ Church Sports Ground', 'School Car Park',
 ]) {
   const feature = highlighted.get(name);
   assert.ok(feature?.polygons.some(([outline]) => outline.length >= 6), 'Mapped footprint for ' + name);

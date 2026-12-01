@@ -16,6 +16,7 @@ const {bridgePoint}=await import('../web/src/world-data.js');
 const {IFFLEY_MODELS}=await import('../web/src/iffley-buildings.js');
 const {ringOf}=await import('../web/src/geom.js');
 const {christChurchPitches}=await import('../web/src/football-pitches.js');
+const {parkingLayout,parkedVehicles}=await import('../web/src/parking-layout.js');
 const {frameOf}=await import('../web/src/world-data.js');
 const metadata=JSON.parse(readFileSync(new URL('data/oxford-terrain.json',page)));
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
@@ -45,6 +46,27 @@ test('a flyover landing stays within its search radius even when the target is i
   const {minX,minZ}=world.bounds;
   assert.equal(world.freeSpot(minX-50,minZ-50,12),null);
   assert.deepEqual(world.freeSpot(world.spawn.x,world.spawn.z,0),[world.spawn.x,world.spawn.z]);
+});
+
+test('the entrance quad has open aisles, parked-vehicle collision and a rideable speed hump',()=>{
+  const view=world.views.find(v=>v.id==='school-car-park');
+  const lot=data.mapFeatures.find(f=>f.id==='school-car-park');
+  assert.deepEqual(lot.osmIds,['w191317937']);
+  assert.equal(world.collides(...view.arrival,.55),false);
+  assert.equal(parkingLayout.spaces.length,5);
+  assert.equal(parkingLayout.spaces[1].length,7);
+  for(const {x,z} of parkedVehicles) assert.ok(world.collides(x,z));
+  const clearAisle=parkingLayout.accessibleAisle.reduce(([x,z],p)=>[x+p[0]/4,z+p[1]/4],[0,0]);
+  assert.equal(world.collides(...clearAisle,.4),false);
+  for(const [x,z] of [[-12.3,147.2],[-9,149.7],[9.8,130],[3,150]]) assert.equal(world.collides(x,z),false);
+  assert.ok(scene.getObjectByName('Entrance quad kerbstones'));
+  const bump=scene.getObjectByName('Cowley Place entrance hump').geometry.getAttribute('position');
+  assert.ok(Math.abs(world.heightAt(-9.8,155.1)-terrain.height(-9.8,155.1)-.095)<1e-6);
+  assert.equal(world.heightAt(-9.8,158.1),terrain.height(-9.8,158.1));
+  for(let i=0;i<bump.count;i++) {
+    const x=bump.getX(i),z=bump.getZ(i);
+    assert.ok(Math.abs(bump.getY(i)-world.heightAt(x,z)-.05)<.008);
+  }
 });
 
 test('Christ Church switches the playing surfaces, goals and net collisions together',()=>{

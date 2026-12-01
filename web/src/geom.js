@@ -310,7 +310,9 @@ export class BuildingBuilder {
 
 // ------------------------------------------------------------------ flat ground layers
 export class FlatBuilder {
-  constructor(terrain = null) { this.p = []; this.c = []; this.terrain = terrain; }
+  constructor(terrain = null, edgeLimit = Infinity) {
+    this.p = []; this.c = []; this.terrain = terrain; this.edgeLimit = edgeLimit;
+  }
 
   t(ax, az, bx, bz, cx, cz, y, col, depth = 0) {
     if (this.terrain && depth < 13) {
@@ -318,7 +320,7 @@ export class FlatBuilder {
       // Narrow footpaths keep their mapped outline even along undulating banks.
       const ab=(bx-ax)**2+(bz-az)**2, bc=(cx-bx)**2+(cz-bz)**2, ca=(ax-cx)**2+(az-cz)**2;
       const longest=Math.max(ab,bc,ca);
-      if (longest > 12.25) {
+      if (longest > Math.min(12.25,this.edgeLimit*this.edgeLimit)) {
         if (longest===bc) { [ax,bx,cx]=[bx,cx,ax]; [az,bz,cz]=[bz,cz,az]; }
         else if (longest===ca) { [ax,bx,cx]=[cx,ax,bx]; [az,bz,cz]=[cz,az,bz]; }
         const mx=(ax+bx)/2, mz=(az+bz)/2;
@@ -326,7 +328,7 @@ export class FlatBuilder {
         const near = mx > -112 && mx < 30 && mz > -50 && mz < 32;
         const outside = Math.max(ax,bx,cx)<bounds[0]-96 || Math.min(ax,bx,cx)>bounds[2]+96 ||
           Math.max(az,bz,cz)<bounds[1]-96 || Math.min(az,bz,cz)>bounds[3]+96;
-        const maxEdge=outside ? Infinity : near ? 9 : 30;
+        const maxEdge=Math.min(this.edgeLimit,outside ? Infinity : near ? 9 : 30);
         if (longest>maxEdge*maxEdge || Math.abs(height(mx,mz)-(height(ax,az)+height(bx,bz))/2)>.10) {
           this.t(ax,az,mx,mz,cx,cz,y,col,depth+1);
           this.t(mx,mz,bx,bz,cx,cz,y,col,depth+1);

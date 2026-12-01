@@ -1,5 +1,9 @@
 // Projected metres, with east on +x and south on +z, as in world.json.
 export const featureColours = {
+  parking: {
+    fill: '#a7b9c1', line: '#536a77', ink: '#374d58',
+    photoFill: 'rgba(103,151,175,.24)', photoLine: '#bbd8e5'
+  },
   school: {
     fill: '#ba7784',
     line: '#782c43',

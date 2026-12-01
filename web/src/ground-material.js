@@ -14,6 +14,10 @@ export function groundMaterial(surface) {
                            + .12*nearDetail*(patchNoise(p*17.)-.5);`,
     road: `float aggregate = patchNoise(p*35.);
       diffuseColor.rgb *= 1.+.12*(patchNoise(p*.25)-.5) + .28*(aggregate-.5)*nearDetail;`,
+    parking: `float mottling = patchNoise(p*.22 + vec2(14., 3.)) - .5;
+      float stone = patchNoise(p*21.) - .5;
+      diffuseColor.rgb *= 1. + .19*mottling + .10*(patchNoise(p*1.4)-.5)
+                            + .34*stone*nearDetail;`,
     path: `float grit = patchNoise(p*14.);
       diffuseColor.rgb *= 1.+.16*(patchNoise(p*1.1)-.5) + .22*(grit-.5)*nearDetail;`,
     court: `diffuseColor.rgb *= 1.+.05*(patchNoise(p*.35)-.5)

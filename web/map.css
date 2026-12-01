@@ -111,6 +111,7 @@
 }
 .key-school { --area-fill: #ba7784; --area-edge: #e5a6b2; }
 .key-court { --area-fill: #e8be69; --area-edge: #f8d596; }
+.key-parking { --area-fill: #a7b9c1; --area-edge: #c4d8e2; }
 .key-sports-ground { --area-fill: #659b70; --area-edge: #9ec9a6; }
 .atlas-feature-key[aria-pressed=true], .atlas-feature-key:hover { background: #3d505c; border-color: #a9b7b4; }
 .atlas-feature-key select {

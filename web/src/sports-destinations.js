@@ -1,6 +1,9 @@
 // World metres, east on +x and south on +z. Keep the map label at the centre
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
+  'school-car-park': {
+    x:-12, z:150, yaw:-2.02, arrival:'You arrive in the entrance aisle facing the Richard Record Building and the parking rows.',
+  },
   'milham-ford': {
     x:12, z:183, yaw:-1.445, arrival:'You arrive at the west end of the six courts.',
   },
