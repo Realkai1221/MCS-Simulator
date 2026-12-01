@@ -137,3 +137,37 @@ test('both White Bridges have continuous playable ramps from measured banks and 
     assert.equal(world.collides(x,z),true);
   }
 });
+
+test('Christ Church pavilion has the surveyed roof profile and open balconies towards the cricket field', () => {
+  const record = data.buildings.find(b => b.id === 'w130879257');
+  const pavilion = scene.getObjectByName('w130879257 christ-church-pavilion');
+  const base = foundation(terrain, ringOf(record.r[0]));
+  assert.equal(pavilion.position.y, base);
+  const down = new THREE.Vector3(0,-1,0);
+  // Independent DSM minus DTM samples on both wings, spectator canopy, slate pitch and rear roof.
+  for (const [x,z,expected] of [
+    [-45.94,293.35,6.56], [-46.84,301.34,3.59], [-50.34,298.83,8.03],
+    [-53.30,310.58,7.35], [-52.35,299.82,4.61], [-56.01,307.62,3.57],
+  ]) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x,base+20,z),down);
+    const y = ray.intersectObject(pavilion,true)[0]?.point.y;
+    assert.ok(Math.abs(y-base-expected)<.42, `Pavilion roof at ${x}, ${z}`);
+  }
+
+  // Sight lines from the field test the built scene. A retained generic shell
+  // would block both balcony openings at the mapped eave.
+  const along = new THREE.Vector3(-5.5,0,26.8).normalize();
+  const inward = new THREE.Vector3(-along.z,0,along.x);
+  const front = (u,y,v) => new THREE.Vector3(-41.9,base+y,290.1)
+    .addScaledVector(along,u).addScaledVector(inward,v);
+  function firstFace(u,y) {
+    const ray = new THREE.Raycaster(front(u,y,-.5),inward,0,5);
+    return ray.intersectObjects([scene.children[0],pavilion],true)[0];
+  }
+  for (const u of [2.1,25.4]) assert.ok(firstFace(u,4.30)?.distance>3.3, 'recessed end balcony');
+  assert.ok(firstFace(13.6,1.55)?.distance>2.9, 'sheltered central glazing');
+  assert.equal(firstFace(21.32,3.93)?.object.name,'Campus disc-plain','clock faces the field on the south wing');
+  assert.ok(world.collides(-51,302.2));
+  const grass = front(13.6,0,-1.2);
+  assert.equal(world.collides(grass.x,grass.z),false);
+});
