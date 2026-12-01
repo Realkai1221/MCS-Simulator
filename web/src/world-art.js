@@ -1,0 +1,135 @@
+import * as THREE from 'three';
+
+// Batch repeated pieces (windows, foliage, rails) by shape, not by building.
+export function makeArt(scene) {
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  const shapes = {
+    box: new THREE.BoxGeometry(1, 1, 1),
+    round: new THREE.CylinderGeometry(1, 1, 1, 12),
+    hex: new THREE.CylinderGeometry(1, 1, 1, 6),
+    cone: new THREE.ConeGeometry(1, 1, 8),
+    crown: new THREE.IcosahedronGeometry(1, 1),
+    leaf: new THREE.IcosahedronGeometry(1, 0),
+    tip: new THREE.ConeGeometry(1, 1, 4),
+    disc: new THREE.CylinderGeometry(1, 1, 1, 20)
+  };
+  const batches = new Map();
+  const materials = {
+    plain: new THREE.MeshLambertMaterial({ flatShading: true }),
+    masonry: new THREE.MeshLambertMaterial({ flatShading: true }),
+    rubble: new THREE.MeshLambertMaterial({ flatShading: true }),
+    slate: new THREE.MeshLambertMaterial({ flatShading: true }),
+    grass: new THREE.MeshLambertMaterial({ flatShading: true }),
+    water: new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 38, specular: 0x71b9b3 }),
+  };
+  const noise = `
+    float artHash(vec2 p) { return fract(sin(mod(dot(p,vec2(7.13,47.7)), 120.0))*4375.231); }
+    float laidCourse(vec2 p, vec2 size, float contrast) {
+      vec2 cell=p/size;
+      cell.x += mod(floor(cell.y),2.0)*.5;
+      vec2 edge = min(fract(cell),1.0-fract(cell));
+      vec2 filterWidth = min(max(fwidth(cell), vec2(.013)),vec2(.45));
+      vec2 mortar = 1.0-smoothstep(vec2(.025)-filterWidth,vec2(.025)+filterWidth,edge);
+      float visibility = 1.0-smoothstep(.2,.85,max(fwidth(cell.x),fwidth(cell.y)));
+      return 1.0 + visibility*(contrast*(artHash(floor(cell))-.5)+.1*max(mortar.x,mortar.y));
+    }`;
+  for (const kind of ['masonry', 'rubble', 'slate', 'grass','water']) {
+    const material = materials[kind];
+    material.customProgramCacheKey = () => 'mcs-surface-' + kind;
+    material.onBeforeCompile = shader => {
+      shader.vertexShader = 'varying vec3 artPos;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+        #ifdef USE_INSTANCING
+          artPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
+        #else
+          artPos = (modelMatrix * vec4(transformed, 1.)).xyz;
+        #endif
+        #include <project_vertex>`);
+      let effect;
+      if (kind === 'masonry') effect = `
+        vec3 n=abs(normalize(cross(dFdx(artPos),dFdy(artPos))));
+        vec2 uv=n.y>.7?artPos.xz:(n.x>n.z?artPos.zy:artPos.xy);
+        diffuseColor.rgb *= laidCourse(uv,vec2(.54,.23),.16);`;
+      else if (kind === 'rubble') effect = `
+        vec3 n=abs(normalize(cross(dFdx(artPos),dFdy(artPos))));
+        vec2 uv=n.y>.7?artPos.xz:(n.x>n.z?artPos.zy:artPos.xy);
+        float row=floor(uv.y/.28);
+        vec2 coursed=vec2(uv.x+artHash(vec2(row,3.0))*.42,uv.y);
+        diffuseColor.rgb*=laidCourse(coursed,vec2(mix(.36,.8,artHash(vec2(1.0,row))),.28),.25);
+        `;
+      else if (kind === 'slate') effect = `
+        vec3 n=abs(normalize(cross(dFdx(artPos),dFdy(artPos))));
+        vec2 uv=n.x>n.z?artPos.zx:artPos.xz;
+        diffuseColor.rgb *= laidCourse(uv,vec2(.44,.27),.23);`;
+      else if (kind === 'grass') effect = `
+        vec2 cell=artPos.xz*.75;
+        vec2 sm=smoothstep(vec2(0),vec2(1),fract(cell));
+        vec2 b=floor(cell);
+        float mottling=mix(mix(artHash(b),artHash(b+vec2(1,0)),sm.x),mix(artHash(b+vec2(0,1)),artHash(b+1.),sm.x),sm.y);
+        diffuseColor.rgb*=.97+.06*mottling;`;
+      else effect = `
+        float ripple=sin(artPos.z*3.2+sin(artPos.x*.56+artPos.z*.4)*1.6+artPos.x*.32);
+        diffuseColor.rgb+=vec3(.028,.046,.040)*smoothstep(.89,1.,ripple);`;
+      shader.fragmentShader = 'varying vec3 artPos;\n' + noise + '\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + effect);
+    };
+  }
+  function add(shape, x,y,z, sx,sy,sz, color, rotation, material='plain') {
+    const key = shape+'-'+material;
+    if (!batches.has(key)) batches.set(key, {shape, material, entries: []});
+    if (rotation?.isQuaternion) q.copy(rotation);
+    else q.setFromEuler(new THREE.Euler(...(rotation || [0,0,0])));
+    const matrix = new THREE.Matrix4().compose(v.set(x,y,z),q,sc.set(sx,sy,sz));
+    batches.get(key).entries.push([matrix, color]);
+  }
+  function box(x,y,z,w,h,d,color,rot,mat) { add('box',x,y,z,w,h,d,color,rot,mat); }
+  function beam(a,b,w,d,color) {
+    const dir = new THREE.Vector3(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+    const len = dir.length();
+    const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+    add('box',(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,len,d,color,rotation);
+  }
+  const surfaces = new Map();
+  function surface(points, color, mat='plain') {
+    if (!surfaces.has(mat)) surfaces.set(mat, {positions:[], colors:[]});
+    const out = surfaces.get(mat);
+    const tint = new THREE.Color(color);
+    for(let i=2;i<points.length;i++) {
+      for(const pt of [points[0], points[i-1], points[i]]) {
+        out.positions.push(...pt); out.colors.push(tint.r,tint.g,tint.b);
+      }
+    }
+  }
+  function finish() {
+    for(const [key,{shape,material,entries}] of batches) {
+      const mesh = new THREE.InstancedMesh(shapes[shape],materials[material],entries.length);
+      mesh.name = 'Campus '+key;
+      for(let i=0;i<entries.length;i++) {
+        mesh.setMatrixAt(i,entries[i][0]); mesh.setColorAt(i,new THREE.Color(entries[i][1]));
+      }
+      mesh.castShadow = material !== 'grass'; mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      scene.add(mesh);
+    }
+    for (const [key,data] of surfaces) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(data.positions,3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(data.colors,3));
+      geo.computeVertexNormals();
+      const mat = materials[key].clone();
+      mat.onBeforeCompile=materials[key].onBeforeCompile;
+      mat.customProgramCacheKey=materials[key].customProgramCacheKey;
+      mat.vertexColors=true; mat.side=THREE.DoubleSide;
+      const mesh = new THREE.Mesh(geo,mat);
+      mesh.name='Campus '+key+' surfaces';
+      mesh.castShadow=key==='slate'||key==='masonry'||key==='rubble'; mesh.receiveShadow=true;
+      scene.add(mesh);
+    }
+  }
+  return { add, box, beam, surface, finish };
+}
+
+export function seededRandom(seed) {
+  return () => {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  };
+}
