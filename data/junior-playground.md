@@ -1,0 +1,11 @@
+# Junior School Playground · The Spit
+
+The school’s illustrated plan labels the playground on The Spit beside Magdalen Bridge. The school also describes the Botanic Garden as being across the river from its Junior School playground. This identifies the area west of the main buildings, distinct from the senior Kingball quad. The ground follows OpenStreetMap playground way `w904311981`; its edge meets the existing Spit lawn. [School plan, figure 2](https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n4avmur34g447y2o.pdf#page=5) · [Junior School account](https://www.mcsoxford.org/junior-school-pupils-explore-uks-oldest-gardens-on-science-adventure/) · [Mapped playground](https://www.openstreetmap.org/way/904311981)
+
+The Environment Agency’s January 2014 aerial shows a tree-covered riverbank and a clearing. The game drapes the yard over its existing Oxford terrain grid. The wood-fibre finish, green play mat, painted fish, beanbag target, ten numbered squares, counting pods and two benches form an illustrative layout. The central activities sit clear of the mapped trees, river and bridge deck. [Environment Agency aerial tile](https://environment.data.gov.uk/tiles/collections/survey/vertical_aerial_photography_tiles_irrgb/2014/0.2/SP5005) · [Ground survey](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/SP5005)
+
+## Game integration
+
+Call `drawJuniorPlayground(scene, landscape, data, terrain)` before `landscape.finish()`. Spread its `obstacles` into the world’s `Footprints` list. In the walking-height lookup, use `playground.heightAt(x,z)` whenever it returns a number. The two benches block walking. Each pod returns the height of its level timber top. The mat follows the surveyed ground in summer and winter.
+
+Use `hopscotchCourse` from `web/src/junior-playground.js` for scoring. Its `tiles` property is the painted `hopscotchTiles` array in number order, 1 through 10. Both `width` and `length` are 0.76 m. The local right edge points `(0.96, −0.28)` in world X/Z, so `angle` is `atan2(−0.28, 0.96)` radians. Rows run northwest along `(−0.28, −0.96)`, starting at `(−91.4, −89.9)`. Adjacent centres are spaced 0.82 m apart along a row or between rows. For a first-person view of the painted numbers, stand at `(−90.5, −86.8)` and look toward `(−92.09, −92.26)` with a first-person pitch of `+0.22` radians.
