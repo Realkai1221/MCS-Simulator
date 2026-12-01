@@ -43,7 +43,7 @@ ROOFS = {
 NAMED = {
     "Magdalen Tower": ("stone", 43.9, 0),
     "Big School": ("redbrick", 9.0, 1),
-    "School Field Pavilion": ("stockbrick", 5.4, 1),
+    "School Field Pavilion": ("redbrick", None, 1),
     "Colin Sanders Building": ("redbrick", None, 1),
     "Richard Record Building": ("redbrick", None, 1),
     "Michael Peagram Building": ("stone", None, 1),
@@ -723,6 +723,13 @@ def main():
             if rh >= 0:
                 rec["rh"] = rnd(rh, 1)
         roof_key = survey_key(source_id(e), rings)
+        # EA SP50nw, March 2020. The narrow scorebox and multi-ridge pavilion
+        # have individually fitted profiles. Keep their map and label heights
+        # consistent with the exterior even on the offline build.
+        if roof_key == "w191317781:4c05d15d7cc8e378" and not t.get("height"):
+            rec.update(h=6.5, rs=2, rc="#775247", heightSource="lidar")
+        if roof_key == "w904311982:bdd8c9a4ad72fc0a" and not t.get("height"):
+            rec.update(h=3.0, c="#373a38", rc="#535652", w=0, heightSource="lidar")
         fit = roof_survey["buildings"].get(roof_key)
         frontage = roof_survey["frontages"].get(roof_key)
         if not fit and frontage and frontage.get("rear"):
@@ -1112,7 +1119,8 @@ def main():
         {"id":"school-house","name":"School House","x":24,"z":8,"description":"Arthur Blomfield’s 1894 building has coursed rubble walls, pale stone dressings, slate gables and a clock cupola."},
         {"id":"white-bridges","name":"The White Bridges","x":-58,"z":-26.9,"description":"These two white footbridges cross separate channels between School Field and the school side of the Cherwell."},
         {"id":"school-field","name":"School Field","x":-184,"z":105,"yaw":-1.76,"pitch":-.04,"description":"The Cherwell divides around the school’s cricket field. From the square, look towards the pavilion and the trees along the eastern bank."},
-        {"id":"pavilion","name":"School Field Pavilion","x":-145,"z":149,"description":"The field pavilion stands beside the eastern edge of the island’s playing fields."},
+        {"id":"pavilion","name":"School Field Pavilion","x":-145,"z":149,"yaw":-1.454,"pitch":-.12,
+         "description":"The pavilion’s clock faces the cricket square above a white timber veranda. The dark scorebox stands beside it."},
         {"id":"cherwell","name":"River Cherwell","x":-99,"z":-12,"description":"The river divides around School Field. The two channels give the white bridges their distinctive setting."},
         {"id":"school-quad","name":"Main School Quad","x":31.5,"z":133,"yaw":-1.102263,"pitch":.14,
          "arrival":"From the edge of the quad, follow the paving beside Colin Sanders past the Kingball courts.",
