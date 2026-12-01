@@ -196,7 +196,7 @@ test('the landmark run requires checkpoints in order, stores improvements, and g
 
   // Exercise the actual entrypoint's visit callback without starting a WebGL renderer.
   const main = readFileSync(mainURL,'utf8');
-  const callback = main.match(/const guide = createGuide\(world,\s*(p\s*=>\s*\{[\s\S]*?\n\s*\})\);/);
+  const callback = main.match(/const guide = createGuide\(world,\s*(p\s*=>\s*\{[\s\S]*?\n\s*\}),/);
   assert.ok(callback, 'locate the Visit landmark action wired to createGuide');
   const action = new Function('run','enter','place','updateHud','toast','return (' + callback[1] + ')')(
     run, () => {}, () => assert.equal(run.active,false,'cancel before relocating the player'), () => {}, () => {},

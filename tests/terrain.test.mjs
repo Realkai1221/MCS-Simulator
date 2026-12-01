@@ -41,6 +41,12 @@ const scene=new THREE.Scene();
 const world=createWorld(scene,data,{terrain});
 scene.updateMatrixWorld(true);
 
+test('a flyover landing stays within its search radius even when the target is inaccessible',()=>{
+  const {minX,minZ}=world.bounds;
+  assert.equal(world.freeSpot(minX-50,minZ-50,12),null);
+  assert.deepEqual(world.freeSpot(world.spawn.x,world.spawn.z,0),[world.spawn.x,world.spawn.z]);
+});
+
 test('Christ Church switches the playing surfaces, goals and net collisions together',()=>{
   const summer=scene.getObjectByName('Christ Church summer tennis');
   const football=scene.getObjectByName('Christ Church football layout');

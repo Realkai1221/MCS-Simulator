@@ -7,6 +7,7 @@ import { createTimeControls } from './time-controls.js';
 import { Player, CameraRig } from './player.js';
 import { Input } from './input.js';
 import { createGuide } from './guide.js';
+import { createAerialExplorer } from './aerial-explorer.js';
 import { outfits, lookFor, createPortrait } from './outfits.js';
 import { createNetwork } from './network.js';
 import { createPeers } from './peers.js';
@@ -112,13 +113,61 @@ async function boot() {
   let portrait = null, photo = false;
   const best = read('oxford-route-best',null);
   const run = createRun(scene,world,toast,v => save('oxford-route-best',v),Number.isFinite(best) ? best : null);
+  let flightOrigin=null;
+  const flight=createAerialExplorer(world,camera,{cancel:()=>leaveFlight(true),land:landFromFlight});
   const guide = createGuide(world,p => {
     run.stop();
     enter(false);
     place(p.x,p.z,p.yaw);
     updateHud();
     toast(p.name);
-  });
+  },p=>openFlight(p,true));
+
+  function openFlight(point,fromMap=false) {
+    if (screen==='flight') return;
+    flightOrigin={screen,fromMap};
+    screen='flight';
+    closePanel();
+    $('landing').hidden=true;
+    $('hud').hidden=true;
+    camera.fov=53; camera.updateProjectionMatrix();
+    flight.show(point.x,point.z,fromMap?0:rig.yaw,fromMap?'Back to map':flightOrigin.screen==='play'?'Back to game':'Title screen');
+    broadcast();
+  }
+  function leaveFlight(reopen,clearLink=true) {
+    if (screen!=='flight') return;
+    const origin=flightOrigin;
+    flightOrigin=null;
+    flight.hide();
+    flight.controller.restoreProjection(camera);
+    if(clearLink && location.hash==='#flyover') history.replaceState(history.state,'',location.pathname+location.search);
+    if (origin.screen==='play') enter(false);
+    else {
+      screen='title';
+      $('landing').hidden=false;
+      player.object.visible=false;
+      adjustInput();
+      flyover(0);
+      $('enter').focus({preventScroll:true});
+    }
+    if (reopen && origin.fromMap) {
+      guide.focusAt(flight.controller.focus.x,flight.controller.focus.z);
+      showPanel('guide');
+    }
+  }
+  function landFromFlight() {
+    if (screen!=='flight') return;
+    const spot=flight.landing();
+    if (!spot) { toast('Aim at open ground to start walking.'); return; }
+    const join=flightOrigin.screen==='title' && preferOnline;
+    run.stop();
+    leaveFlight(false);
+    player.setRiding(false);
+    place(...spot,flight.controller.yaw);
+    enter(join);
+    updateHud();
+    broadcast();
+  }
 
   function updateRoom() {
     const online = room.state === 'online';
@@ -233,6 +282,7 @@ async function boot() {
   bind('return-title',title);
   bind('start-run',() => { closePanel(); action('run'); });
   bind('save-photo',() => { closePanel(); photo = true; });
+  bind('explore-overhead',()=>openFlight(player.pos));
   all('.guide-open').forEach(b => b.addEventListener('click',() => showPanel('guide')));
   all('.character-open').forEach(b => b.addEventListener('click',() => showPanel('character')));
   all('.close').forEach(b => b.addEventListener('click',closePanel));
@@ -302,6 +352,13 @@ async function boot() {
     const elapsed = Math.max(0,(now-last)/1000), dt=Math.min(.06,elapsed);
     last=now;
     if (screen==='title') flyover(dt);
+    else if (screen==='flight') {
+      flight.update(dt);
+      if (flightOrigin.screen==='play') {
+        broadcast();
+        peers.update(dt,flight.controller.focus);
+      }
+    }
     else {
       if (!panel.open) {
         const [dx,dy]=input.takeLook();
@@ -317,10 +374,18 @@ async function boot() {
       broadcast();
       peers.update(dt,player.pos);
     }
-    env.update(dt,screen==='title'?target:player.pos,camera);
+    const focus=screen==='flight'?flight.controller.focus:screen==='title'?target:player.pos;
+    env.update(dt,focus,camera);
+    if(screen==='flight') {
+      // Preserve weather contrast at the ground as the map camera pulls back.
+      const clearance=Math.max(0,camera.position.distanceTo(focus)-75);
+      scene.fog.near+=clearance;
+      scene.fog.far+=clearance;
+    }
     world.setNight(env.night);
     updateGlazing(env);
-    world.river.update(dt,env,renderer,scene,camera,world.waterLevel ?? .03,!coarse && !panel.open);
+    world.river.update(dt,env,renderer,scene,camera,world.waterLevel ?? .03,
+      !coarse && !panel.open && (screen!=='flight'||flight.controller.distance<140));
     clockIn -= elapsed;
     if (clockIn <= 0) {
       clock.refresh();
@@ -339,6 +404,12 @@ async function boot() {
   $('title-time').hidden=false;
   $('join-title').hidden=false;
   function openSharedView() {
+    if (location.hash==='#flyover') {
+      const start=screen==='play'?player.pos:world.landmarks.find(p=>p.id==='white-bridges')||world.spawn;
+      openFlight(start);
+      return;
+    }
+    if (screen==='flight') leaveFlight(false,false);
     if (location.hash === '#map' || location.hash === '#aerial') {
       showPanel('guide');
       if (location.hash === '#aerial') guide.setAerial(true);

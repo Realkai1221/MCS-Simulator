@@ -15,6 +15,7 @@
 
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./map.css">
+  <link rel="stylesheet" href="./flyover.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
 </head>
 <body>
@@ -45,6 +46,21 @@
     <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · <a href="https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-2022-1m" target="_blank" rel="noreferrer">LiDAR</a> &amp; <a href="https://www.data.gov.uk/dataset/4921f8a1-d47e-458b-873b-2a489b1c8165/vertical-aerial-photography" target="_blank" rel="noreferrer">imagery</a> © Environment Agency</div>
     <div id="touch" hidden><div class="stick" id="stick" aria-label="Movement joystick"><i id="stick-knob"></i></div><div class="touch-actions"><button id="t-jump">Jump</button><button id="t-act">Bike</button><button id="t-run">Sprint</button><button class="guide-open" aria-label="Open campus map">Map</button></div></div>
   </div>
+  <section id="flight" hidden aria-label="Interactive 3D campus map">
+    <div id="flight-labels" aria-hidden="true"></div>
+    <div class="flight-location"><span>3D campus map</span><strong id="flight-place"></strong></div>
+    <button id="flight-back" class="flight-back"><i data-icon="left"></i><span>Back</span></button>
+    <div class="flight-reticle" aria-hidden="true"></div>
+    <div class="flight-toolbar" role="group" aria-label="Flyover controls">
+      <button id="flight-left" aria-label="Rotate left" title="Rotate left (Q)"><i data-icon="turnLeft"></i></button>
+      <button id="flight-right" aria-label="Rotate right" title="Rotate right (E)"><i data-icon="turnRight"></i></button>
+      <button id="flight-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+      <button id="flight-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+      <button id="flight-names" aria-label="Place names" aria-pressed="true" title="Place names">Aa</button>
+      <button id="flight-walk"><i data-icon="pin"></i><span>Walk here</span></button>
+    </div>
+    <p id="flight-help"><span>Drag or use WASD to pan · Scroll to zoom</span><span>Drag to pan · Pinch to zoom</span></p>
+  </section>
   <div id="toast" role="status"></div>
   <dialog id="panel">
     <div class="panel-head"><div class="panel-mark"><img src="./assets/lily.svg" alt=""> MCS <span>/</span> Oxford</div><button class="close" aria-label="Close panel" title="Close"><i data-icon="close"></i></button></div>
@@ -75,7 +91,7 @@
       </div>
       <div class="setting"><h3>Play mode</h3><div class="segments"><button id="solo">Solo</button><button id="shared">Multiplayer</button></div><p class="sub" id="room-status" aria-live="polite"></p></div>
       <div class="setting"><h3>Controls</h3><div class="controls-info">WASD or arrows to move · Shift to sprint · Space to jump · E or B to cycle · Drag to look · V for first person · M for the map · Y for north-up · L for a landmark run · T for time · P for a photo.</div></div>
-      <div class="menu-links"><button class="character-open"><i data-icon="person"></i> Character</button><button id="start-run"><i data-icon="flag"></i> Landmark run</button><button id="save-photo"><i data-icon="camera"></i> Take photo</button><button id="return-title"><i data-icon="home"></i> Title screen</button></div>
+      <div class="menu-links"><button class="character-open"><i data-icon="person"></i> Character</button><button id="start-run"><i data-icon="flag"></i> Landmark run</button><button id="save-photo"><i data-icon="camera"></i> Take photo</button><button id="explore-overhead"><i data-icon="layers"></i> 3D campus map</button><button id="return-title"><i data-icon="home"></i> Title screen</button></div>
       <div class="panel-foot"><button class="ink close">Resume <i data-icon="play"></i></button></div>
     </section>
   </dialog>

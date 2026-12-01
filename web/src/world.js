@@ -238,16 +238,16 @@ export function createWorld(scene,data,options={}) {
     const crossing=getCrossingAt(bridges,x,z);
     return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z);
   }
-  function freeSpot(x,z) {
+  function freeSpot(x,z,maxRadius) {
     if (!collides(x,z,.55)) return [x,z];
-    for(let r=1;r<=100;r+=1) {
+    for(let r=1;r<=(maxRadius ?? 100);r+=1) {
       const count=Math.max(12,Math.ceil(r*4));
       for(let j=0;j<count;j++) {
         const a=j*2*Math.PI/count, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r;
         if (!collides(px,pz,.55)) return [px,pz];
       }
     }
-    return [data.spawn.x,data.spawn.z];
+    return maxRadius===undefined ? [data.spawn.x,data.spawn.z] : null;
   }
   const landmarks=campusDestinations(data).map(p=>{
     const [x,z]=freeSpot(p.x,p.z);

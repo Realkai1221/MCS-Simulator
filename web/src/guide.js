@@ -196,7 +196,7 @@ function button(text, label, click) {
   return btn;
 }
 
-export function createGuide(world, onTravel) {
+export function createGuide(world, onTravel, onExplore3D) {
   const byId = id => document.getElementById(id);
   const canvas = byId('map'), mini = byId('minimap');
   const wrap = canvas.parentElement, side = byId('landmark-list').closest('.guide-side');
@@ -318,6 +318,12 @@ export function createGuide(world, onTravel) {
   modes.append(drawnMap, aerialMap);
   const closeButton = byId('panel').querySelector('.panel-head .close');
   closeButton.before(modes);
+  if (typeof onExplore3D === 'function') {
+    const explore = button('3D view', '3D view', () => onExplore3D({...center}));
+    explore.className = 'atlas-explore';
+    explore.title = 'Explore this map area in 3D';
+    closeButton.before(explore);
+  }
   const chooseBasemap = basemapSelection(loadAerial, (state, loaded) => {
     aerial = loaded;
     drawnMap.setAttribute('aria-pressed', String(!aerial));
@@ -473,6 +479,13 @@ export function createGuide(world, onTravel) {
   function restrict() {
     center.x = clamp(center.x, x0, x1);
     center.z = clamp(center.z, z0, z1);
+  }
+  function focusAt(x, z) {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    center = {x, z};
+    restrict();
+    firstOpen = false;
+    draw();
   }
   function rescale(value, atX = w / 2, atY = h / 2) {
     if (!fullView) return;
@@ -812,5 +825,5 @@ export function createGuide(world, onTravel) {
   function setAerial(enabled) {
     return chooseBasemap(enabled ? 'aerial' : 'map');
   }
-  return {refresh, drawMini, select, toggleNorth, setAerial};
+  return {refresh, drawMini, select, toggleNorth, setAerial, focusAt};
 }

@@ -17,7 +17,14 @@ async function presence(op,token,pose) {
 }
 
 const page = await fetch(origin);
-assert.ok(page.ok && (await page.text()).includes('MCS Simulator'),'game page');
+assert.ok(page.ok,'game page');
+const html = await page.text();
+assert.ok(html.includes('MCS Simulator') && html.includes('id="flight-walk"'),'game and flyover controls');
+const modules = ['aerial-explorer','aerial-camera','aerial-input','aerial-labels'];
+await Promise.all(modules.map(async name => {
+  const response = await fetch(new URL('/src/'+name+'.js',origin));
+  assert.ok(response.ok && /javascript/.test(response.headers.get('content-type')),name+' served as JavaScript');
+}));
 const map = await (await fetch(new URL('/data/world.json',origin))).json();
 assert.ok(map.buildings.length>400 && map.roads.length>200,'Oxford geographic data');
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
@@ -74,7 +81,7 @@ try {
   joined.shift();
   await wait(220);
   assert.ok(!(await presence('sync',b,station)).players.some(p => p.id===first.id),'departed player removed');
-  console.log('Live game, aerial imagery, LiDAR terrain and two-player join/move/leave passed at '+origin);
+  console.log('Live game, 3D flyover, aerial imagery, LiDAR terrain and two-player join/move/leave passed at '+origin);
 } finally {
   await Promise.allSettled(joined.map(token => presence('leave',token)));
 }

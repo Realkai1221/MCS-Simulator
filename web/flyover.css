@@ -1,0 +1,67 @@
+#flight {
+  position:fixed; inset:0; pointer-events:none;
+  --plate: #1b2935ed;
+  --edge: #ffffff4a;
+}
+#scene.fly-camera {cursor:grab}
+#scene.fly-camera:active {cursor:grabbing}
+#scene.fly-camera:focus-visible {outline:2px solid #ffdc8e;outline-offset:-3px}
+#flight button, #flight a {pointer-events:auto}
+.flight-location,.flight-back,.flight-toolbar {
+  position:absolute; color:#fffaf3; background:var(--plate);
+  border:1px solid var(--edge); box-shadow:0 2px 14px #10203038;
+}
+.flight-location {
+  left:max(14px,env(safe-area-inset-left)); top:max(13px,env(safe-area-inset-top));
+  padding:8px 14px 9px; border-radius:9px; max-width:min(58vw,350px);
+}
+.flight-location span {display:block; color:#cbd5d5; font-size:12px}
+.flight-location strong {font-size:clamp(15px,2.4vw,20px); line-height:1.2}
+.flight-back {
+  right:max(14px,env(safe-area-inset-right)); top:max(13px,env(safe-area-inset-top));
+  display:flex;align-items:center;gap:7px;min-height:42px;padding:0 12px;border-radius:9px;font-size:14px;
+}
+.flight-reticle {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:13px;height:13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #253c44,0 1px 5px #253c44;
+}
+.flight-toolbar {
+  display:flex;align-items:center;gap:3px;left:50%;transform:translateX(-50%);
+  bottom:calc(49px + env(safe-area-inset-bottom));padding:4px;border-radius:12px;white-space:nowrap;
+}
+.flight-toolbar button {
+  display:grid;place-items:center;min-height:44px;min-width:44px;padding:0 8px;
+  background:transparent;color:inherit;border:0;border-radius:7px;font-weight:600;font-size:20px;
+}
+.flight-toolbar button:hover,.flight-toolbar button:focus-visible,.flight-back:hover {background:#435561}
+.flight-toolbar button[aria-pressed=true] {background:#475b65}
+.flight-toolbar #flight-names {font-size:15px}
+.flight-toolbar #flight-walk {
+  display:flex;align-items:center;gap:6px;padding:0 12px;background:#f4e7c8;color:#29352e;font-size:14px;
+}
+#flight-help {
+  position:absolute;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  margin:0;padding:2px 8px;border-radius:4px;background:#15232ddd;color:#fff;font-size:12px;white-space:nowrap;
+}
+#flight-help span+span {display:none}
+#flight-labels {position:absolute;inset:0;overflow:hidden}
+.flight-label {
+  position:absolute;top:0;left:0;white-space:nowrap;padding:2px 6px;border-radius:4px;
+  background:#182733de;border:1px solid #ffffff4f;color:white;font-size:12px;line-height:16px;
+}
+@media (pointer:coarse) {
+  #flight-help span {display:none}
+  #flight-help span+span {display:inline}
+}
+@media (max-width:450px) {
+  .flight-location {left:8px;top:max(8px,env(safe-area-inset-top));padding:7px 10px}
+  .flight-back {right:8px;top:max(8px,env(safe-area-inset-top))}
+  .flight-toolbar {gap:0;max-width:calc(100% - 8px)}
+  .flight-toolbar button {min-width:38px}
+  .flight-toolbar #flight-walk {padding:0 8px}
+  #flight .credit {max-width:100%;bottom:max(4px,env(safe-area-inset-bottom))}
+}
+@media (max-width:359px) {
+  .flight-location {max-width:calc(100vw - 146px)}
+  .flight-toolbar #flight-walk [data-icon] {display:none}
+}

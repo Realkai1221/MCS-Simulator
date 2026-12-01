@@ -9,6 +9,9 @@ const paths = {
   menu: '<path d="M3 7h18M3 12h18M3 17h18"/>', flag: '<path d="M5 21V3c5-3 9 4 14 0v10c-6 3-9-3-14 0"/>',
   camera: '<path d="M3 7h4l1.5-3h7L17 7h4v13H3z"/><circle cx="12" cy="13" r="3.8"/>',
   home: '<path d="m2 11 10-8 10 8M5 9v12h14V9"/>',
+  turnLeft: '<path d="M5 10a8 8 0 1 1 .8 7M5 4v6h6"/>',
+  turnRight: '<path d="M19 10a8 8 0 1 0-.8 7M19 4v6h-6"/>',
+  layers: '<path d="m3 9 9-5 9 5-9 5-9-5Zm0 6 9 5 9-5"/>',
 };
 export function paintIcons(root = document) {
   for (const el of root.querySelectorAll('[data-icon]')) {
