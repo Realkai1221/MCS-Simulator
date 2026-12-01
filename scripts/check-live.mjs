@@ -35,6 +35,14 @@ const packedMap=Buffer.from(await (await fetch(new URL('/data/world.json',origin
 assert.ok(packedMap.equals(await readFile(new URL('../web/data/world.json',import.meta.url))),'published map matches the checkout');
 const map = JSON.parse(packedMap);
 assert.ok(map.buildings.length>400 && map.roads.length>200,'Oxford geographic data');
+assert.equal(map.vegetationSurvey.survey,'P_12740','School Field vegetation survey');
+assert.ok(map.treeCrowns.length>75 && map.treeCrowns.every(([i])=>map.trees[i*4+2]>0),
+  'surveyed crowns have corresponding trees');
+const cover=await fetch(new URL('/assets/campus-view.jpg',origin));
+assert.ok(cover.ok && Buffer.from(await cover.arrayBuffer()).equals(await readFile(new URL('../web/assets/campus-view.jpg',import.meta.url))),
+  'the opening image matches the school landscape');
+assert.ok(map.landmarks.some(stop=>stop.id==='magdalen-bridge' && Number.isFinite(stop.yaw)),
+  'Magdalen Bridge is available in the public guide');
 const nearCottages=map.buildings.filter(b=>['w1328788558','w1328788559'].includes(b.id));
 assert.deepEqual(nearCottages.map(b=>b.front?.levels).sort(),[2,3],'both adjoining Cowley Road elevations');
 assert.ok(nearCottages.every(b=>b.roofFit?.ridge.length===4),'surveyed ridges above the street');

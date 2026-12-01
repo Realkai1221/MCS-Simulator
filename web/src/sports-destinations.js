@@ -4,7 +4,7 @@ import {streetPlaces} from './street-places.js';
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
   'quincentenary': {
-    x:80,z:111.2,yaw:-2.8761623,pitch:-.15,
+    x:78.8,z:116.5,yaw:-2.665,pitch:-.165,
     arrival:'From the school forecourt, look for the two brick gables of the Quinn Building beside Colin Sanders.',
   },
   'hildas-hall': {
