@@ -1,4 +1,5 @@
 import {rgb} from './geom.js';
+import {addMainQuadPaving} from './main-quad-paving.js';
 
 // The perimeter follows the courtyard faces of OSM w130879259 (1928),
 // w130878463 (Science) and w130878464 (Colin Sanders). Stop at the north
@@ -35,6 +36,8 @@ export function addInnerSchoolyard(surface,details,planting) {
   surface.poly([yard,bed],.045,rgb('#747574'));
   planting.poly([bed],.050,rgb('#758061'));
   details.ribbon([...bed,bed[0]],.14,.065,rgb('#aaa99a'),false);
+
+  addMainQuadPaving(details);
 
   const green=rgb('#658275'), white=rgb('#e5e4d5');
   for (const {corner,across,along} of courts) {

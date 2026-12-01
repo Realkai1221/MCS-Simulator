@@ -11,6 +11,8 @@ registerHooks({resolve(specifier,context,next) {
 const THREE=await import('three');
 const {FlatBuilder,pointInRing,ringOf}=await import('../web/src/geom.js');
 const {addInnerSchoolyard}=await import('../web/src/inner-schoolyard.js');
+const {addMainQuadPaving}=await import('../web/src/main-quad-paving.js');
+const {parkingLayout}=await import('../web/src/parking-layout.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const terrain={bounds:data.bounds,height:(x,z)=>2+.02*x+.04*z};
 const builders=[new FlatBuilder(terrain),new FlatBuilder(terrain),new FlatBuilder(terrain)];
@@ -50,4 +52,30 @@ test('the four survey-visible Kingball courts have turf-coloured paint and chalk
   // Inside the second court, two points coincide with the cross-line and diagonal.
   for(const [x,z] of [[38.91,92.87],[40.20,97.24]]) assert.ok(colorAt(x,z,'#e5e4d5'),'Marking at '+[x,z]);
   assert.equal(hits(paint,42,102).length,0);
+});
+
+test('surveyed paving follows the sloping yard edge and returns to the Richard Record footway',()=>{
+  const builder=new FlatBuilder(terrain,1.5);
+  addMainQuadPaving(builder);
+  const paving=builder.mesh(new THREE.MeshBasicMaterial(),0);
+  assert.ok(hits(paint,27.70,144.43).length,'Paved return reaches the playable ground batch');
+  // Walk from the south-west return around Colin Sanders; check both other
+  // playground margins and one of the flush castings out on the blacktop.
+  for(const [x,z] of [[27.70,144.43],[25.03,138.93],[36.18,132.21],[54.70,121.19],
+    [66.19,114.62],[53.67,94.52],[19.76,77.60],[33.45,88.28]]) {
+    const y=hits(paving,x,z)[0]?.point.y;
+    assert.ok(y>=terrain.height(x,z)+.047 && y<=terrain.height(x,z)+.061,
+      'Flush surface at '+[x,z]);
+  }
+  for(const [x,z] of [[31.4,74.7],[40.5,94.0],[54.1,110.1],[34,120.4],
+    [26.3,98.3],[42,102],...parkingLayout.spaces.flat().map(({x,z})=>[x,z])]) {
+    assert.equal(hits(paving,x,z).length,0,'Kept open at '+[x,z]);
+  }
+  const neighbours=data.buildings.filter(b=>['w130878463','w130878464','w130879259'].includes(b.id));
+  for(const b of neighbours) {
+    const ring=ringOf(b.r[0]);
+    for(let i=0;i<builder.p.length;i+=3) {
+      assert.equal(pointInRing(builder.p[i],builder.p[i+2],ring),false,b.id+' contains paving');
+    }
+  }
 });

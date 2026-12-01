@@ -209,6 +209,18 @@ test('Christ Church pavilion has the surveyed roof profile and open balconies to
   assert.equal(world.collides(grass.x,grass.z),false);
 });
 
+test('the courtside outbuilding replaces the generic shell above its roof valley', () => {
+  const record = data.buildings.find(b => b.id === 'w130879251');
+  const building = scene.getObjectByName('w130879251 christ-church-outbuilding');
+  const base = foundation(terrain,ringOf(record.r[0]));
+  assert.equal(building.position.y,base);
+  const probe = new THREE.Raycaster(new THREE.Vector3(-83.77,base+6.6,311.64),new THREE.Vector3(0,-1,0));
+  const roof = probe.intersectObjects([scene.children[0],building],true)[0];
+  assert.equal(roof.object.parent,building);
+  assert.ok(Math.abs(roof.point.y-base-4.42)<.37);
+  assert.ok(world.collides(-83.77,311.64));
+});
+
 // Survey PD-0020, rising from each forecourt to its upper landing in game metres.
 const bigSchoolFlights = [
   {side:'Science passage', bottom:[30.11,59.58], top:[31.65,58.65], rise:.86, bottomODN:59.78},

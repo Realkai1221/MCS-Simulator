@@ -21,6 +21,7 @@ import { drawStHildasSouth } from './st-hildas-south.js';
 import { HILDAS_HALL_ID, drawHildasHall } from './st-hildas-hall.js';
 import { ANNIVERSARY_ID, anniversaryGroundPolygons, drawAnniversaryBuilding } from './st-hildas-anniversary.js';
 import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.js';
+import { CHRIST_CHURCH_OUTBUILDING_ID, drawChristChurchOutbuilding, fitsChristChurchOutbuilding } from './christ-church-outbuilding.js';
 import { campusDestinations } from './sports-destinations.js';
 import { streetPlaces } from './street-places.js';
 import { drawCherwellShoreline } from './riverbank.js';
@@ -42,6 +43,7 @@ const mappedExteriors=new Map([
   [CAPE_ID,{kind:'cape-of-good-hope',draw:drawCapeOfGoodHope}],
   [COWLEY_COTTAGES_ID,{kind:'cowley-cottages',draw:drawCowleyCottages}],
   [NORTH_IFFLEY_TERRACE_ID,{kind:'iffley-terrace',draw:drawNorthIffleyTerrace}],
+  [CHRIST_CHURCH_OUTBUILDING_ID,{kind:'christ-church-outbuilding',draw:drawChristChurchOutbuilding,fits:fitsChristChurchOutbuilding}],
   [HILDAS_HALL_ID,{kind:'hildas-hall',draw:drawHildasHall}],
   [ANNIVERSARY_ID,{kind:'st-hildas',draw:drawAnniversaryBuilding}],
   ['r12604937',{kind:'hildas-south',draw:drawStHildasSouth}],
