@@ -304,7 +304,9 @@ export class CameraRig {
         break;
       }
     }
-    this.camera.position.set(head.x + ox * t, Math.max(0.35, head.y + oy * t), head.z + oz * t);
+    const x = head.x + ox * t, z = head.z + oz * t;
+    const floor = this.world.heightAt(x,z) + .35;
+    this.camera.position.set(x, Math.max(floor, head.y + oy * t), z);
     this.camera.lookAt(head);
   }
 }

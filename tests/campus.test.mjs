@@ -26,6 +26,20 @@ const mainURL = new URL(html.match(/<script type="module" src="([^"]+)"/)[1], pa
 const at = id => world.landmarks.find(p => p.id === id);
 const dt = 1 / 60;
 
+test('a low third-person view stays above the ground behind the player on a slope', () => {
+  const heightAt=(x,z)=>3+z*.18;
+  const camera=new THREE.PerspectiveCamera();
+  const rig=new CameraRig(camera,{collides:()=>false,heightAt});
+  const player={pos:new THREE.Vector3(0,heightAt(0,0),0),avatar:{root:{}}};
+  rig.pitch=-.235;
+  for(const distance of [6.5,18]) {
+    rig.dist=distance;
+    rig.update(player);
+    const {x,y,z}=camera.position;
+    assert.ok(y>=heightAt(x,z)+.34);
+  }
+});
+
 test('the Cowley Place view opens beside the garden and its flagstone fan is playable', () => {
   const garden=at('school-frontage'), view=world.views.find(v=>v.id===garden.id);
   assert.deepEqual(view.arrival,[garden.x,garden.z]);
