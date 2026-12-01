@@ -26,21 +26,25 @@ const mainURL = new URL(html.match(/<script type="module" src="([^"]+)"/)[1], pa
 const at = id => world.landmarks.find(p => p.id === id);
 const dt = 1 / 60;
 
-test('the painted playground offers ten playable squares on the main world map', () => {
-  const course = world.hopscotch;
-  assert.equal(course.tiles.length, 10);
-  assert.ok(at('junior-playground'));
-  const painted = scene.getObjectByName('Junior School playground markings');
-  assert.ok(painted);
-  const ray = new THREE.Raycaster();
-  const down = new THREE.Vector3(0,-1,0);
-  for (const {x,z} of course.tiles) {
-    assert.equal(world.collides(x,z,.4), false);
-    const foot = world.heightAt(x,z);
-    ray.set(new THREE.Vector3(x,foot+1,z),down);
-    const hit = ray.intersectObject(painted)[0];
-    assert.ok(hit && Math.abs(hit.point.y-foot)<.04, 'the playable square sits on the paint');
+test('the street-facing Junior School garden and The Spit have separate playable arrivals', () => {
+  const garden=at('junior-school-garden'), spit=at('the-spit');
+  assert.ok(Math.hypot(garden.x-spit.x,garden.z-spit.z)>70);
+  for(const stop of [garden,spit]) {
+    const view=world.views.find(v=>v.id===stop.id);
+    assert.deepEqual(view.arrival,[stop.x,stop.z]);
+    assert.equal(world.collides(stop.x,stop.z,.55),false);
+    assert.equal(world.placeAt(stop.x,stop.z),stop.name);
   }
+  const beds=scene.getObjectByName('Junior School Garden');
+  assert.equal(world.map.features.find(f=>f.id===garden.id).polygons.length,3);
+  const frontage=scene.getObjectByName('Junior School garden frontage');
+  assert.ok(frontage.getObjectByName('Magdalen College School / Junior School').isMesh);
+  assert.ok(scene.getObjectByName('The Spit timber playground').getObjectByName('The Spit tree-shaded clearing').isMesh);
+  const bulbs=beds.getObjectByName('Spring bulbs');
+  world.setSeason('spring');
+  assert.equal(bulbs.visible,true);
+  world.setSeason('summer');
+  assert.equal(bulbs.visible,false);
 });
 
 test('a low third-person view stays above the ground behind the player on a slope', () => {

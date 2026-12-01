@@ -21,6 +21,8 @@ import { MCS_STUDIO_ID, drawMcsStudio, studioGroundPolygons } from './mcs-studio
 import { drawSchoolCarPark } from './school-car-park.js';
 import { drawSchoolFrontage } from './school-frontage.js';
 import { drawJuniorPlayground } from './junior-playground.js';
+import { drawJuniorGarden, juniorGardenFrontOutline } from './junior-garden.js';
+import { drawJuniorGardenFrontage } from './junior-garden-frontage.js';
 import { HILDAS_PAVILION_ID, drawHildasPavilion } from './hildas-pavilion.js';
 import { drawHildasGardens } from './hildas-gardens.js';
 import { drawStHildasFrontage } from './st-hildas-frontage.js';
@@ -242,6 +244,9 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     return {id,name:stop.name,eye:point(...eye),target:point(...target),arc,pitch:stop.pitch,arrival:[stop.x,stop.z],
       lookAt};
   }
+  const juniorGarden=destinationView('junior-school-garden',[10.4,2,-36.2],[-17.5,2.35,-12],.018);
+  // Step back for a narrow viewport so the near tree doesn't fill the frame.
+  if(juniorGarden) juniorGarden.portrait={eye:point(14.5,2.17,-40),target:point(-8,1.83,-10)};
   return [
     destinationView('science-block',[35,4.2,104],[54,3.2,87],.055),
     {name:'School House & the Cherwell',eye:[ox,height,oz],target:point(focusX,7,focusZ),fov:53},
@@ -252,7 +257,8 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     destinationView('magdalen-bridge',[-56,5.5,-41],[-43.5,.05,-52.8],.10),
     destinationView('big-school',[22,18,11],[25,5,47]),
     destinationView('junior-school',[26.9,3.5,22],[7.7,5.8,14.4],.045),
-    destinationView('junior-playground',[-86.8,5.2,-84.3],[-93.7,.45,-95],.055),
+    juniorGarden,
+    destinationView('the-spit',[-89.1,3.1,-82.3],[-94,1.48,-95],.045),
     destinationView('cowley-place-walk',[.76,2.55,67.45],[2.74,.58,55.52],.045),
     destinationView('school-frontage',[-4.8,2.55,95],[3.4,1.4,85.5],.045),
     destinationView('quincentenary',[73.4,12.6,105],[86.3,2.5,132.8],.07),
@@ -281,6 +287,7 @@ export function createWorld(scene,data,options={}) {
   const city=new City({...data,buildings:selected,areas:data.areas.filter(a=>!isSeasonalPitch(a))},options);
   scene.add(city.group);
   const terrain=options.terrain ?? flatTerrain;
+  const season=options.season || 'summer';
   const frames=drawLandmarks(scene,data,terrain);
   const fieldPavilion=data.buildings.find(b=>b.id===SCHOOL_FIELD_PAVILION_ID);
   const veranda=fieldPavilion && schoolFieldPavilionGround(fieldPavilion,foundation(terrain,ringOf(fieldPavilion.r[0])));
@@ -289,19 +296,21 @@ export function createWorld(scene,data,options={}) {
   drawHildasGardens(scene,data,terrain,pavilionGrade,options.quality);
   const forecourt=drawBigSchoolForecourt(scene,data,terrain);
   const bridges=getCrossings(data,terrain);
-  const fieldPaths=drawSchoolFieldPaths(scene,data,bridges,terrain,options.season||'summer');
+  const fieldPaths=drawSchoolFieldPaths(scene,data,bridges,terrain,season);
   const landscape=makeArt(scene);
   drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
   const playground=drawJuniorPlayground(scene,landscape,data,terrain);
+  const juniorGarden=drawJuniorGarden(scene,data,terrain,options.quality,season);
+  const juniorFrontage=drawJuniorGardenFrontage(scene,data,terrain,options);
   const schoolFrontage=drawSchoolFrontage(landscape,data,terrain,options.quality);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
-  const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
+  const sports=drawChristChurchSports(scene,data,terrain,season);
   const parking=drawSchoolCarPark(scene,data,terrain);
   const frontage=drawStHildasFrontage(scene,data,terrain);
   const cottageFront=drawCowleyCottageFrontage(scene,data,terrain);
   const botanic=drawBotanicFrontage(scene,data,terrain,bridges);
-  const cricket=drawSchoolFieldCricket(scene,data,terrain,options.season||'summer');
+  const cricket=drawSchoolFieldCricket(scene,data,terrain,season);
   drawSchoolFieldEdges(landscape,data,terrain);
   const quinnBeds=drawQuinnBeds(landscape,data,terrain);
   landscape.finish();
@@ -359,13 +368,18 @@ export function createWorld(scene,data,options={}) {
   });
   const [x,z]=freeSpot(data.spawn.x,data.spawn.z);
   const spawn={...data.spawn,x,z};
-  const map={bridges,water, areas:data.areas,paths:data.roads,buildings:data.buildings,trees:data.trees};
+  // Show the modelled front path in the atlas alongside the two surveyed lawns.
+  const features=(data.mapFeatures||[]).map(f=>juniorGarden && f.id==='junior-school-garden'
+    ? {...f,polygons:[...f.polygons,[juniorGardenFrontOutline.flat()]]} : f);
+  const map={bridges,water,areas:data.areas,paths:data.roads,buildings:data.buildings,trees:data.trees,features};
   return {data, map, collides, heightAt, freeSpot, bounds, spawn, landmarks, ...namedPlaces(data,landmarks), views:titleViews(frames,bridges,landmarks,data.buildings,terrain),
-    terrain, waterLevel:terrain.waterLevel, river: city.river, hopscotch:playground.hopscotch,
+    terrain, waterLevel:terrain.waterLevel, river: city.river,
     setSeason(key) {
       city.setSeason(key);
       sports.setSeason(key);
       fieldPaths?.setSeason(key);
       cricket?.setSeason(key);
+      juniorGarden?.userData.setSeason(key);
+      juniorFrontage?.setSeason(key);
     },setNight:value=>city.setNight(value)};
 }

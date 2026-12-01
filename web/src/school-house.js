@@ -20,7 +20,7 @@ export const SCHOOL_HOUSE_ID='w130878031';
 const ux=.72083289,uz=.69310890;
 const pos=(u,y,v)=>[-24.6+u*ux+v*uz,y,1.7+u*uz-v*ux];
 const local=([x,z])=>[(x+24.6)*ux+(z-1.7)*uz,(x+24.6)*uz-(z-1.7)*ux];
-const stone='#baa98a',trim='#d3c4a6',shade='#9d937e',slate='#656c6c',lead='#777c77';
+const stone='#cbbda2',trim='#ded0b3',shade='#aa9c83',slate='#656c6c',lead='#777c77';
 const glass='#5d7177',iron='#454c49';
 
 function clip(poly,k,n,sign) {

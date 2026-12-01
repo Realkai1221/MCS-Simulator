@@ -97,9 +97,12 @@ FEATURES = [
     ("junior-school", "Junior School", "school", "w130878031",
      "https://www.mcsoxford.org/about-us/our-history/mcs-history/",
      "The Junior School occupies part of the former boarding house on Cowley Place. The map highlights the shared School House footprint."),
-    ("junior-playground", "Junior School Playground", "playground", "w904311981",
+    ("junior-school-garden", "Junior School Garden", "garden", ("w904311977", "w904311964"),
+     "https://www.openstreetmap.org/way/904311977",
+     "Two lawns and planted borders lie beside School House. From The Plain, the stone building stands to the left of the garden."),
+    ("the-spit", "The Spit Playground", "playground", "w904311981",
      "https://app.kampus24.com/public/images/uploads/file/O0wK-mcs-new-map.pdf",
-     "The school’s site plan places the playground on The Spit. The game uses its mapped outline, with play markings and equipment designed for the simulator."),
+     "The school’s illustrated plan places this playground on The Spit beside Magdalen Bridge."),
     ("big-school", "Big School", "school", "w130878465", CITY_REPORT,
      "Big School opened in 1966. Its six-sided assembly hall is built of brick and concrete."),
     ("1928-building", "1928 Building", "school", "w130879259", CITY_REPORT,
@@ -1157,11 +1160,15 @@ def main():
     # Resolve original outline geometry, including holes, independently of mesh
     # simplification into building parts. Map selections survive renderer changes.
     highlights = []
-    for key, name, kind, osm_id, source, description in FEATURES:
-        elements = ways if osm_id.startswith("w") else rels
-        shapes = polys_of(elements[int(osm_id[1:])])
-        if not shapes:
-            raise ValueError(f"Missing mapped footprint for {name} ({osm_id})")
+    for key, name, kind, ids, source, description in FEATURES:
+        osm_ids = [ids] if isinstance(ids, str) else list(ids)
+        shapes = []
+        for osm_id in osm_ids:
+            elements = ways if osm_id.startswith("w") else rels
+            mapped = polys_of(elements[int(osm_id[1:])])
+            if not mapped:
+                raise ValueError(f"Missing mapped footprint for {name} ({osm_id})")
+            shapes.extend(mapped)
         shapes.sort(key=lambda poly: abs(area(poly[0])), reverse=True)
         x, z = centroid(shapes[0][0])
         if not inside_poly((x, z), shapes[0]):
@@ -1178,7 +1185,7 @@ def main():
         if key == "junior-school":
             # The street-facing wing and School House share one mapped outline.
             x, z = 7.8, 14.7
-        feature = {"id":key, "name":name, "kind":kind, "r":polygons[0], "polygons":polygons, "osmIds":[osm_id],
+        feature = {"id":key, "name":name, "kind":kind, "r":polygons[0], "polygons":polygons, "osmIds":osm_ids,
                    "x":rnd(x), "z":rnd(z), "playable":bx0<=x<=bx1 and bz0<=z<=bz1,
                    "description":description, "source":source}
         if key == "milham-ford":

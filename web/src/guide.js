@@ -217,7 +217,7 @@ export function createGuide(world, onTravel, onExplore3D) {
   const canvas = byId('map'), mini = byId('minimap');
   const wrap = canvas.parentElement, side = byId('landmark-list').closest('.guide-side');
   const g = canvas.getContext('2d'), mg = mini.getContext('2d');
-  const data = world.data, features = data.mapFeatures || [];
+  const data = world.data, features = world.map?.features ?? data.mapFeatures ?? [];
   const bounds = atlasBounds(data.bounds, features), [x0, z0, x1, z1] = bounds;
   const image = atlasImage(data, bounds, features), streets = roadLabels(data);
   let aerial = null;
@@ -271,7 +271,7 @@ export function createGuide(world, onTravel, onExplore3D) {
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Highlighted campus places');
     const schoolSite = button(
-        'School site', 'Zoom to the school buildings, playground and courts',
+        'School site', 'Zoom to the school buildings, garden, playground and courts',
         () => focusPlaces('school-site'));
     schoolSite.className = 'atlas-feature-key atlas-site-view';
     schoolSite.setAttribute('aria-pressed', 'false');

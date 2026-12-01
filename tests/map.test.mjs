@@ -21,10 +21,16 @@ test('the college menu frames four mapped buildings independently of the school 
     assert.deepEqual(selectedFeatures(data.mapFeatures,feature.id),[feature]);
   }
   const school=selectedFeatures(data.mapFeatures,'school-site');
-  assert.deepEqual(new Set(school.map(f=>f.kind)),new Set(['school','court','parking','playground']));
+  assert.deepEqual(new Set(school.map(f=>f.kind)),new Set(['school','court','parking','playground','garden']));
   const playground=school.find(f=>f.kind==='playground');
-  assert.equal(playground.id,'junior-playground');
+  assert.equal(playground.id,'the-spit');
   assert.deepEqual(playground.r,data.areas.find(a=>a.id==='w904311981').r);
+  const garden=school.find(f=>f.id==='junior-school-garden');
+  assert.equal(garden.polygons.length,2);
+  for(const lawn of ['w904311977','w904311964']) {
+    const outline=data.areas.find(a=>a.id===lawn).r;
+    assert.ok(garden.polygons.some(p=>JSON.stringify(p)===JSON.stringify(outline)));
+  }
 });
 
 test('sport discovery stops have distinct courtside and field-side arrivals facing their venues', () => {

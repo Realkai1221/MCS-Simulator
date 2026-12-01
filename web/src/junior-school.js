@@ -2,7 +2,7 @@
 // the pavement increase from the southern corner. See data/junior-school.md.
 import {ShapeUtils, Vector2} from 'three';
 
-const rubble='#baa98a', ashlar='#bbac8d', limestone='#ccbc98', drip='#958a72';
+const rubble='#cbbda2', ashlar='#c8b99e', limestone='#d8c9a8', drip='#a39780';
 const metal='#424540', slate='#656c6c', lead='#83827a';
 const bays=[3.15,8.55,14.34];
 

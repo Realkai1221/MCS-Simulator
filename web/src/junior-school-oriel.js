@@ -3,7 +3,7 @@
 // Oxford's conservation appraisal fig. 22 and N Chadwick's 2014 photograph
 // show the canted bay. A period postcard from Magdalen Bridge shows the three
 // cross-gables. See data/junior-school.md for the photographs and survey.
-const stone='#b4a386', dressing='#c7b895', weathered='#978c76', slate='#646c6e';
+const stone='#c5b69c', dressing='#d5c6a7', weathered='#a39780', slate='#646c6e';
 
 function crossGable(f,centre,halfWidth,peak) {
   // The north wall drifts from v=32.74 to 31.96 along the existing roof.
@@ -46,6 +46,17 @@ export function drawJuniorSchoolOriel(f) {
   // The lower dressed surround is shallow at street level. The sill steps
   // forward under two stacked storeys of canted, mullioned casements.
   band(-.35,3.15,3.0,3.0,.19,.19,stone,'masonry');
+  // The garden view shows a weathered plinth, a hood mould and a shallow
+  // arched panel directly beneath the projecting bay.
+  band(.15,.28,3.15,3.15,.27,.27,weathered);
+  band(.28,.35,3.15,3.0,.27,.19,dressing);
+  const hoodY=2.62;
+  f.box(centre,1.51,.198,1.32,1.94,.035,weathered,'masonry');
+  f.box(centre,1.53,.228,1.08,1.68,.035,stone,'masonry');
+  for(const s of [-.71,.71])f.box(centre+s,1.58,.215,.11,2.10,.115,dressing);
+  f.box(centre,hoodY,.25,1.72,.13,.18,dressing);
+  const archPoint=t=>[centre+.82*Math.cos(t),hoodY+.085+.30*Math.sin(t),.262];
+  for(let i=0;i<12;i++)f.beam(archPoint(Math.PI*i/12),archPoint(Math.PI*(i+1)/12),.095,dressing);
   band(3.15,3.50,3.0,width+.16,.19,projection+.08,weathered,'masonry');
   band(3.50,3.67,width+.16,width+.16,projection+.08,projection+.08,dressing);
   band(3.67,3.76,width+.16,width,projection+.08,projection,weathered);

@@ -21,7 +21,6 @@ const page = await fetch(origin);
 assert.ok(page.ok,'game page');
 const html = await page.text();
 assert.ok(html.includes('MCS Simulator') && html.includes('id="flight-walk"'),'game and flyover controls');
-assert.ok(html.includes('id="hopscotch"'),'playground activity readout');
 for(const name of ['style.css','map.css']) {
   const response=await fetch(new URL('/'+name,origin));
   const expected=await readFile(new URL('../web/'+name,import.meta.url));
@@ -60,7 +59,7 @@ for (const [id,name] of [['pavilion','School Field Pavilion'],['school-quad','Ma
   assert.ok(stop?.name===name && Number.isFinite(stop.yaw),name+' has its own walkable arrival');
 }
 for (const name of [
-  'Junior School', 'Junior School Playground', 'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
+  'Junior School', 'Junior School Garden', 'The Spit Playground', 'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
   'Richard Record Building', 'Quincentenary Building', 'Music School', 'Studio', 'Michael Peagram Building',
   'Sports Hall', 'Milham Ford courts', 'Christ Church Sports Ground', 'School Car Park',
   'Hall Building', 'Anniversary Building', 'Riverside Pavilion', 'South Building',
@@ -69,6 +68,8 @@ for (const name of [
   assert.ok(feature?.polygons.some(([outline]) => outline.length >= 6), 'Mapped footprint for ' + name);
 }
 assert.equal(highlighted.get('Milham Ford courts').courtIds.length, 6, 'six mapped courts');
+assert.deepEqual(highlighted.get('The Spit Playground').osmIds,['w904311981']);
+assert.equal(highlighted.get('Junior School Garden').polygons.length,2,'both garden lawns are mapped');
 assert.equal(new Set(['Michael Peagram Building','Studio','Sports Hall'].map(name=>highlighted.get(name).osmIds[0])).size,3,
   'the dining and sports buildings have separate selectable outlines');
 assert.equal(map.mapFeatures.filter(f=>f.kind==='college' && f.owner==='St Hilda’s College').length,4);

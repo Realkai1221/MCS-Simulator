@@ -26,6 +26,10 @@ export const featureColours = {
     fill: '#a0b6a3', line: '#526d59', ink: '#36563d',
     photoFill: 'rgba(102,154,110,.27)', photoLine: '#bddeba'
   },
+  garden: {
+    fill: '#95b784', line: '#4e7449', ink: '#365634',
+    photoFill: 'rgba(107,162,88,.27)', photoLine: '#c5dda1'
+  },
   'sports-ground': {
     fill: 'rgba(87, 152, 93, .30)',
     line: '#477952',
@@ -40,7 +44,7 @@ export function isBuildingFeature(feature) {
 }
 
 export function selectedFeatures(features, id) {
-  return features.filter(f => id === 'school-site' ? ['school','court','parking','playground'].includes(f.kind) :
+  return features.filter(f => id === 'school-site' ? ['school','court','parking','playground','garden'].includes(f.kind) :
     f.id === id || f.kind === id);
 }
 

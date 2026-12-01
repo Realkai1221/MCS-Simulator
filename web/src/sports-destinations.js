@@ -3,9 +3,13 @@ import {streetPlaces} from './street-places.js';
 // World metres, east on +x and south on +z. Keep the map label at the centre
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
-  'junior-playground': {
-    x:-90.45,z:-86.5,yaw:.284,pitch:.25,
-    arrival:'On The Spit, step or hop onto square 1 and follow the painted numbers in order.',
+  'junior-school-garden': {
+    x:8.8,z:-32.5,yaw:2.54,pitch:.025,
+    arrival:'From The Plain, look past the school sign towards the stone bay, garden paths and trees.',
+  },
+  'the-spit': {
+    x:-90.45,z:-86.5,yaw:.395,pitch:.055,
+    arrival:'The riverside playground has a timber climbing fort and a hanging bridge.',
   },
   'junior-school': {
     x:29,z:16.7,yaw:1.468,pitch:-.16,

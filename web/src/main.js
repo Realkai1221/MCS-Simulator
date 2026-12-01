@@ -12,7 +12,6 @@ import { outfits, lookFor, createPortrait } from './outfits.js';
 import { createNetwork } from './network.js';
 import { createPeers } from './peers.js';
 import { createRun } from './run.js';
-import { createHopscotch } from './hopscotch.js';
 import { paintIcons } from './icons.js';
 
 const $ = id => document.getElementById(id);
@@ -39,7 +38,8 @@ async function boot() {
   const data = await response.json();
   const coarse = matchMedia('(pointer: coarse)').matches;
   const quality = coarse ? 'low' : 'high';
-  const season = location.hash==='#christ-church-football' ? 'winter' : read('season','summer');
+  const gardenView = ['#junior-school-garden','#junior-playground'].includes(location.hash);
+  const season = location.hash==='#christ-church-football' ? 'winter' : read('season',gardenView?'spring':'summer');
   const effectiveSeason = key => key === 'live' ? seasonFor(londonMonth()) : key;
   const renderer = new THREE.WebGLRenderer({canvas:$('scene'),antialias:!coarse,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1.15 : 1.6));
@@ -73,16 +73,9 @@ async function boot() {
   const player = new Player(world,lookFor(outfit));
   scene.add(player.object);
   const rig = new CameraRig(camera,world);
-  const hopscotch = world.hopscotch && createHopscotch(world.hopscotch, message => {
-    const hint=$('hopscotch');
-    hint.hidden=!message;
-    hint.textContent=message;
-    $('zone').hidden=!!message;
-  });
   rig.dist = 6.5;
   rig.pitch = .22;
   function place(x,z,yaw=rig.yaw,pitch=rig.pitch) {
-    hopscotch?.reset();
     player.place(x,z,world.heightAt(x,z),yaw + Math.PI);
     rig.yaw = yaw;
     rig.pitch = pitch;
@@ -91,6 +84,11 @@ async function boot() {
   function atStart() {
     player.setRiding(false);
     place(world.spawn.x,world.spawn.z,world.spawn.yaw,world.spawn.pitch);
+  }
+  function placeAtView(view) {
+    if (!view.arrival) return atStart();
+    const [x,z]=world.freeSpot(...view.arrival);
+    place(x,z,Math.atan2(x-view.lookAt[0],z-view.lookAt[1]),view.pitch);
   }
   atStart();
   const peers = createPeers(scene, world);
@@ -118,7 +116,7 @@ async function boot() {
   let screen = 'title', openSection = null, viewIndex = 0, orbit = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const storedVisits = read('visited',[]);
-  const visited = new Set(Array.isArray(storedVisits) ? storedVisits : []);
+  const visited = new Set(Array.isArray(storedVisits) ? storedVisits.map(id=>id==='junior-playground'?'the-spit':id) : []);
   let portrait = null, photo = false;
   const best = read('oxford-route-best',null);
   const run = createRun(scene,world,toast,v => save('oxford-route-best',v),Number.isFinite(best) ? best : null);
@@ -286,8 +284,12 @@ async function boot() {
   bind('join-title',() => {preferOnline=true; save('online',true); enter(true);});
   bind('solo',() => {preferOnline=false; save('online',false); network.disconnect();});
   bind('shared',() => { preferOnline=true; save('online',true); broadcast(); network.connect(); });
-  bind('next',() => selectView(1));
-  bind('previous',() => selectView(-1));
+  function browseView(delta) {
+    selectView(delta);
+    placeAtView(views[viewIndex]);
+  }
+  bind('next',() => browseView(1));
+  bind('previous',() => browseView(-1));
   bind('session',() => showPanel('settings'));
   bind('settings-button',() => showPanel('settings'));
   bind('return-title',title);
@@ -340,8 +342,9 @@ async function boot() {
   function flyover(dt) {
     const view=views[viewIndex];
     if (!reduced.matches && !panel.open) orbit += dt*.045;
-    eye.fromArray(view.eye);
-    target.fromArray(view.target);
+    const framing=camera.aspect<1 && view.portrait ? view.portrait : view;
+    eye.fromArray(framing.eye);
+    target.fromArray(framing.target);
     // Narrow streets and the riverbank have a clear arc for viewing the facade.
     const angle = view.arc===undefined ? orbit : view.arc*Math.sin(orbit);
     const dx=eye.x-target.x, dz=eye.z-target.z;
@@ -381,7 +384,6 @@ async function boot() {
         player.update(dt,input,rig.yaw);
         rig.update(player);
         run.update(elapsed,player.pos);
-        hopscotch?.update(player.pos,player.onGround && player.vy===0,!player.riding && !run.active);
         hudIn-=dt;
         if (hudIn<=0) { updateHud(); hudIn=.14; }
       }
@@ -418,7 +420,9 @@ async function boot() {
   $('title-time').hidden=false;
   $('join-title').hidden=false;
   function openSharedView() {
-    const flightLink=location.hash.match(flyoverHash);
+    // Existing playground links now open the street-facing Junior School scene.
+    const hash=location.hash.replace(/^(#(?:flyover\/)?)junior-playground$/, '$1junior-school-garden');
+    const flightLink=hash.match(flyoverHash);
     if (flightLink) {
       const id=flightLink[1];
       const destination=id && (world.data.mapFeatures?.find(p=>p.id===id) || world.landmarks.find(p=>p.id===id));
@@ -433,7 +437,7 @@ async function boot() {
       if (location.hash === '#aerial') guide.setAerial(true);
     } else {
       const football=location.hash==='#christ-church-football';
-      const id=football?'christ-church-sports-ground':location.hash.slice(1);
+      const id=football?'christ-church-sports-ground':hash.slice(1);
       const index=views.findIndex(view=>view.id===id);
       if (index<0) return;
       if (panel.open) closePanel();
@@ -441,8 +445,7 @@ async function boot() {
         $('season').value='winter';
         world.setSeason('winter');
       }
-      const view=views[index], [x,z]=world.freeSpot(...view.arrival);
-      place(x,z,Math.atan2(x-view.lookAt[0],z-view.lookAt[1]),view.pitch);
+      placeAtView(views[index]);
       if (screen === 'title') selectView(index-viewIndex);
     }
   }
