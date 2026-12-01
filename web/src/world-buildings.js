@@ -160,35 +160,5 @@ export function drawBuildingModel(art, kind) {
   }
 }
 
-// Concrete ribs and glazing follow the mapped polygon of the 1960s assembly hall.
-export function drawAssemblyHall(art,ring,center) {
-  const {box,surface} = art;
-  const cx=center.x,cz=center.z;
-  const roof=ring.map(([x,z])=>[cx+(x-cx)*1.045,cz+(z-cz)*1.045]);
-  for (let i=0;i<ring.length;i++) {
-    const j=(i+1)%ring.length;
-    const [ax,az]=ring[i], [bx,bz]=ring[j];
-    const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz);
-    if(length<.04) continue;
-    const [x,z]=[(ax+bx)/2,(az+bz)/2];
-    const angle=-Math.atan2(dz,dx);
-    let nx=dz/length,nz=-dx/length;
-    if((x-cx)*nx+(z-cz)*nz<0){nx=-nx;nz=-nz;}
-    const strip=(y,h,depth,col,offset=0)=>box(x+nx*offset,y,z+nz*offset,length,h,depth,col,[0,angle,0]);
-    strip(3.58,7.16,.30,'#aa755b');
-    strip(7.54,.85,.32,'#53676b');
-    strip(8.12,.38,.7,'#cdbfa7');
-    box(ax,3.98,az,.64,7.96,.64,'#d5c6ad',[0,angle,0]);
-    const bays=Math.max(1,Math.round(length/3.0));
-    for(let k=0;k<bays;k++) {
-      const t=(k+.5)/bays, fx=ax+t*dx, fz=az+t*dz;
-      const pane=(y,h,w,depth,offset,col)=>box(fx+nx*offset,y,fz+nz*offset,w,h,depth,col,[0,angle,0]);
-      const w=Math.min(1.68,length/bays*.61);
-      pane(3.65,4.42,w+.19,.19,.16,'#cbbba0');
-      pane(3.65,4.22,w,.11,.29,glass[(i+k)%glass.length]);
-      pane(3.92,.075,w,.11,.38,'#bcb799');
-    }
-    const [u,v]=roof[i], [m,n]=roof[j];
-    surface([[u,8.28,v],[m,8.28,n],[cx,8.95,cz]],'#687476','slate');
-  }
-}
+// Keep the existing exterior-builder entry point used by the Oxford world.
+export {drawBigSchool as drawAssemblyHall} from './big-school.js';
