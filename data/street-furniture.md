@@ -1,0 +1,25 @@
+# Public street furniture at The Plain and Iffley Road
+
+The model uses the Oxfordshire County Council highway asset register for the positions of crossing equipment and refuge bollards. The register supplies British National Grid points. They were transformed through OSTN15 into the simulator's local metre grid and rounded to 0.1 m. The table identifies the original records by their council object IDs and the corresponding OpenStreetMap crossing nodes. [Council asset register](https://mymaps2.oxfordshire.gov.uk/server/rest/services/Alloy/AlloyAPI_StreetLights/FeatureServer/0) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
+
+| Location | Public record | Detail represented |
+| --- | --- | --- |
+| Cowley Place | [Crossing 336081733](https://www.openstreetmap.org/node/336081733), council 15779 and 4868 | Two Belisha beacons at the zebra south of the roundabout |
+| St Clement's Street | [Crossing 536572775](https://www.openstreetmap.org/node/536572775), council 54678 and 65094 | Two beacons where the two mapped ways meet |
+| Cowley Road | [Crossing 336246084](https://www.openstreetmap.org/node/336246084), council 54679 and 54680 | Two beacons on the approach nearest The Plain |
+| Iffley Road | [Pelican crossing 1024158329](https://www.openstreetmap.org/node/1024158329), council signal head 1998 | Shrouded vehicle heads, pedestrian signals and push buttons |
+| Cowley Place and Iffley Road refuge islands | Council 69026, 69025, 67120 and 68095 | Four keep-left bollards at the ends of the two refuges |
+
+The council groups the Iffley signal heads at one point. The opposite post position is inferred from the mapped pedestrian crossing and the two posts visible in the planning view. Each head faces approaching traffic or pedestrians across the road. The permitted vehicle phase and red pedestrian figure are shown as a fixed daytime view. The beacons are also static. [Iffley Road view, page 45](https://mycouncil.oxford.gov.uk/documents/s87926/Magdalen%20College%20School%2025.02092.FUL%20-%20Presentation.pdf#page=45) · [Department for Transport crossing guide](https://www.gov.uk/government/publications/know-your-traffic-signs/pedestrian-cycle-and-equestrian-crossings)
+
+Beacon and signal bases follow the rendered kerb and stand clear of the crossing mouth. Bollards are within 1.8 m of the council points to fit the two narrow modelled islands. The keep-left orientation, finish and shared moulded profile are approximations based on the registered Flexi Bollard and Solaboll families. The Cowley Place refuge and the separate zebra are visible in the 2025 transport survey. [Manufacturer's dimensioned drawing](https://www.pudseydiamond.com/download.php?file=920008250-2_Rev_C+-+Technical+Specification) · [Transport Statement, section 3.11 and photos 6–7](https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n371q34a42u6wi84.pdf#page=11)
+
+## The Plain bus stops on Iffley Road
+
+The two boarding positions come from the bundled OpenStreetMap stop records. Their NaPTAN codes match the two directions published by Oxford Bus Company. The photograph-sourced south-eastbound OSM record specifies a flag, timetable and open pavement. The planning view looking north-west shows the shelter on the school side. A slim cantilevered roof, rear supports and seat represent it. Shelter dimensions, orientation along the kerb and timetable graphics are inferred. Each flag follows its boarding point along the road and sits 0.42 m behind the rendered kerb. [South-eastbound stop survey](https://www.openstreetmap.org/node/533873529/history/9) · [North-westbound stop survey](https://www.openstreetmap.org/node/533873530/history/10) · [Operator, SE](https://www.oxfordbus.co.uk/stops/340001126OPC) · [Operator, NW](https://www.oxfordbus.co.uk/stops/340001126STH) · [School-side shelter, page 46](https://mycouncil.oxford.gov.uk/documents/s87926/Magdalen%20College%20School%2025.02092.FUL%20-%20Presentation.pdf#page=46) · [Council flag specification, page 2](https://planningregister.cherwell.gov.uk/Document/Download?fileName=22-00967-DISC++Great+Wolf+Lodge.pdf&imageId=18&isPlan=False&module=PLA&planId=1861159&recordNumber=150309#page=2)
+
+## Renderer integration
+
+`web/src/street-furniture.js` matches the two stop tuples in existing world files. Detailed crossing furniture uses the road package's `road.street.crossings` records, with each `i` indexing the coordinate pairs in `road.p`. A shared coordinate produces one pair of poles. The splitter islands use the detailed Cowley Place and Iffley Road approach records. The road renderer supplies the markings, tactile paving and kerbs.
+
+Rendering and collision use the same fixture layout. The two original generic stop tuples are suppressed in both paths. The visible fixtures share one vertex-coloured mesh using the city's prop material on both quality settings. The shelter's low rear furniture occupies the collision footprint while pedestrians can pass under the front of the roof. Run `node --test tests/street-furniture.test.mjs` to verify both world-data formats.

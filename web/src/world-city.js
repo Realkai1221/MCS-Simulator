@@ -6,6 +6,7 @@ import { surveyGround } from './terrain-mesh.js';
 import { canopyLeafLayer, crownGeometries, crownLayout, crownMaterial, trunkGeometry } from './foliage.js';
 import { groundMaterial } from './ground-material.js';
 import { applyAerialGround } from './aerial-ground.js';
+import {buildStreetFurniture, streetFurnitureLayout} from './street-furniture.js';
 import {
   BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
   BOX, CYL,
@@ -304,8 +305,12 @@ export class City {
   buildFurniture() {
     const F = this.data.furniture;
     const kinds = this.data.furnitureKinds;
+    const street = streetFurnitureLayout(this.data);
+    const fixtures = buildStreetFurniture(street,this.terrain,this.propMat);
+    if (fixtures) this.group.add(fixtures);
     const byKind = new Map();
     for (let i = 0; i < F.length; i += 4) {
+      if (street.replaced.has(i)) continue;
       const kind = kinds[F[i]];
       if (!byKind.has(kind)) byKind.set(kind, []);
       byKind.get(kind).push([F[i + 1], F[i + 2], F[i + 3]]);
