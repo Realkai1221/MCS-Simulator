@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "oxford.osm.json.gz"
 OUT = ROOT / "web" / "data" / "world.json"
 SURVEY_HEIGHTS = ROOT / "data" / "oxford-heights.json"
+STREET_ROOFS = ROOT / "data" / "oxford-street-roofs.json"
 
 EARTH_R = 6378137.0
 
@@ -360,9 +361,85 @@ def protected_building_height(element):
     return tags.get("building") in {"roof", "bridge", "carport", "construction"}
 
 
+def add_street_frontages(buildings, elements, roads, names, bounds):
+    """Find a public street elevation on the original footprint, excluding party walls."""
+    corridors = Grid(16)
+    for road in roads:
+        if road.get("n") is None or names[road["n"]] not in {"Cowley Road", "St Clements Street", "Iffley Road"}:
+            continue
+        points = list(zip(road["p"][::2], road["p"][1::2]))
+        for a, b in zip(points, points[1:]):
+            if a != b:
+                corridors.add(a, b, names[road["n"]])
+
+    occupied = PolyIndex(24)
+    for rec in buildings:
+        if not rec.get("m"):
+            occupied.add([list(zip(r[::2], r[1::2])) for r in rec["r"]])
+    for rec in buildings:
+        element = elements[rec["id"]]
+        tags = element["tags"]
+        kind = tags.get("building")
+        if rec["id"] == "w130878030":
+            kind = "house"  # No. 14 completes the documented three-storey Cowley row.
+        if kind not in {"house", "terrace", "residential", "detached", "semidetached_house"} or rec.get("m"):
+            continue
+        ring = list(zip(rec["r"][0][::2], rec["r"][0][1::2]))
+        cx, cz = centroid(ring)
+        if not (bounds[0] <= cx <= bounds[2] and bounds[1] <= cz <= bounds[3]) or len(rec["r"]) != 1:
+            continue
+        if abs(area(ring)) > (650 if kind == "terrace" else 200):
+            continue
+        candidates = []
+        for i, (a, b) in enumerate(zip(ring, ring[1:]+ring[:1])):
+            dx, dz = b[0]-a[0], b[1]-a[1]
+            length = math.hypot(dx, dz)
+            if not 3.2 <= length <= (60 if kind == "terrace" else 11):
+                continue
+            x, z = (a[0]+b[0])/2, (a[1]+b[1])/2
+            street = corridors.nearest(x, z, 19)
+            if not street:
+                continue
+            dist, qx, qz, sx, sz, _ = street
+            parallel = abs(dx*sx+dz*sz) / (length*math.hypot(sx,sz))
+            # Both road direction and its position relative to the outer normal
+            # must agree. Check sightlines from both ends and the middle.
+            if parallel < .88 or (dz*(qx-x)-dx*(qz-z)) < .8*length*dist:
+                continue
+            if any(occupied.hit(a[0]+f*dx+(qx-x)*t, a[1]+f*dz+(qz-z)*t)
+                   for f in (.16,.5,.84) for t in (.07,.2,.4,.65,.85)):
+                continue
+            candidates.append((dist,-length,i))
+        if not candidates:
+            continue
+        _, negative_length, i = min(candidates)
+        units = max(1,round(-negative_length/5.4)) if kind=="terrace" else 1
+        levels = parse_int(tags.get("building:levels")) or max(2,min(4,round((rec["h"]-1.6)/3.1)))
+        if not 2 <= levels <= 4:
+            continue
+        finish = "brick" if rec["c"] in WALLS["redbrick"]+WALLS["stockbrick"] else "render"
+        # Oxford's appraisal identifies the adjoining two- and three-storey
+        # Cowley Road rows. Preserve the low cottages' red brick and scale.
+        if rec["id"] in {"w1328788559","w1328788560","w1328788561"}:
+            levels,finish = 2,"brick"
+            rec["c"] = pick(["#a3634e","#a46955","#a76d56"],element["id"])
+        if rec["id"] in {"w1328788556","w1328788557","w1328788558","w130878030"}:
+            levels = 3
+        if rec["id"] in {"w1017849665","w1017849666"}:
+            finish = "render"
+            rec["c"] = pick(WALLS["stucco"],element["id"])
+        rec["front"] = {"edge":i,"units":units,"levels":levels,"finish":finish}
+        if rec["id"] == "w307739368":
+            rec["front"]["redDressings"] = True
+            rec["front"]["doubleFrontedEnd"] = True
+        if rec["id"] in {"w990783270","w990783271","w990783272"}:
+            rec["front"]["shop"] = True
+
+
 # ---------------------------------------------------------------- load
 def main():
     survey = json.loads(SURVEY_HEIGHTS.read_text())
+    roof_survey = json.loads(STREET_ROOFS.read_text())
     with gzip.open(SRC, "rt", encoding="utf-8") as snapshot:
         data = json.load(snapshot)
     nodes, ways, rels = {}, {}, {}
@@ -598,6 +675,21 @@ def main():
             rec["rs"] = rs
             if rh >= 0:
                 rec["rh"] = rnd(rh, 1)
+        roof_key = survey_key(source_id(e), rings)
+        fit = roof_survey["buildings"].get(roof_key)
+        frontage = roof_survey["frontages"].get(roof_key)
+        if not fit and frontage and frontage.get("rear"):
+            x,z,dx,dz = frontage["edge"]
+            depth, rear = frontage["ridgeDepth"], frontage["rear"]
+            fit = {"ridge":[round(x-dz*depth,3),round(z+dx*depth,3),dx,dz],
+                   "slope":frontage["slope"], "peak":frontage["peak"],
+                   "rear":[round(rear["depth"]-depth,3),rear["height"]]}
+        if fit and t.get("height") is None and not is_part and not min_h:
+            rec["roofFit"] = {k:fit[k] for k in ("ridge","slope","peak","rear","stacks") if k in fit}
+            rec["h"] = fit["peak"]
+            rec["heightSource"] = "lidar"
+            if not t.get("roof:colour"):
+                rec["rc"] = pick(ROOFS["slate"],"r",seed)
         return rec
 
     part_polys = []
@@ -733,6 +825,9 @@ def main():
         roads.append(rec)
         for i in range(len(pts) - 1):
             road_grid.add(pts[i], pts[i + 1], (cls, width, rec.get("n")))
+
+    elements = {source_id(e):e for e in tagged}
+    add_street_frontages(buildings, elements, roads, names, (bx0,bz0,bx1,bz1))
 
     # ------------------------------------------------------------ areas
     areas = []

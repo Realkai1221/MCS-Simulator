@@ -12,6 +12,7 @@ registerHooks({resolve(specifier, context, next) {
 }});
 const THREE = await import('three');
 const { createWorld } = await import('../web/src/world.js');
+const { streetPlaces } = await import('../web/src/street-places.js');
 const { Player, CameraRig } = await import('../web/src/player.js');
 const { Input } = await import('../web/src/input.js');
 const { outfits, lookFor } = await import('../web/src/outfits.js');
@@ -24,6 +25,26 @@ const world = createWorld(scene,data);
 const mainURL = new URL(html.match(/<script type="module" src="([^"]+)"/)[1], page);
 const at = id => world.landmarks.find(p => p.id === id);
 const dt = 1 / 60;
+
+test('street links land at their intended viewpoints and the public garden approach is playable', () => {
+  for (const place of streetPlaces) {
+    assert.ok(data.buildings.some(b=>b.id===place.footprint),place.name);
+    const view=world.views.find(v=>v.id===place.id);
+    assert.deepEqual(view.arrival,[place.x,place.z],place.name+' has its original, unobstructed arrival');
+    assert.equal(view.pitch,place.pitch);
+  }
+  // The first two legs pass through the side opening. The final leg ends at
+  // the neighbouring building's door, where that footprint blocks movement.
+  const {p}=data.roads.find(r=>r.id==='w992042275');
+  for (let i=2;i<p.length-2;i+=2) {
+    const dx=p[i]-p[i-2], dz=p[i+1]-p[i-1], count=Math.ceil(Math.hypot(dx,dz)/.1);
+    for (let j=0;j<=count;j++) {
+      assert.ok(!world.collides(p[i-2]+dx*j/count,p[i-1]+dz*j/count),'the public path is clear');
+    }
+  }
+  assert.ok(!world.collides(-170.3,-153.9),'the arch has open space behind the iron leaves');
+  assert.ok(world.collides(-172.6,-155.4),'the adjacent stone pier is solid');
+});
 
 test('St Hilda’s map visits and shared links use four clear exterior viewpoints', () => {
   for (const f of data.mapFeatures.filter(feature=>feature.kind==='college')) {

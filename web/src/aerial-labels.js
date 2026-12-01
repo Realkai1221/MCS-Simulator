@@ -1,6 +1,7 @@
 import {Matrix4, Vector4} from 'three';
 import {centerOfRecord} from './world-data.js';
 import {inCampus, isBuildingFeature} from './map-features.js';
+import {streetPlaces} from './street-places.js';
 
 const overviewStops = new Set(['school-house', 'school-field', 'white-bridges', 'christ-church-sports-ground', 'milham-ford']);
 
@@ -24,7 +25,8 @@ export function aerialLabelAnchors(world) {
   // mapped feature itself; walking arrivals may be some distance from its centre.
   for (const stop of world.landmarks) {
     const feature = features.get(stop.id);
-    const building = feature?.osmIds?.map(id=>byId.get(id)).find(Boolean) || byName.get(stop.name);
+    const streetBuilding=byId.get(streetPlaces.find(p=>p.id===stop.id)?.footprint);
+    const building = streetBuilding || feature?.osmIds?.map(id=>byId.get(id)).find(Boolean) || byName.get(stop.name);
     add(stop.name,feature || stop,building,overviewStops.has(stop.id) ? 0 : 1);
   }
   for (const feature of features.values()) {

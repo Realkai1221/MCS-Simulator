@@ -1,5 +1,9 @@
 // Oxford's exterior landscape, projected in metres with north at negative Z.
 import * as THREE from 'three';
+import { CAPE_ID, drawCapeOfGoodHope } from './cape-of-good-hope.js';
+import { COWLEY_COTTAGES_ID, drawCowleyCottages, drawCowleyCottageFrontage } from './cowley-cottages.js';
+import { NORTH_IFFLEY_TERRACE_ID, drawNorthIffleyTerrace } from './north-iffley-terrace.js';
+import { BOTANIC_GATEWAY_ID, drawBotanicFrontage } from './botanic-frontage.js';
 import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
@@ -12,6 +16,7 @@ import { HILDAS_HALL_ID, drawHildasHall } from './st-hildas-hall.js';
 import { ANNIVERSARY_ID, anniversaryGroundPolygons, drawAnniversaryBuilding } from './st-hildas-anniversary.js';
 import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.js';
 import { campusDestinations } from './sports-destinations.js';
+import { streetPlaces } from './street-places.js';
 import { drawCherwellShoreline } from './riverbank.js';
 import { BuildingBuilder, makeBuildingMaterial, ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
@@ -21,7 +26,10 @@ import { IFFLEY_MODELS, drawIffleyBuilding } from './iffley-buildings.js';
 import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, crossingHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
 
 // These exteriors use the mapped world X/Z and a level local foundation.
-const collegeExteriors=new Map([
+const mappedExteriors=new Map([
+  [CAPE_ID,{kind:'cape-of-good-hope',draw:drawCapeOfGoodHope}],
+  [COWLEY_COTTAGES_ID,{kind:'cowley-cottages',draw:drawCowleyCottages}],
+  [NORTH_IFFLEY_TERRACE_ID,{kind:'iffley-terrace',draw:drawNorthIffleyTerrace}],
   [HILDAS_HALL_ID,{kind:'hildas-hall',draw:drawHildasHall}],
   [ANNIVERSARY_ID,{kind:'st-hildas',draw:drawAnniversaryBuilding}],
   ['r12604937',{kind:'hildas-south',draw:drawStHildasSouth}],
@@ -32,16 +40,16 @@ function drawLandmarks(scene, data, terrain) {
   const meadow = field ? centerOfRecord(field) : data.landmarks.find(p => p.id === 'school-field');
   const frames = {};
   for (const record of data.buildings) {
-    const college=collegeExteriors.get(record.id);
-    const kind=college?.kind ?? MODELS.get(record.id);
+    const exterior=mappedExteriors.get(record.id);
+    const kind=exterior?.kind ?? MODELS.get(record.id);
     if (!kind) continue;
     const ring=ringOf(record.r[0]), frame=frameOf(ring);
     const base=foundation(terrain,ring);
-    if (college || kind==='big-school' || IFFLEY_MODELS.has(record.id)) {
+    if (exterior || kind==='big-school' || IFFLEY_MODELS.has(record.id)) {
       const building=new THREE.Group();
       building.name=record.id+' '+kind;
       const art=makeArt(building);
-      if (college) college.draw(art,record);
+      if (exterior) exterior.draw(art,record);
       else if (kind==='big-school') drawAssemblyHall(art,ring,centerOfRecord(record));
       else drawIffleyBuilding(art,record,{glass:'glass',timber:'timber'});
       art.finish();
@@ -228,11 +236,13 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
       arrival:[85,99],lookAt:[science.x,science.z]},
     destinationView('milham-ford',[97,39,211],[52,1,178]),
     destinationView('christ-church-sports-ground',[106,80,437],[3,1,338]),
+    ...streetPlaces.map(p=>destinationView(p.id,p.eye,p.target,p.arc)),
   ].filter(Boolean);
 }
 
 export function createWorld(scene,data,options={}) {
-  const selected=data.buildings.filter(b=>!MODELS.has(b.id) && !collegeExteriors.has(b.id) && b.id!==HILDAS_PAVILION_ID);
+  const selected=data.buildings.filter(b=>!MODELS.has(b.id) && !mappedExteriors.has(b.id)
+    && b.id!==HILDAS_PAVILION_ID && b.id!==BOTANIC_GATEWAY_ID);
   const city=new City({...data,buildings:selected,areas:data.areas.filter(a=>!isSeasonalPitch(a))},options);
   scene.add(city.group);
   const terrain=options.terrain ?? flatTerrain;
@@ -248,13 +258,16 @@ export function createWorld(scene,data,options={}) {
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   const parking=drawSchoolCarPark(scene,data,terrain);
   const frontage=drawStHildasFrontage(scene,data,terrain);
+  const cottageFront=drawCowleyCottageFrontage(scene,data,terrain);
+  const botanic=drawBotanicFrontage(scene,data,terrain,bridges);
   dressField(landscape,data,terrain);
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
-  const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5)
+  const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
     .flatMap(b=>b.id===ANNIVERSARY_ID ? anniversaryGroundPolygons(b) : [b.r.map(ringOf)]);
-  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,...parking.obstacles,...frontage.obstacles]), river=new Footprints(water);
+  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,
+    ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
@@ -268,6 +281,8 @@ export function createWorld(scene,data,options={}) {
   }
   function blocked(x,z) { return walls.contains(x,z) || sports.contains(x,z); }
   function heightAt(x,z) {
+    const steps=botanic.heightAt(x,z);
+    if(steps!==undefined) return steps;
     const garden=pavilionGrade?.(x,z);
     if(garden!==undefined) return garden;
     const paving=forecourt.heightAt(x,z);

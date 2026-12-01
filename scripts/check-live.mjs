@@ -35,6 +35,9 @@ const packedMap=Buffer.from(await (await fetch(new URL('/data/world.json',origin
 assert.ok(packedMap.equals(await readFile(new URL('../web/data/world.json',import.meta.url))),'published map matches the checkout');
 const map = JSON.parse(packedMap);
 assert.ok(map.buildings.length>400 && map.roads.length>200,'Oxford geographic data');
+const nearCottages=map.buildings.filter(b=>['w1328788558','w1328788559'].includes(b.id));
+assert.deepEqual(nearCottages.map(b=>b.front?.levels).sort(),[2,3],'both adjoining Cowley Road elevations');
+assert.ok(nearCottages.every(b=>b.roofFit?.ridge.length===4),'surveyed ridges above the street');
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
 for (const name of [
   'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',

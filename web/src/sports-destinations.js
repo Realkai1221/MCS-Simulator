@@ -1,3 +1,5 @@
+import {streetPlaces} from './street-places.js';
+
 // World metres, east on +x and south on +z. Keep the map label at the centre
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
@@ -33,6 +35,10 @@ export function campusDestinations(data) {
     if (!arrival || landmarks.some(p => p.id === feature.id)) continue;
     if (arrival.x < west || arrival.z < north || arrival.x > east || arrival.z > south) continue;
     landmarks.push({id:feature.id, name:feature.name, description:feature.description, ...arrival});
+  }
+  for(const {footprint,eye,target,arc,...p} of streetPlaces) {
+    if(!data.buildings?.some(b=>b.id===footprint) || landmarks.some(stop=>stop.id===p.id)) continue;
+    if(p.x>=west && p.z>=north && p.x<=east && p.z<=south) landmarks.push(p);
   }
   return landmarks;
 }

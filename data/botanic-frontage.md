@@ -14,15 +14,8 @@ The bundled garden outlines retain the surveyed fence bends even though the comp
 
 Nicholas Stone’s north elevation has three pediments, banded pilasters, Charles I and Charles II in niches, and a bust of Danby above the arch. The larger features follow the measured north elevation and plan. The inscriptions, royal figures, individual carvings and door dimensions are interpreted at walking-view scale. The iron leaves occupy the north face as shown after their 2005 relocation. The ordinary visitor route uses the eastern doorway. [Struan Bates’s measured survey and photographs](https://adventuresinarchitecture.co.uk/recording-the-danby-gate/) · [Historic England listing](https://historicengland.org.uk/listing/the-list/list-entry/1320345) · [University conservation plan, p. 16](https://estates.web.ox.ac.uk/files/botanicgardenspdf#page=16)
 
-## Integration
+## In the simulator
 
-Import `BOTANIC_GATEWAY_ID` and `drawBotanicFrontage` from `web/src/botanic-frontage.js`. In `createWorld`, exclude only `BOTANIC_GATEWAY_ID` from the generic City building meshes and the generic building footprint list. Retain the original record in the map data. The package uses the same source records as the existing world.
-
-After obtaining the existing bridge list, call `const botanic = drawBotanicFrontage(scene, data, terrain, bridges)`. The module builds the geometry in world coordinates and batches it into the scene. Spread `...botanic.obstacles` into the polygons passed to `new Footprints(...)`. In `heightAt(x,z)`, use the returned stair height when defined.
-
-```js
-const stairY = botanic.heightAt(x, z);
-if (stairY !== undefined) return stairY;
-```
+The map retains the original gateway footprint. The scene replaces its generic building with the stone arch, piers and ironwork. The stairs supply their tread elevations to the walking controller, and the eastern visitor doorway opens onto the mapped path. [Start at the Botanic Garden](https://mcs-simulator.pages.dev/#danby-gate)
 
 For the street preview use eye (−155.8, −180.7), aimed towards (−165.2, −162.0). From the forecourt use eye (−163.9, −166.1), aimed towards (−170.3, −154.4). The pedestrian checks follow the public pavement, both lanes of the stair in both directions, and the east visitor doorway. Run `node --test tests/botanic-frontage.test.mjs` for the map registration, geometric grade, collision and rendering-budget checks.

@@ -10,6 +10,6 @@ Individual plot divisions use approximate equal widths within the single mapped 
 
 ## Integration and viewing
 
-Import `NORTH_IFFLEY_TERRACE_ID` and `drawNorthIffleyTerrace` from `web/src/north-iffley-terrace.js`. On the base revision, add `[NORTH_IFFLEY_TERRACE_ID, {kind:'north-iffley-terrace', draw:drawNorthIffleyTerrace}]` to the world-space exterior registry `collegeExteriors` in `web/src/world.js`. That registry draws the custom exterior and filters the same ID from the generic city batch. Keep the record in the full building list for collision. `drawNorthIffleyTerrace(art, record)` returns `true` for this ID and `false` for other records. Use `makeArt(group)` and `art.finish()` once. Keep the group at world x/z zero with zero rotation and set its y to `foundation(terrain, ringOf(record.r[0]))`.
+The exterior registry in `web/src/world.js` draws `drawNorthIffleyTerrace` once for the mapped footprint, at the local terrain foundation. The footprint still supplies collision and the map outline. [Start opposite the terrace](https://mcs-simulator.pages.dev/#iffley-terrace)
 
 On the west pavement, start at `(62.5, 53.95)` looking towards `(88.3, 76.5)`. Walk via `(74.0, 76.2)` to `(83.0, 90.0)` and look towards `(94.8, 87.8)` for the red-brick houses. The checked cameras use 1.65 m eye height and target heights of 5.9 and 5.5 m above the local ground.

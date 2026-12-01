@@ -1,6 +1,7 @@
 // Geometry builders shared by the world, the landmarks and the furniture.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { roofSurface, streetElevation, surveyedRoof } from './street-houses.js';
 
 const _c = new THREE.Color();
 /** Hex colour to linear RGB triple (three.js works in linear space). */
@@ -104,7 +105,36 @@ varying float vTop;
 float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   float winLit = 0.0;
-  if (vWin.w > 0.5) {
+  if (vWin.w > 4.5) {
+    vec2 course=vWin.xy/vec2(.32,.215);
+    course.x+=.5*mod(floor(course.y),2.);
+    vec2 uv=fract(course);
+    vec2 edge=min(uv,1.-uv);
+    float joint=1.-smoothstep(.01,.07,min(edge.x,edge.y));
+    float detail=1.-smoothstep(.1,.65,max(fwidth(vWin.x)/.32,fwidth(vWin.y)/.215));
+    float slate=winHash(vec3(floor(course),.31))-.5;
+    diffuseColor.rgb*=1.+(.26*slate-.19*joint+.04*uv.y)*detail;
+  } else if (vWin.w > 3.5) {
+    vec2 uv=vWin.xy;
+    vec2 aa=max(fwidth(uv),vec2(.0005));
+    float rail=1.-smoothstep(.012,.012+aa.y,abs(uv.y-.5));
+    float muntin=1.-smoothstep(.009,.009+aa.x,abs(uv.x-.5));
+    float detail=1.-smoothstep(.025,.12,max(aa.x,aa.y));
+    float frame=max(rail,muntin)*detail;
+    diffuseColor.rgb *= mix(.77,1.28,uv.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.57,.54,.45),frame);
+    winLit=vWin.z*(1.-frame)*.8;
+  } else if (vWin.w > 2.5) {
+    vec2 brick=vWin.xy/vec2(.225,.075);
+    brick.x+=.5*mod(floor(brick.y),2.);
+    vec2 uv=fract(brick);
+    vec2 edge=min(uv,1.-uv);
+    float joint=1.-smoothstep(.025,.09,min(edge.x*3.,edge.y));
+    float detail=1.-smoothstep(.15,.85,max(fwidth(vWin.x)/.225,fwidth(vWin.y)/.075));
+    float variation=winHash(vec3(floor(brick),.63))-.5;
+    diffuseColor.rgb*=1.+.20*variation*detail;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.38,.30),joint*.55*detail);
+  } else if (vWin.w > 0.5) {
     float glass = step(1.5, vWin.w);
     float fh = max(vWin.z, 2.0);
     float ty = vWin.y / fh;
@@ -132,7 +162,7 @@ float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) 
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += uLitColor * winLit * uNight * 1.5;`);
   };
-  m.customProgramCacheKey = () => 'imperial-buildings-v1';
+  m.customProgramCacheKey = () => 'oxford-buildings-v2';
   return m;
 }
 
@@ -153,7 +183,7 @@ export class BuildingBuilder {
   }
 
   /** A triangle whose normal faces away from `ref` (or up / down when ref is null). */
-  tri(a, b, c, col, ref, down = false) {
+  tri(a, b, c, col, ref, down = false, ridge = null) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -170,25 +200,32 @@ export class BuildingBuilder {
       flip = down ? ny > 0 : ny < 0;
     }
     if (flip) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
-    this.v(a[0], a[1], a[2], nx, ny, nz, col, 0, 0, 0, 0, 0);
-    this.v(b[0], b[1], b[2], nx, ny, nz, col, 0, 0, 0, 0, 0);
-    this.v(c[0], c[1], c[2], nx, ny, nz, col, 0, 0, 0, 0, 0);
+    for (const p of [a,b,c]) {
+      const u=ridge ? p[0]*ridge[2]+p[2]*ridge[3] : 0;
+      const v=ridge ? -p[0]*ridge[3]+p[2]*ridge[2] : 0;
+      this.v(p[0],p[1],p[2],nx,ny,nz,col,u,v,0,ridge ? 5 : 0,0);
+    }
   }
 
   /** Vertical walls around a ring. Outer rings have positive area, so the outward normal is (dz, -dx). */
-  walls(ring, y0, y1, col, style = 0, fh = 3.5) {
+  walls(ring, y0, height, col, style = 0, fh = 3.5, front, seed, profile) {
     const n = ring.length;
     const bay = style === 2 ? 1.6 : 3.0;
     const shade = (y) => 0.84 + 0.16 * Math.min(1, Math.max(0, y) / 12);
-    const kb = shade(y0), kt = shade(y1);
+    const kb = shade(y0);
     const cb = [col[0] * kb, col[1] * kb, col[2] * kb];
-    const ct = [col[0] * kt, col[1] * kt, col[2] * kt];
     for (let i = 0; i < n; i++) {
+      const y1=profile ? Math.min(profile.elevation(ring[i]),profile.elevation(ring[(i+1)%n])) : height;
+      const kt=shade(y1), ct=[col[0]*kt,col[1]*kt,col[2]*kt];
       const [x1, z1] = ring[i];
       const [x2, z2] = ring[(i + 1) % n];
       const dx = x2 - x1, dz = z2 - z1;
       const L = Math.hypot(dx, dz);
       if (L < 0.05) continue;
+      if (front && i===front.edge) {
+        streetElevation(this,ring[i],ring[(i+1)%n],y1,col,front,seed);
+        continue;
+      }
       const nx = dz / L, nz = -dx / L;
       const u0 = -((L % bay) / 2), u1 = u0 + L;
       const s = L < 1.2 ? 0 : style;
@@ -285,11 +322,16 @@ export class BuildingBuilder {
       roofH = Math.max(0, Math.min(roofH, total));
       if ((rs === 1 || rs === 2) && (outer.length !== 4 || rings.length > 1)) { rs = 0; roofH = 0; }
     }
-    const wallTop = h - roofH;
+    const profile=rec.roofFit ? roofSurface(rec.roofFit) : null;
+    const wallTop=h-roofH;
     const wall = rgb(rec.c);
     const roof = rgb(rec.rc);
-    if (wallTop - minH > 0.05) for (const ring of rings) this.walls(ring, minH, wallTop, wall, rec.w || 0, rec.f || 3.5);
-    if (rs === 0 || roofH <= 0.05) this.flat(rings, wallTop, roof);
+    if (wallTop-minH>.05) for (const ring of rings) {
+      const front=ring===outer ? rec.front : undefined;
+      this.walls(ring,minH,wallTop,wall,rec.w||0,rec.f||3.5,front,front ? Number(rec.id.slice(1)) : 0,profile);
+    }
+    if (profile) surveyedRoof(this,rings,triangulate(rings),profile,roof,wall);
+    else if (rs === 0 || roofH <= 0.05) this.flat(rings, wallTop, roof);
     else if (rs === 4) this.dome(outer, wallTop, roofH, roof);
     else if (rs === 3) this.pyramid(outer, wallTop, roofH, roof);
     else this.gable(outer, wallTop, roofH, roof, wall, rs === 2);
