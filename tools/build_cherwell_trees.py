@@ -113,14 +113,18 @@ def survey_grid(tile, projection, site, origin):
     return xs,zs,np.where((h >= 2.5) & (h < 55),h,0)
 
 
-def mapped_stems(origin):
+def mapped_nodes(origin):
     with gzip.open(ROOT / "data/oxford.osm.json.gz") as f:
         records = json.load(f)["elements"]
     lat, lon = origin
     kz = math.radians(1)*6378137
     kx = kz*math.cos(math.radians(lat))
-    return {(round((n["lon"]-lon)*kx,1), round((lat-n["lat"])*kz,1)) for n in records
+    return {(round((n["lon"]-lon)*kx,1), round((lat-n["lat"])*kz,1)): n["id"] for n in records
             if n["type"] == "node" and n.get("tags",{}).get("natural") == "tree"}
+
+
+def mapped_stems(origin):
+    return set(mapped_nodes(origin))
 
 
 def smooth(h):
@@ -178,6 +182,23 @@ def watershed(h, smoothed, seeds):
     return labels
 
 
+def crown_ellipse(points, heights, top):
+    weights = .5 + .5 * heights / top
+    center = np.average(points, axis=0, weights=weights)
+    variance, axes = np.linalg.eigh(np.cov(points.T, aweights=weights))
+    if variance[0] < .12:
+        return None
+    low, high = np.percentile((points - center) @ axes, [2, 98], axis=0)
+    radii = (high - low) / 2 + .45
+    minor, major = sorted(radii)
+    if major < 1.5 or minor < 1.0:
+        return None
+    major_axis = axes[:, np.argmax(radii)]
+    angle = math.atan2(major_axis[1], major_axis[0]) % math.pi
+    center += axes @ ((low + high) / 2)
+    return center, major, minor, angle
+
+
 def fit_crowns(world, tile, projection):
     site, safe = study_area(world)
     xs, zs, h = survey_grid(tile, projection, site, world["origin"])
@@ -202,19 +223,10 @@ def fit_crowns(world, tile, projection):
         if rows.size < 9 or top < 4:
             continue
         points = np.column_stack((xs[cols], zs[rows]))
-        weights = .5 + .5 * h[rows, cols] / top
-        center = np.average(points, axis=0, weights=weights)
-        variance, axes = np.linalg.eigh(np.cov(points.T, aweights=weights))
-        if variance[0] < .12:
+        ellipse = crown_ellipse(points, h[rows, cols], top)
+        if ellipse is None:
             continue
-        low, high = np.percentile((points - center) @ axes, [2, 98], axis=0)
-        radii = (high - low) / 2 + .45
-        minor, major = sorted(radii)
-        if major < 1.5 or minor < 1.0:
-            continue
-        major_axis = axes[:, np.argmax(radii)]
-        angle = math.atan2(major_axis[1], major_axis[0]) % math.pi
-        center += axes @ ((low + high) / 2)
+        center, major, minor, angle = ellipse
         if stem:
             if not safe.covers(Point(stem)):
                 continue

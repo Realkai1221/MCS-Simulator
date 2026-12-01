@@ -1,0 +1,7 @@
+# Trees on The Plain
+
+Eight mapped broadleaves stand on the central garden island. The Environment Agency’s 1 m Vegetation Object Model supplies their canopy heights and spreads from a flight on 2–4 April 2023. The game retains the eight OpenStreetMap stem positions. The fitted heights range from 10.0 to 22.4 m, and the longest crown diameters range from 10.8 to 17.8 m. [Mapped garden](https://www.openstreetmap.org/way/65239901) · [EA source tile SP5005](https://environment.data.gov.uk/tiles/collections/survey/national_lidar_programme_vom/2023/1/SP5005) · [Vegetation survey licence and attribution](cherwell-tree-survey.md)
+
+The closest supported canopy peak identifies each mapped tree. The fitting tool divides touching crowns by distance through vegetation and changes in the measured surface height. It estimates elliptical crowns using the same height percentile and projected spread as the Cherwell survey. Within the garden, the new ellipses cover 495 of the 535 sampled cells with vegetation at least 4 m tall. Actual branches can overlap, so boundaries between individual trees and the depths of their crowns are approximate.
+
+To regenerate the survey input, run `python tools/build_plain_trees.py --cache /path/to/ea-cache` with the same dependencies as the Cherwell build. The source checksum and OSM node IDs are in `plain-tree-survey.json`. The regular world build uses the saved fits offline.

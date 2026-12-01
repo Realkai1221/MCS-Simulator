@@ -4,8 +4,11 @@ import { CAPE_ID, drawCapeOfGoodHope } from './cape-of-good-hope.js';
 import { COWLEY_COTTAGES_ID, drawCowleyCottages, drawCowleyCottageFrontage } from './cowley-cottages.js';
 import { COWLEY_PLACE_HOUSES_ID, drawCowleyPlaceHouses } from './cowley-place-houses.js';
 import { drawCowleyPlaceBorders } from './cowley-place-borders.js';
+import { IFFLEY_BUS_STOP_TERRACE_ID, drawIffleyBusStopTerrace, fitsIffleyBusStopTerrace } from './iffley-bus-stop-terrace.js';
 import { NORTH_IFFLEY_TERRACE_ID, drawNorthIffleyTerrace } from './north-iffley-terrace.js';
 import { BOTANIC_GATEWAY_ID, drawBotanicFrontage } from './botanic-frontage.js';
+import { drawIffleySchoolPlanting } from './iffley-school-planting.js';
+import { drawPlainIsland } from './plain-island.js';
 import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
@@ -54,6 +57,7 @@ const mappedExteriors=new Map([
   [CAPE_ID,{kind:'cape-of-good-hope',draw:drawCapeOfGoodHope}],
   [COWLEY_COTTAGES_ID,{kind:'cowley-cottages',draw:drawCowleyCottages}],
   [COWLEY_PLACE_HOUSES_ID,{kind:'cowley-place-houses',draw:drawCowleyPlaceHouses}],
+  [IFFLEY_BUS_STOP_TERRACE_ID,{kind:'iffley-bus-stop-terrace',draw:drawIffleyBusStopTerrace,fits:fitsIffleyBusStopTerrace}],
   [NORTH_IFFLEY_TERRACE_ID,{kind:'iffley-terrace',draw:drawNorthIffleyTerrace}],
   [CHRIST_CHURCH_OUTBUILDING_ID,{kind:'christ-church-outbuilding',draw:drawChristChurchOutbuilding,fits:fitsChristChurchOutbuilding}],
   [HILDAS_HALL_ID,{kind:'hildas-hall',draw:drawHildasHall}],
@@ -301,6 +305,8 @@ export function createWorld(scene,data,options={}) {
   const bridges=getCrossings(data,terrain);
   const fieldPaths=drawSchoolFieldPaths(scene,data,bridges,terrain,season);
   const landscape=makeArt(scene);
+  const plainIsland=drawPlainIsland(landscape,data,terrain);
+  const iffleyPlanting=drawIffleySchoolPlanting(scene,data,terrain,options);
   drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
   const playground=drawJuniorPlayground(scene,landscape,data,terrain);
@@ -348,6 +354,8 @@ export function createWorld(scene,data,options={}) {
     if(steps!==undefined) return steps;
     const garden=pavilionGrade?.(x,z);
     if(garden!==undefined) return garden;
+    const island=plainIsland?.heightAt(x,z);
+    if(island!==undefined) return island;
     const paving=forecourt.heightAt(x,z);
     const pavement=city.pavementHeightAt(x,z);
     if(paving!==undefined) return Math.max(paving,pavement??paving);
@@ -386,5 +394,6 @@ export function createWorld(scene,data,options={}) {
       juniorGarden?.userData.setSeason(key);
       juniorFrontage?.setSeason(key);
       cowleyBorders?.setSeason(key);
+      iffleyPlanting?.setSeason(key);
     },setNight:value=>city.setNight(value)};
 }

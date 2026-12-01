@@ -98,16 +98,14 @@ export function streetFurnitureLayout(data) {
 }
 
 export function streetFurnitureObstacles({fixtures}) {
-  return fixtures.map(({kind,x,z,angle})=>{
-    // Only the back, supports and seat of the shelter occupy walking height.
-    // The remaining rectangle extents cover the pole, case or bollard body.
-    const [width,back,front]={
-      shelter:[3.05,-.05,.29], stop:[.42,-.12,.12], signal:[.38,-.15,.15],
-      zebra:[.15,-.075,.075], bollard:[.39,-.10,.10],
-    }[kind];
+  return fixtures.flatMap(({kind,x,z,angle})=>{
     const co=Math.cos(angle), si=Math.sin(angle);
-    return [[[-width/2,back],[width/2,back],[width/2,front],[-width/2,front]]
-      .map(([u,v])=>[x+u*co+v*si,z-u*si+v*co])];
+    const footprints=kind==='shelter'
+      ? [[-1.52,1.52,-.05,.31],[1.25,1.43,-.03,1.06],[-2.41,-1.97,-.17,.25]]
+      : [{stop:[-.21,.21,-.12,.12], signal:[-.19,.19,-.15,.15],
+        zebra:[-.075,.075,-.075,.075],bollard:[-.195,.195,-.10,.10]}[kind]];
+    return footprints.map(([l,r,back,front])=>
+      [[[l,back],[r,back],[r,front],[l,front]].map(([u,v])=>[x+u*co+v*si,z-u*si+v*co])]);
   });
 }
 

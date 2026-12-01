@@ -124,20 +124,41 @@ function signal() {
 }
 
 function shelter() {
-  // Open pavement front at +Z. Keep the uprights, lean rail and slim bench
-  // along the rear line, with a shallow canopy cantilevered out over them.
-  const frame='#424d4b', roof='#737f7a';
+  // The school-side shelter has a black roof, a pale frame and a full-height
+  // advertising case at its north end. The clear back lets the hedge show through.
+  const frame='#b1b0a2', dark='#303736', roof='#484e4d';
   const parts=[box(frame,0,2.11,0,2.82,.093,.079),
-    box(frame,0,.84,.045,2.69,.05,.05),
-    box('#8f8973',0,.47,.14,2.23,.065,.201)];
-  for (const x of [-1.32,1.32]) {
-    parts.push(box(frame,x,1.13,0,.074,2.26,.074),
-      box(frame,x,2.21,.49,.060,.067,1.12),
-      part(BOX,frame,{x,y:2.06,z:.22,sx:.05,sy:.055,sz:.57,rx:-.44}));
+    box(frame,0,.94,.028,2.69,.065,.045), box(frame,0,.22,.026,2.69,.055,.05),
+    box('#596c7a',-.25,.48,.17,1.91,.075,.26), box(frame,-.25,.39,.145,1.91,.052,.16)];
+  for (const x of [-1.34,0,1.34]) {
+    parts.push(box(frame,x,1.12,0,.053,2.24,.059),
+      box(dark,x,2.22,.49,.055,.063,1.21));
   }
-  for (const x of [-.80,.80]) parts.push(box(frame,x,.39,.09,.055,.135,.19));
-  parts.push(part(BOX,roof,{y:2.306,z:.52,sx:3.30,sy:.069,sz:1.20,rx:-.045}),
-    box(frame,0,2.335,1.12,3.30,.087,.050));
+  for (const x of [-1.05,.55]) parts.push(box(frame,x,.236,.16,.055,.43,.07));
+  parts.push(part(BOX,roof,{y:2.31,z:.51,sx:3.43,sy:.093,sz:1.44,rx:-.046}),
+    box(dark,0,2.332,1.21,3.43,.13,.064));
+  // Glazing markers and the framed notice on the rear panel.
+  parts.push(box('#3c4441',-.10,1.59,.038,.53,.84,.044),
+    box('#e3dcc3',-.10,1.59,.068,.47,.78,.015),box('#68764d',-.10,1.77,.079,.44,.34,.008));
+  for(const y of [1.49,1.43,1.37]) parts.push(box('#899084',-.11,y,.082,.32,.018,.008));
+  for(const x of [-1.20,-.94,-.68,.50,.76,1.02]) parts.push(box('#d3d8d1',x,1.29,.012,.085,.023,.008));
+
+  const edgeX=1.34;
+  parts.push(box(dark,edgeX,1.12,.51,.14,2.20,1.06),
+    box('#525a58',edgeX,.125,.51,.18,.20,1.09));
+  // Original two-sided poster graphics are geometry in the furniture batch.
+  // The yellow outward-facing page is visible on the walk from the roundabout.
+  for(const side of [-1,1]) {
+    const screenX=edgeX+side*.077;
+    parts.push(box(side===1?'#dbb75d':'#c4cebd',screenX,1.23,.52,.012,1.58,.85),
+      box('#536f67',screenX+side*.009,.68,.52,.010,.46,.85),
+      part(BOX,'#eadbbb',{x:screenX+side*.013,y:1.50,z:.52,sx:.009,sy:.12,sz:.68,rx:-.17}),
+      box('#414f49',screenX+side*.014,1.84,.52,.010,.04,.51));
+  }
+  // A dark litter bin stands beside the flag at the end of the boarding area.
+  parts.push(box('#39413f',-2.19,.45,.04,.43,.88,.41),
+    box('#59605b',-2.19,.89,.04,.45,.105,.43),
+    box('#202a29',-2.19,.75,.251,.30,.135,.012));
   return mergeParts(parts);
 }
 

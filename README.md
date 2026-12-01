@@ -26,6 +26,10 @@ From The Plain, look across the pale paths and flower borders towards the stone 
 
 Along Cowley Place, flagstones lead past the white houses at Nos. 2–3 and the concrete window bay of Big School. Beyond the bend, asphalt footways and short white parking dashes continue towards the Peagram Building. [Walk along Cowley Place](https://mcs-simulator.pages.dev/#cowley-place-walk)
 
+On Iffley Road, walk south from the tree-planted island at The Plain. The school-side footway passes the Science Block, a glazed bus shelter, the pitched Quinn roofs and the Music School beside Milham Ford. Across the road, brick bays and painted oriels step down and up again along the terrace. [Walk from The Plain](https://mcs-simulator.pages.dev/#iffley-road-walk) · [See the Music School from Iffley Road](https://mcs-simulator.pages.dev/#music-school)
+
+![The Plain, Iffley Road and the Milham Ford frontage in the simulator](docs/iffley-road-walk.jpg)
+
 ![Big School, the 1928 Building garden and the white houses on Cowley Place in the simulator](docs/cowley-place.jpg)
 
 - **Junior School on Cowley Place.** Three slate gables rise over the recessed stone-mullioned windows. The two chimney stacks reach about 15.2 and 14.4 m above the model foundation. Around the corner, a two-storey projecting window overlooks The Plain. Choose Junior School in the Buildings menu to highlight the shared School House footprint. [Visit the Junior School](https://mcs-simulator.pages.dev/#junior-school) · [Exterior photographs and survey notes](data/junior-school.md)

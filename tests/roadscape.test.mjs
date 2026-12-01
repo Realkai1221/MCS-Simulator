@@ -66,7 +66,8 @@ test('Cowley Place zebra stripes alternate across the actual crossing; Iffley ha
     } else {
       assert.ok(!painted(positions,sample(0)));
       assert.ok(painted(positions,sample(-3.1,1.4)));
-      assert.ok(painted(positions,sample(3.7)));
+      const pads=draw([road]).kerbs.getObjectByName('Iffley Road blister paving');
+      assert.ok(painted(pads.geometry.attributes.position.array,sample(3.7)));
     }
   }
 });
@@ -151,7 +152,7 @@ test('adding the flags preserves paint, mapped paths and the kerbs on other road
   const a=draw(others),b=draw(others,data.mapFeatures);
   assert.deepEqual(b.kerbs.geometry.attributes.position.array,a.kerbs.geometry.attributes.position.array);
   assert.deepEqual(b.layer('pave').p,a.layer('pave').p);
-  assert.equal(b.kerbs.children.length,0);
+  assert.deepEqual(b.kerbs.children.map(m=>m.name),a.kerbs.children.map(m=>m.name));
 });
 
 test('Cowley Place changes from flags to a graded asphalt footway on each side of the straight',()=>{
@@ -189,4 +190,51 @@ test('Cowley Place changes from flags to a graded asphalt footway on each side o
     assert.ok(!painted(paint,route.at(first+17.35,sign*1.4)),'gaps between bay dashes');
     assert.ok(!painted(paint,route.at(130,sign*1.4)),'bay paint ends before the bend');
   }
+});
+
+test('both Iffley Road footways follow their mapped lines and lower at the signals',()=>{
+  const road=byId('w30450344'), route=streetRoute(ringOf(road.p));
+  const meta=JSON.parse(readFileSync(new URL('data/oxford-terrain.json',page)));
+  const bytes=readFileSync(new URL('data/'+meta.file,page));
+  const terrain=decodeTerrain(meta,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  const ground=createGroundIndex(),{kerbs,layer}=draw(data.roads,data.mapFeatures,terrain,ground.indexFace);
+  const mesh=kerbs.getObjectByName('Iffley Road asphalt footways');
+  assert.ok(mesh && mesh.geometry.attributes.position.count/3<4200);
+  const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+  const get=(s,d)=>{
+    const [x,z]=route.at(s,d);
+    ray.set(new THREE.Vector3(x,20,z),down);
+    return ray.intersectObject(mesh)[0]?.point.y;
+  };
+  for(const sign of [-1,1]) {
+    for(let s=.8;s<route.length;s+=1.39) {
+      for(const depth of [3.51,4.9,5.34]) {
+        const p=route.at(s,sign*depth),h=get(s,sign*depth);
+        assert.ok(Number.isFinite(h),'continuous kerb-to-footway surface');
+        assert.ok(Math.abs(h-ground.heightAt(...p))<.002,'visible and playable tarmac agree');
+      }
+      assert.equal(get(s,0),undefined,'road is clear of pavement');
+    }
+    const crossing=route.stations[2],depth=3.5*sign;
+    const rise=s=>get(s,depth)-terrain.height(...route.at(s,depth));
+    assert.ok(rise(crossing)<.081 && rise(crossing+5)>.13);
+    assert.ok(Number.isFinite(get(crossing,sign*6.0)),'walk spans the mapped pavement behind the signals');
+  }
+  // The separate mapped path continues down Iffley Road past this project.
+  const tail=ringOf(byId('w1393886709').p);
+  assert.ok(painted(layer('path').p,tail.at(-2)));
+  assert.ok(!painted(layer('path').p,tail[2]),'no pale sidewalk over the new blacktop');
+});
+
+test('Iffley Road has yellow bus cages, cycle lanes and a clear central carriageway',()=>{
+  const road=byId('w30450344'),route=streetRoute(ringOf(road.p));
+  const paint=draw([road]).layer('mark').p;
+  for(const [s,sign] of [[94.4,1],[113.4,-1]]) {
+    assert.ok(painted(paint,route.at(s,sign*(road.w/2-.16))),'wide yellow line');
+    assert.ok(painted(paint,route.at(s-11.7,sign*(road.w/2-2.38))),'bus bay dash');
+    assert.ok(!painted(paint,route.at(s-10.0,sign*(road.w/2-2.38))),'gap in the dashed border');
+    assert.ok(!painted(paint,route.at(s+7,sign*(road.w/2-1.2))),'cycle lane breaks at the stop');
+  }
+  assert.ok(!painted(paint,route.at(153,0)),'the photograph shows an unmarked centre');
+  assert.ok(painted(paint,route.at(151,-road.w/2+.32)),'double yellows pick up after the bus stop');
 });

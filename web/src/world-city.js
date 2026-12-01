@@ -1,3 +1,4 @@
+import {fillPlainCarriageway} from './plain-island.js';
 // Imperial’s OSM renderer, adapted for the Oxford landscape.
 import * as THREE from 'three';
 import { createRiver } from './river.js';
@@ -171,6 +172,7 @@ export class City {
       L('area' + layer).poly(rings, y, rgb(color));
     }
     drawSpitLawn(L('area1'),d,rgb(AREA_STYLE.grass[0]));
+    fillPlainCarriageway(L('road'),d);
     const pavement=createGroundIndex();
     const streetDetails=buildRoadscape(L,d,this.terrain,this.propMat,pavement.indexFace);
     this.pavementHeightAt=pavement.heightAt;

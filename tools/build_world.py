@@ -21,6 +21,7 @@ OUT = ROOT / "web" / "data" / "world.json"
 SURVEY_HEIGHTS = ROOT / "data" / "oxford-heights.json"
 STREET_ROOFS = ROOT / "data" / "oxford-street-roofs.json"
 TREE_SURVEY = ROOT / "data" / "cherwell-tree-survey.json"
+PLAIN_TREE_SURVEY = ROOT / "data" / "plain-tree-survey.json"
 
 EARTH_R = 6378137.0
 
@@ -1232,7 +1233,10 @@ def main():
                          "treeIndices": surveyed_trees},
     }
     if not args.without_vegetation_survey:
-        apply_tree_survey(world, json.loads(TREE_SURVEY.read_text()))
+        vegetation = json.loads(TREE_SURVEY.read_text())
+        # The island is in the same EA flight. Its fitted trees retain their mapped root slots.
+        vegetation["crowns"].extend(json.loads(PLAIN_TREE_SURVEY.read_text())["crowns"])
+        apply_tree_survey(world, vegetation)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(world, separators=(",", ":"))
     args.output.write_text(text)

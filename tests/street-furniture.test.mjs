@@ -106,6 +106,12 @@ test('world collision keeps the poles solid and releases the old bus shelter foo
     const c = Math.cos(f.angle), s = Math.sin(f.angle);
     assert.ok(!obstacles.contains(f.x+u*c+v*s,f.z-u*s+v*c), 'The overhead sign and roof leave room below');
   }
+  const shelter=layout.fixtures.find(f=>f.kind==='shelter');
+  const at=(u,v)=>[shelter.x+u*Math.cos(shelter.angle)+v*Math.sin(shelter.angle),
+    shelter.z-u*Math.sin(shelter.angle)+v*Math.cos(shelter.angle)];
+  assert.ok(obstacles.contains(...at(1.34,.70)),'the end lightbox has a solid face');
+  assert.ok(obstacles.contains(...at(-2.19,.04)),'the roadside bin has a solid base');
+  assert.ok(!obstacles.contains(...at(.45,.79)),'the boarding area remains open');
   for (const offset of stops) {
     const [,x,z,angle] = world.furniture.slice(offset,offset+4);
     // Both points were inside the generic 3.5 m long shelter. The stop flag

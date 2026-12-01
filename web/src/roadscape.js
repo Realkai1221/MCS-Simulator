@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {rgb, ringOf} from './geom.js';
 import {buildCowleyPlacePaving} from './cowley-place-paving.js';
+import {buildIffleyPaving, iffleyPathRemainder, iffleyBusCage, iffleyBusPaint, iffleyRefugeFlags} from './iffley-road-paving.js';
 
 const surfaces=['#535559','#626266','#717174','#d4cdbf','#e1dacc','#c8c1b3','#8e9095','#d8c9a4','#d3cabc'].map(c=>rgb(c));
 const pavement=rgb('#beb9ae'), island=rgb('#c8c3b5'), white=rgb('#eeeae0'), yellow=rgb('#dbbe60');
@@ -152,12 +153,14 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
   const mark=layer('mark'), kerb=[], kerbColours=[], crossingsDrawn=new Set();
   const refugeSides=refuges(layer('pave'),nodes);
   const kerbTones=['#afaaa0','#b5afa3','#a9a69e'].map(c=>rgb(c));
-  const frontageMeshes=[];
+  const iffley=buildIffleyPaving(detailed,data,terrain,indexPaving);
+  const frontageMeshes=iffley.meshes || [];
+  iffleyRefugeFlags(layer('pave'),detailed);
   const gate={x:-17.5,z:147}; // survey plan: open apron at the school entrance
   const detailedWays=new Set(detailed.map(r=>r.road));
   for(const road of data.roads) {
     if(road.bridge || detailedWays.has(road)) continue;
-    const pts=ringOf(road.p);
+    const pts=iffleyPathRemainder(road,ringOf(road.p),iffley.mainRoad);
     if(pts.length<2) continue;
     if(road.footway==='crossing' && pts.some(p=>nodes.get(key(p))?.some(l=>l.r.road.street))) continue;
     if(road.s) layer('pave').ribbon(pts,road.w+6,.05,pavement);
@@ -168,8 +171,9 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
   for(const r of detailed) {
     const {road,half,length}=r, info=road.street;
     const crossings=(info.crossings||[]).filter(c=>c.i<r.stations.length).map(c=>({...c,s:r.stations[c.i]}));
-    const frontage=buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving);
-    if(frontage) frontageMeshes.push(...frontage.meshes);
+    const iffleyStreet=iffley.surface.get(r);
+    const frontage=iffleyStreet || buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving);
+    if(frontage?.meshes) frontageMeshes.push(...frontage.meshes);
     if(info.pavements.length) for(const side of info.pavements) {
       const sign=side==='left'?1:-1;
       const width=frontage ? .17 : 2.25;
@@ -192,15 +196,22 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
       }
     }
     // The narrow two-way residential street has no centre divider.
-    if(!info.oneway && r.name!=='Cowley Place') stripe(0,.10,2,4);
+    if(!info.oneway && r.name!=='Cowley Place' && !iffleyStreet) stripe(0,.10,2,4);
+    iffleyBusPaint(mark,r);
     for(const [tag,sign] of [['left',1],['right',-1]]) {
       if(info[tag+'Cycle']) {
         const edge=sign*(half-info[tag+'Cycle']);
         const solid=info[tag+'Solid'];
-        stripe(edge,.10,solid?1.5:1,solid?0:4);
+        const cycleClear=s=>clear(s) && !(road.id==='w30450344' && iffleyBusCage(s,sign));
+        stripe(edge,.10,solid?1.5:1,solid?0:4,white,cycleClear);
         if(r.name==='Iffley Road' && !info.oneway) for(let s=28;s<length-4;s+=62) {
-          if(clear(s) && !crossing(s,15)) cycleSymbol(mark,r,s,sign*(half-info[tag+'Cycle']/2),sign);
+          if(cycleClear(s) && !crossing(s,15)) cycleSymbol(mark,r,s,sign*(half-info[tag+'Cycle']/2),sign);
         }
+      }
+      if(iffleyStreet && info.pavements.includes(tag)) {
+        const edgeClear=s=>!junction(s) && !crossing(s,12.3) &&
+          !(road.id==='w30450344' && iffleyBusCage(s,sign));
+        for(const inset of [.17,.32]) stripe(sign*(half-inset),.075,1,0,yellow,edgeClear);
       }
       // The planning survey records waiting restrictions at either end of
       // Cowley Place. Leave the central parking bays and zebra approaches clear.
@@ -284,7 +295,7 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
         for(let off=-half+.15;off<half;off+=.60) for(const d of [1.6,4.4])
           ribbon(mark,local,d-.06,d+.06,off-.06,off+.06,.085,white);
       }
-      if(c.tactile) for(const side of [-1,1]) {
+      if(c.tactile && !iffleyStreet) for(const side of [-1,1]) {
         ribbon(mark,local,2.15,3.85,side*(half+.15),side*(half+.85),.09,
           rgb(c.kind==='unmarked'?'#b99b68':'#b48576'));
       }

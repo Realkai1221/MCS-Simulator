@@ -2,6 +2,20 @@
 // arrivals use the normal camera rig and remain connected to the public paths.
 export const streetPlaces=[
   {
+    id:'iffley-road-walk',name:'Iffley Road Walk',footprint:'w130878465',
+    description:'Follow Iffley Road south from The Plain, past Big School and the bus stop towards the Music School and Milham Ford.',
+    arrival:'From The Plain, follow the pavement beside Big School towards the Music School.',
+    x:43.3,z:18.8,yaw:-2.645,pitch:.025,
+    eye:[43.3,2.0,18.8],target:[57.5,2.6,43.5],arc:.027,
+  },
+  {
+    id:'music-school',name:'Music School',footprint:'w940696211',
+    description:'The low school roofs and the tree canopy mark the Milham Ford end of the Iffley Road walk.',
+    arrival:'Look across Iffley Road towards the Music School and the trees beside Milham Ford.',
+    x:129.8,z:149.3,yaw:1.71,pitch:-.045,
+    eye:[131.6,2.0,150.0],target:[104.5,3.1,153.6],arc:.025,
+  },
+  {
     id:'cape-of-good-hope',name:'Cape of Good Hope',footprint:'w130877942',
     description:'The corner pub marks the fork between Iffley Road and Cowley Road. Look up from the gold fascia to the timbered gable and the pierced brick chimney.',
     x:60.4,z:17.5,yaw:-2.668391,pitch:-.22,

@@ -18,7 +18,9 @@ const read = file => readFileSync(new URL(file, page));
 const data = JSON.parse(read('data/world.json')), terrainMeta = JSON.parse(read('data/oxford-terrain.json'));
 const bytes = read('data/' + terrainMeta.file);
 const terrain = decodeTerrain(terrainMeta, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-const source = JSON.parse(read('../data/cherwell-tree-survey.json'));
+const cherwell = JSON.parse(read('../data/cherwell-tree-survey.json'));
+const plain = JSON.parse(read('../data/plain-tree-survey.json'));
+const surveyedCrowns = [...cherwell.crowns,...plain.crowns];
 
 function close(actual, expected, label) {
   assert.ok(Math.abs(actual - expected) < .002, `${label}: ${actual}, expected ${expected}`);
@@ -27,14 +29,14 @@ function tuple(index) {
   return data.trees.slice(4*index, 4*index+4);
 }
 
-test('the compiled survey retains its dry trunks and overhanging crowns around School Field', () => {
+test('the compiled survey retains its mapped island trees and overhanging crowns around School Field', () => {
   const field = ringOf(data.areas.find(a => a.id === 'w3662793').r[0]);
   const [fx,fz] = centroidOf(field);
   const water = new Footprints(data.areas.filter(a => a.k === 4).map(a => a.r.map(ringOf)));
   const solids = [...data.buildings,...data.bridges,...data.areas.filter(a => a.k === 3)];
   const fixed = new Footprints(solids.map(record => record.r.map(ringOf)));
   const trunks = new Footprints(propObstacles(data));
-  const sourceByRoot = new Map(source.crowns.map(row => [[row[0],row[1]].join(','),row]));
+  const sourceByRoot = new Map(surveyedCrowns.map(row => [[row[0],row[1]].join(','),row]));
   const used = new Set();
   let island = 0, overWater = 0, nearBridges = 0;
   const bridges = getCrossings(data, terrain).filter(b => b.white);
@@ -61,13 +63,16 @@ test('the compiled survey retains its dry trunks and overhanging crowns around S
     }
     if (overhang) overWater++;
   }
-  assert.equal(used.size, source.crowns.length);
+  assert.equal(used.size, surveyedCrowns.length);
   assert.ok(island > 0 && overWater > 0 && nearBridges > 0, 'expected island, over-water and White Bridges crowns');
 
-  // These two previously sampled OSM stems now have heights from the
-  // 2023 vegetation survey. The older first-return sample supplies the rest.
+  const plainGarden = ringOf(data.areas.find(a => a.id === 'w65239901').r[0]);
+  assert.equal(plain.crowns.length, 8);
+  assert.ok(plain.crowns.every(([x,z]) => pointInRing(x,z,plainGarden)));
+
+  // Newer vegetation heights supersede the old surface samples for these stems.
   const oldSource = JSON.parse(read('../data/oxford-heights.json')).trees;
-  const replacedHeights = new Set(['n8398348635','n8398348642']);
+  const replacedHeights = new Set(['n8398348635','n8398348642', ...plain.nodeIds.map(id => 'n'+id)]);
   const retainedHeights = Object.entries(oldSource).filter(([key]) => !replacedHeights.has(key.split(':')[0]));
   const oldIndices = data.heightSurvey.treeIndices;
   assert.equal(new Set(oldIndices).size, oldIndices.length);
@@ -103,7 +108,7 @@ function canopyBounds(mesh, slot, x, z, angle) {
 for (const quality of ['low','high']) test(`${quality} quality fits the rendered crown axes and retains seasonal foliage batches`, () => {
   const city = new City(data, {quality, terrain, season:'summer'});
   const fitted = city.trees.filter(t => t.surveyed);
-  assert.equal(fitted.length, source.crowns.length);
+  assert.equal(fitted.length, surveyedCrowns.length);
   const byIndex = new Map(data.treeCrowns.map(([i,...fit]) => [i,fit]));
   const woody = [city.trunks,...city.crowns], sprays = city.canopyLeaves.mesh;
   assert.equal(city.trunks.count, data.trees.length/4);
