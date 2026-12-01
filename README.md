@@ -20,10 +20,12 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 
 ## Explore
 
-![The School Field pavilion, main quad, Michael Peagram Building and Christ Church Sports Pavilion in the simulator](docs/school-site-walk.jpg)
+![The Junior School street elevation, Cowley Place frontage and Milham Ford court gates in the simulator](docs/junior-school-and-frontage.jpg)
 
-- **Junior School on Cowley Place.** Choose Junior School in the Buildings menu to highlight the historic School House footprint. Its street-side view and School House’s riverside view show two sides of the same building. [Visit the Junior School](https://mcs-simulator.pages.dev/#junior-school) · [MCS history](https://www.mcsoxford.org/about-us/our-history/mcs-history/)
+- **Junior School on Cowley Place.** Three slate gables rise over the recessed stone-mullioned windows. The two chimney stacks reach about 15.2 and 14.4 m above the model foundation. Around the corner, a two-storey projecting window overlooks The Plain. Choose Junior School in the Buildings menu to highlight the shared School House footprint. [Visit the Junior School](https://mcs-simulator.pages.dev/#junior-school) · [Exterior photographs and survey notes](data/junior-school.md)
 - **Cowley Place Frontage.** Clipped evergreens line two runs of black iron railings. Open scrollwork gates lead onto a fan of stone setts. The garden, railings and gate arrangement are an original composition for the game. [Walk along the frontage](https://mcs-simulator.pages.dev/#school-frontage)
+
+![The School Field pavilion, main quad, Michael Peagram Building and Christ Church Sports Pavilion in the simulator](docs/school-site-walk.jpg)
 
 - **School Field Pavilion.** The clock gable sits over a five-bay white veranda facing the cricket field. A separate dark scorebox stands nearby. The approaches to the White Bridges change from gravel to worn turf on the open field. [Start at the pavilion](https://mcs-simulator.pages.dev/#pavilion) · [Pavilion and scorebox references](data/school-field-pavilion.md)
 - **Main School Quad.** Four green Kingball courts remain on the tarmac. Paving flags follow the Colin Sanders and Science buildings, with a concrete apron beside the 1928 Building. [Walk across the quad](https://mcs-simulator.pages.dev/#school-quad) · [Site survey and paving notes](data/main-quad-paving.md)
