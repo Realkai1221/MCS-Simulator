@@ -1,0 +1,27 @@
+{
+  "format": "signed little-endian 16-bit centimetres, row-major north to south",
+  "file": "oxford-terrain.i16",
+  "width": 464,
+  "height": 474,
+  "x0": -618,
+  "z0": -434,
+  "spacing": 2,
+  "datumODN": 55,
+  "waterLevelODN": 54.97,
+  "rangeODN": [
+    54.67,
+    67.71
+  ],
+  "source": "Environment Agency LIDAR Composite DTM 2022, 1 metre, SP50nw",
+  "survey": "P_10719",
+  "localSurveyDate": "2020-03-15",
+  "sourceURL": "https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/SP5005",
+  "catalogue": "https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc",
+  "sourceCRS": "EPSG:27700",
+  "verticalDatum": "Ordnance Datum Newlyn",
+  "transform": "ETRS89 to British National Grid using OSTN15",
+  "sourceSHA256": "359eff1fbeab130cde4816b53e2c7b520fc6e513453f5ecddeef9a290b3cc14c",
+  "sha256": "21326cb0657c93c0ae9072372d0039c8f8c05ccb5b27b29e574513d50e0e3675",
+  "attribution": "© Environment Agency copyright and/or database right 2022.",
+  "license": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+}

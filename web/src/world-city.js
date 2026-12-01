@@ -1,5 +1,10 @@
 // Imperial’s OSM renderer, adapted for the Oxford landscape.
 import * as THREE from 'three';
+import { createRiver } from './river.js';
+import { flatTerrain, foundation } from './terrain.js';
+import { surveyGround } from './terrain-mesh.js';
+import { bridgeLeafLayer, crownGeometry, crownMaterial } from './foliage.js';
+import { groundMaterial } from './ground-material.js';
 import {
   BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
   BOX, CYL,
@@ -122,20 +127,18 @@ function hash(i, k = 0) {
 }
 
 export class City {
-  constructor(data, { quality = 'high', season = 'summer' } = {}) {
+  constructor(data, { quality = 'high', season = 'summer', terrain = flatTerrain } = {}) {
     this.data = data;
     this.quality = quality;
+    this.terrain = terrain;
     this.group = new THREE.Group();
     this.bounds = data.bounds;
     this.flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
     this.propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.lampHeadMat = new THREE.MeshLambertMaterial({ color: '#f6edd6', emissive: '#ffcf86', emissiveIntensity: 0 });
     this.buildingMat = makeBuildingMaterial();
-    this.waterMat = new THREE.MeshPhongMaterial({vertexColors:true, shininess:45, specular:0x8ba69c, depthTest:false, depthWrite:false});
-    this.waterMat.onBeforeCompile = shader => {
-      shader.vertexShader = 'varying vec2 riverXZ;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n riverXZ=position.xz;');
-      shader.fragmentShader = 'varying vec2 riverXZ;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float ripple=sin(riverXZ.y*2.7+riverXZ.x*.33+sin(riverXZ.x*.59)*1.8); diffuseColor.rgb+=vec3(.020,.036,.035)*smoothstep(.86,1.,ripple);');
-    };
+    this.river = createRiver();
+    this.waterMat = this.river.material;
     this.buildGround();
     this.buildBuildings();
     this.buildBarriers();
@@ -147,13 +150,18 @@ export class City {
   buildGround() {
     const d = this.data;
     const layers = {};
-    const L = (name) => (layers[name] ||= new FlatBuilder());
-    L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], 0, rgb(GROUND));
+    const measured = this.terrain.bounds ? this.terrain : null;
+    const L = name => (layers[name] ||= new FlatBuilder(name === 'area3' ? null : measured));
+    if (!measured) L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], 0, rgb(GROUND));
     for (const a of d.areas) {
       const kind = AREA_KINDS[a.k];
       if (!AREA_STYLE[kind]) continue;
       const [color, layer] = AREA_STYLE[kind];
-      L('area' + layer).poly(a.r.map(ringOf), 0.01 * layer, rgb(color));
+      const rings=a.r.map(ringOf);
+      // Only the main connected Cherwell water body uses the shared river plane.
+      const y=kind!=='water' ? .01*layer : a.id==='r1046961' ? this.terrain.waterLevel :
+        this.terrain.height(...rings[0][0])+.03;
+      L('area' + layer).poly(rings, y, rgb(color));
     }
     for (const r of d.roads) {
       if (r.bridge) continue; // Raised bridge decks are rendered from their mapped centre lines.
@@ -164,9 +172,16 @@ export class City {
       else L('path').ribbon(pts, r.w, 0.08, rgb(ROAD_COLOR[r.k]));
       if ((r.k === 0 || r.k === 1) && r.w >= 7) L('mark').dashes(pts, 0.15, 0.07, rgb(MARKING));
     }
+    const grass = groundMaterial('grass'), path = groundMaterial('path');
+    const base=groundMaterial('grass');
+    base.depthTest=true;
+    base.depthWrite=true;
+    const surface = {base, area1:grass, area2:groundMaterial('pitch'), area3:this.waterMat,
+      area4:path, pave:path, road:groundMaterial('road'), mark:this.flatMat, path};
     const order = ['base', 'area1', 'area2', 'area3', 'area4', 'pave', 'road', 'mark', 'path'];
     order.forEach((name, i) => {
-      if (layers[name]) this.group.add(layers[name].mesh(name === 'area3' ? this.waterMat : this.flatMat, -100 + i));
+      if (name === 'base' && measured) this.group.add(surveyGround(measured,rgb(GROUND),surface.base,-100));
+      else if (layers[name]) this.group.add(layers[name].mesh(surface[name], -100 + i));
     });
   }
 
@@ -177,7 +192,14 @@ export class City {
       const k = Math.floor(b.r[0][0] / 160) + ',' + Math.floor(b.r[0][1] / 160);
       let bb = chunks.get(k);
       if (!bb) chunks.set(k, (bb = new BuildingBuilder()));
+      const start=bb.p.length;
       bb.addBuilding(b);
+      const base=foundation(this.terrain,ringOf(b.r[0]));
+      for (let i=start; i<bb.p.length; i+=3) {
+        // Keep rooflines level; take the foot of each exterior wall into its plot.
+        const y=bb.p[i+1];
+        bb.p[i+1]=y===0 ? Math.min(base,this.terrain.height(bb.p[i],bb.p[i+2])-.08) : base+y;
+      }
     }
     for (const bb of chunks.values()) this.addBuilt(bb);
   }
@@ -202,9 +224,16 @@ export class City {
         const len = Math.hypot(cx - ax, cz - az);
         if (len < 0.2) continue;
         const nx = (-(cz - az) / len) * st.t * 0.5, nz = ((cx - ax) / len) * st.t * 0.5;
-        let ring = [[ax + nx, az + nz], [cx + nx, cz + nz], [cx - nx, cz - nz], [ax - nx, az - nz]];
-        if (ringArea(ring) < 0) ring = ring.reverse();
-        bb.addBuilding({ r: [ring.flat()], h: st.h, c: st.c, rc: st.c, w: 0 });
+        const sections=Math.ceil(len/7);
+        for (let j=0; j<sections; j++) {
+          const t=j/sections, u=(j+1)/sections;
+          const x0=ax+(cx-ax)*t, z0=az+(cz-az)*t, x1=ax+(cx-ax)*u, z1=az+(cz-az)*u;
+          let ring=[[x0+nx,z0+nz],[x1+nx,z1+nz],[x1-nx,z1-nz],[x0-nx,z0-nz]];
+          if (ringArea(ring)<0) ring=ring.reverse();
+          const start=bb.p.length;
+          bb.addBuilding({r:[ring.flat()],h:st.h,c:st.c,rc:st.c,w:0});
+          for(let k=start;k<bb.p.length;k+=3) bb.p[k+1]+=this.terrain.height(bb.p[k],bb.p[k+2]);
+        }
       }
     }
     const mesh = this.addBuilt(bb, false);
@@ -217,10 +246,10 @@ export class City {
     const n = T.length / 4;
     const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
     trunkGeo.translate(0, 0.5, 0);
-    const crownGeo = new THREE.IcosahedronGeometry(1, this.quality === 'high' ? 1 : 0);
-    const blobGeo = new THREE.IcosahedronGeometry(1, 0);
+    const crownGeo = crownGeometry(this.quality === 'high');
+    const blobGeo = crownGeometry(false, true);
     const trunkMat = new THREE.MeshLambertMaterial({ color: '#6e5646' });
-    const crownMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
+    const crownMat = crownMaterial();
     this.trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
     this.crowns = new THREE.InstancedMesh(crownGeo, crownMat, n);
     this.blobs = new THREE.InstancedMesh(blobGeo, crownMat, n);
@@ -229,6 +258,8 @@ export class City {
       m.receiveShadow = true;
       this.group.add(m);
     }
+    this.bridgeLeaves = bridgeLeafLayer(this.data, this.quality === 'high', this.terrain, hash, crownGeo, blobGeo);
+    if (this.bridgeLeaves) this.group.add(this.bridgeLeaves.mesh);
     this.setSeason(season);
   }
 
@@ -236,6 +267,7 @@ export class City {
     const S = SEASONS[name] || SEASONS.summer;
     if (this.season === name) return;
     this.season = name;
+    this.bridgeLeaves?.setSeason(name, S);
     const T = this.data.trees;
     const n = T.length / 4;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
@@ -243,15 +275,16 @@ export class City {
     const Y = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < n; i++) {
       const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale;
+      const base = this.terrain.height(x,z);
       const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
       q.identity();
-      this.trunks.setMatrixAt(i, m.compose(p.set(x, 0, z), q, s.set(1 + cr * 0.05, Math.max(1.5, h - cr * 1.2), 1 + cr * 0.05)));
+      this.trunks.setMatrixAt(i, m.compose(p.set(x, base, z), q, s.set(1 + cr * 0.05, Math.max(1.5, h - cr * 1.2), 1 + cr * 0.05)));
       q.setFromAxisAngle(Y, r1 * Math.PI * 2);
-      this.crowns.setMatrixAt(i, m.compose(p.set(x, h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
+      this.crowns.setMatrixAt(i, m.compose(p.set(x, base + h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
       col.set(S.crowns[Math.floor(r2 * S.crowns.length)]);
       this.crowns.setColorAt(i, col);
       const a = r3 * Math.PI * 2, d = cr * 0.55;
-      this.blobs.setMatrixAt(i, m.compose(p.set(x + Math.cos(a) * d, h - cr * 1.3, z + Math.sin(a) * d), q, s.setScalar(cr * 0.62)));
+      this.blobs.setMatrixAt(i, m.compose(p.set(x + Math.cos(a) * d, base + h - cr * 1.3, z + Math.sin(a) * d), q, s.setScalar(cr * 0.62)));
       col.multiplyScalar(0.88);
       this.blobs.setColorAt(i, col);
     }
@@ -279,7 +312,7 @@ export class City {
       const make = PROPS[kind];
       if (!make) continue;
       const mesh = new THREE.InstancedMesh(make(), this.propMat, list.length);
-      list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, 0, z), q.setFromAxisAngle(Y, a), s)));
+      list.forEach(([x, z, a], j) => mesh.setMatrixAt(j, m.compose(p.set(x, this.terrain.height(x,z), z), q.setFromAxisAngle(Y, a), s)));
       mesh.castShadow = high && kind !== 'lamp' && kind !== 'bikerack';
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
@@ -289,7 +322,7 @@ export class City {
         const off = new THREE.Vector3();
         list.forEach(([x, z, a], j) => {
           off.set(0, 4.94, 0.5).applyAxisAngle(Y, a);
-          heads.setMatrixAt(j, m.compose(p.set(x + off.x, off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
+          heads.setMatrixAt(j, m.compose(p.set(x + off.x, this.terrain.height(x,z)+off.y, z + off.z), q.setFromAxisAngle(Y, a), s));
         });
         heads.computeBoundingSphere();
         this.group.add(heads);

@@ -1,12 +1,15 @@
 // Oxford's exterior landscape, projected in metres with north at negative Z.
 import * as THREE from 'three';
 import { City } from './world-city.js';
+import { flatTerrain, foundation } from './terrain.js';
+import { drawMilhamFord } from './courts.js';
+import { drawRiverbank } from './riverbank.js';
 import { BuildingBuilder, makeBuildingMaterial, ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
 import { drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
-import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, bridgeHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
+import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, crossingHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
 
-function drawLandmarks(scene, data) {
+function drawLandmarks(scene, data, terrain) {
   const field = data.areas.find(a => a.id === 'w3662793');
   const meadow = field ? centerOfRecord(field) : data.landmarks.find(p => p.id === 'school-field');
   const frames = {};
@@ -14,12 +17,14 @@ function drawLandmarks(scene, data) {
     const kind=MODELS.get(record.id);
     if (!kind) continue;
     const ring=ringOf(record.r[0]), frame=frameOf(ring);
+    const base=foundation(terrain,ring);
     if (kind==='big-school') {
       const assembly=new THREE.Group();
       assembly.name=record.id+' '+kind;
       const art=makeArt(assembly);
       drawAssemblyHall(art,ring,centerOfRecord(record));
       art.finish();
+      assembly.position.y=base;
       scene.add(assembly);
       frames[kind]=frame;
       continue;
@@ -35,7 +40,7 @@ function drawLandmarks(scene, data) {
     drawBuildingModel(art,kind);
     art.finish();
     scene.add(group);
-    group.position.set(frame.x,0,frame.z);
+    group.position.set(frame.x,base,frame.z);
     group.rotation.y=-angle;
     const depth = kind==='school-house' ? Math.min(frame.width,15) : frame.width;
     const modelSizes={
@@ -50,6 +55,9 @@ function drawLandmarks(scene, data) {
       group.position.z+=Math.cos(angle)*offset;
       const bb=new BuildingBuilder();
       bb.addBuilding({...record,h:9.5,c:'#bbab90',rc:'#59656b',w:1,rs:0});
+      for(let i=0;i<bb.p.length;i+=3) {
+        bb.p[i+1]=bb.p[i+1]===0 ? Math.min(base,terrain.height(bb.p[i],bb.p[i+2])-.12) : base+bb.p[i+1];
+      }
       const wing=new THREE.Mesh(bb.geometry(),makeBuildingMaterial());
       wing.name='School House rear wing';
       wing.castShadow=wing.receiveShadow=true;
@@ -60,18 +68,32 @@ function drawLandmarks(scene, data) {
   return frames;
 }
 
-function drawBridges(art, bridges) {
+function drawBridges(art, bridges, terrain) {
   for (const b of bridges) {
-    const yAt = u => bridgeHeight(b,u);
     const point=(u, v, extra=0) => {
       const [x,z]=bridgePoint(b,u,v);
-      return [x,yAt(u)+extra,z];
+      return [x,crossingHeight(b,u,v,terrain)+extra,z];
     };
     const width=b.width, span=b.length, segments=Math.max(5,Math.ceil(span/(b.white?1.25:4)));
     const asphalt=b.highway?'#666a6f':b.white?'#c2af91':'#b2ab91';
+    if (b.approach) {
+      for (const side of [-1,1]) {
+        for (let i=0;i<4;i++) {
+          const u0=side*(span/2+b.approach*i/4), u1=side*(span/2+b.approach*(i+1)/4);
+          art.surface([point(u0,-width/2),point(u1,-width/2),point(u1,width/2),point(u0,width/2)],asphalt);
+        }
+      }
+    }
+    if (b.white && b.approach) {
+      for (const side of [-1,1]) {
+        const u=side*(span/2-.12), [x,deck,z]=point(u,0);
+        const bed=terrain.height(x,z)-.15;
+        if (deck>bed) art.box(x,(deck+bed)/2-.10,z,.54,deck-bed,width+.25,'#9d9782',[0,-Math.atan2(b.s,b.c),0]);
+      }
+    }
     for (let i=0;i<segments;i++) {
       const u0=(i/segments-.5)*span, u1=((i+1)/segments-.5)*span;
-      art.surface([point(u0,-width/2),point(u1,-width/2),point(u1,width/2),point(u0,width/2)],asphalt);
+      art.surface([point(u0,-width/2),point(u1,-width/2),point(u1,width/2),point(u0,width/2)],asphalt,b.white?'timber':'plain');
       for (const side of [-1,1]) {
         const v=side*(width/2-.07);
         if (b.highway) {
@@ -109,18 +131,25 @@ function drawBridges(art, bridges) {
   }
 }
 
-function dressField(art, worldData) {
+function dressField(art, worldData, terrain) {
   const field=worldData.areas.find(a=>a.id==='w3662793');
   if (!field) return;
   const {x,z}=centerOfRecord(field);
   const rot=-.32, c=Math.cos(rot), s=Math.sin(rot);
-  const at=(u,v,h)=>[x+u*c-v*s,h,z+u*s+v*c];
+  const at=(u,v,h)=>{
+    const px=x+u*c-v*s, pz=z+u*s+v*c;
+    return [px,terrain.height(px,pz)+h,pz];
+  };
   const stripes=['#8daf79','#89ab75'];
   const rx=58,rz=55;
   function edge(t) { return rz*Math.sqrt(Math.max(0,1-t*t/(rx*rx))); }
   for (let i=0;i<64;i++) {
     const a=-rx+2*rx*i/64,b=-rx+2*rx*(i+1)/64;
-    art.surface([at(a,-edge(a),.093),at(b,-edge(b),.093),at(b,edge(b),.093),at(a,edge(a),.093)],stripes[Math.floor(i/4)%2],'grass');
+    const pieces=Math.max(1,Math.ceil(2*Math.max(edge(a),edge(b))/5));
+    for (let j=0; j<pieces; j++) {
+      const v=2*j/pieces-1,w=2*(j+1)/pieces-1;
+      art.surface([at(a,v*edge(a),.093),at(b,v*edge(b),.093),at(b,w*edge(b),.093),at(a,w*edge(a),.093)],stripes[Math.floor(i/4)%2],'grass');
+    }
   }
   for (let i=0;i<100;i++){
     const a=i*Math.PI/50,b=(i+1)*Math.PI/50;
@@ -134,7 +163,7 @@ function dressField(art, worldData) {
   }
 }
 
-function titleViews(frames,bridges,landmarks,buildings) {
+function titleViews(frames,bridges,landmarks,buildings,terrain) {
   const house=frames['school-house'],tower=frames['tower-view'];
   const crossing=bridges.find(b=>b.white);
   const field=landmarks.find(p=>p.id==='school-field');
@@ -143,13 +172,20 @@ function titleViews(frames,bridges,landmarks,buildings) {
   const hx=house.modelX,hz=house.modelZ;
   // The opening orbit starts above the playing field, with the two footbridges leading
   // across the river towards School House. Clear every mapped roof through a full turn.
-  const highestRoof=buildings.reduce((h,b)=>Math.max(h,b.h),0);
   const ox=Math.round(crossing.x-28), oz=Math.round(crossing.z+112);
   const focusX=Math.round(crossing.x+14), focusZ=Math.round(crossing.z+1);
+  const radius=Math.hypot(ox-focusX,oz-focusZ);
+  let height=47+terrain.height(ox,oz);
+  for(const b of buildings) {
+    const {x,z}=centerOfRecord(b), ring=ringOf(b.r[0]);
+    const reach=ring.reduce((r,[px,pz])=>Math.max(r,Math.hypot(px-x,pz-z)),0);
+    if (Math.abs(Math.hypot(x-focusX,z-focusZ)-radius)<reach+6) height=Math.max(height,foundation(terrain,ring)+b.h+4);
+  }
+  const point=(x,y,z)=>[x,terrain.height(x,z)+y,z];
   return [
-    {name:'School House & the Cherwell',eye:[ox,Math.max(47,highestRoof+3),oz],target:[focusX,7,focusZ],fov:53},
-    {name:'The White Bridges',eye:[crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12],target:[crossing.x+(hx-crossing.x)*.18,3,crossing.z+(hz-crossing.z)*.18]},
-    {name:'School Field',eye:[field.x-57,36,field.z+65],target:[(tower.x+field.x)/2,12,(tower.z+field.z)/2]},
+    {name:'School House & the Cherwell',eye:[ox,height,oz],target:point(focusX,7,focusZ),fov:53},
+    {name:'The White Bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18)},
+    {name:'School Field',eye:point(field.x-57,36,field.z+65),target:point((tower.x+field.x)/2,12,(tower.z+field.z)/2)},
   ];
 }
 
@@ -157,16 +193,19 @@ export function createWorld(scene,data,options={}) {
   const selected=data.buildings.filter(b=>!MODELS.has(b.id));
   const city=new City({...data, buildings:selected},options);
   scene.add(city.group);
-  const frames=drawLandmarks(scene,data);
-  const bridges=getCrossings(data);
+  const terrain=options.terrain ?? flatTerrain;
+  const frames=drawLandmarks(scene,data,terrain);
+  const bridges=getCrossings(data,terrain);
   const landscape=makeArt(scene);
-  drawBridges(landscape,bridges);
-  dressField(landscape,data);
+  drawBridges(landscape,bridges,terrain);
+  const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
+  dressField(landscape,data,terrain);
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5).map(b=>b.r.map(ringOf));
-  const walls=new Footprints([...buildings,...propObstacles(data)]), river=new Footprints(water);
+  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets]), river=new Footprints(water);
+  drawRiverbank(scene,data,bridges,water,river,terrain,walls);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
   function collides(x,z,r=.32) {
@@ -178,7 +217,7 @@ export function createWorld(scene,data,options={}) {
   }
   function heightAt(x,z) {
     const crossing=getCrossingAt(bridges,x,z);
-    return crossing ? bridgeHeight(crossing.b,crossing.u) : 0;
+    return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z);
   }
   function freeSpot(x,z) {
     if (!collides(x,z,.55)) return [x,z];
@@ -198,6 +237,6 @@ export function createWorld(scene,data,options={}) {
   const [x,z]=freeSpot(data.spawn.x,data.spawn.z);
   const spawn={...data.spawn,x,z};
   const map={bridges,water, areas:data.areas,paths:data.roads,buildings:data.buildings,trees:data.trees};
-  return {data, map, collides, heightAt, freeSpot, bounds, spawn, landmarks, ...namedPlaces(data,landmarks), views:titleViews(frames,bridges,landmarks,data.buildings),
-    setSeason:key=>city.setSeason(key),setNight:value=>city.setNight(value)};
+  return {data, map, collides, heightAt, freeSpot, bounds, spawn, landmarks, ...namedPlaces(data,landmarks), views:titleViews(frames,bridges,landmarks,data.buildings,terrain),
+    terrain, waterLevel:terrain.waterLevel, river: city.river, setSeason:key=>city.setSeason(key),setNight:value=>city.setNight(value)};
 }

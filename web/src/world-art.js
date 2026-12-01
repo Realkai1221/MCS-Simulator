@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 
+const glazingSky = {value: new THREE.Color('#a4bdcb')};
+export function updateGlazing(environment) {
+  glazingSky.value.copy(environment.uniforms.horizon.value);
+}
+
 // Batch repeated pieces (windows, foliage, rails) by shape, not by building.
 export function makeArt(scene) {
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
@@ -19,6 +24,8 @@ export function makeArt(scene) {
     masonry: new THREE.MeshLambertMaterial({ flatShading: true }),
     rubble: new THREE.MeshLambertMaterial({ flatShading: true }),
     slate: new THREE.MeshLambertMaterial({ flatShading: true }),
+    timber: new THREE.MeshLambertMaterial(),
+    glass: new THREE.MeshPhongMaterial({shininess: 80, specular: 0x6f8690}),
     grass: new THREE.MeshLambertMaterial({ flatShading: true }),
     water: new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 38, specular: 0x71b9b3 }),
   };
@@ -33,7 +40,7 @@ export function makeArt(scene) {
       float visibility = 1.0-smoothstep(.2,.85,max(fwidth(cell.x),fwidth(cell.y)));
       return 1.0 + visibility*(contrast*(artHash(floor(cell))-.5)+.1*max(mortar.x,mortar.y));
     }`;
-  for (const kind of ['masonry', 'rubble', 'slate', 'grass','water']) {
+  for (const kind of ['masonry', 'rubble', 'slate', 'grass','water','timber','glass']) {
     const material = materials[kind];
     material.customProgramCacheKey = () => 'mcs-surface-' + kind;
     material.onBeforeCompile = shader => {
@@ -60,6 +67,18 @@ export function makeArt(scene) {
         vec3 n=abs(normalize(cross(dFdx(artPos),dFdy(artPos))));
         vec2 uv=n.x>n.z?artPos.zx:artPos.xz;
         diffuseColor.rgb *= laidCourse(uv,vec2(.44,.27),.23);`;
+      else if (kind === 'timber') effect = `
+        vec2 timberUV = vec2(artPos.x*.8+artPos.z*.6,-artPos.x*.6+artPos.z*.8);
+        float grain = sin(timberUV.y*58.+2.*sin(timberUV.x*2.2)) * (1.-smoothstep(.15,1.2,fwidth(timberUV.y)*12.));
+        diffuseColor.rgb *= .95 + .065*grain + .05*sin(timberUV.y*5.+sin(timberUV.x*.42));`;
+      else if (kind === 'glass') effect = `
+        vec3 facet = normalize(cross(dFdx(artPos),dFdy(artPos)));
+        vec3 direction = normalize(artPos-cameraPosition);
+        vec3 reflected = reflect(direction,facet);
+        float fresnel = pow(1.-abs(dot(direction,facet)),3.);
+        float sky = smoothstep(-.18,.28,reflected.y);
+        diffuseColor.rgb *= .45 + .4*sky;
+        totalEmissiveRadiance += uGlazingSky * (.045 + .28*sky + .14*fresnel);`;
       else if (kind === 'grass') effect = `
         vec2 cell=artPos.xz*.75;
         vec2 sm=smoothstep(vec2(0),vec2(1),fract(cell));
@@ -69,7 +88,8 @@ export function makeArt(scene) {
       else effect = `
         float ripple=sin(artPos.z*3.2+sin(artPos.x*.56+artPos.z*.4)*1.6+artPos.x*.32);
         diffuseColor.rgb+=vec3(.028,.046,.040)*smoothstep(.89,1.,ripple);`;
-      shader.fragmentShader = 'varying vec3 artPos;\n' + noise + '\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + effect);
+      shader.uniforms.uGlazingSky = glazingSky;
+      shader.fragmentShader = 'varying vec3 artPos;\nuniform vec3 uGlazingSky;\n' + noise + '\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + effect);
     };
   }
   function add(shape, x,y,z, sx,sy,sz, color, rotation, material='plain') {

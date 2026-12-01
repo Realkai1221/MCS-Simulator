@@ -6,7 +6,7 @@
   <link rel="canonical" href="https://mcs-simulator.pages.dev/">
   <meta property="og:url" content="https://mcs-simulator.pages.dev/">
   <meta property="og:title" content="Magdalen College School Simulator">
-  <meta property="og:description" content="Walk or cycle around Oxford’s mapped streets and campus, solo or with friends.">
+  <meta property="og:description" content="Cross the White Bridges, explore Oxford’s LiDAR-mapped campus with friends and switch to the aerial map.">
   <meta property="og:image" content="https://mcs-simulator.pages.dev/assets/campus-view.jpg">
   <meta name="theme-color" content="#25352d">
   <meta name="description" content="Explore Magdalen College School, Oxford in a 3D world built from OpenStreetMap. Cross the White Bridges, cycle around School Field and meet other explorers.">
@@ -33,7 +33,7 @@
       <button id="join-title" class="time-link" hidden>Join multiplayer</button>
     </main>
     <div class="view-caption"><button id="previous" aria-label="Previous flyover view">‹</button><span id="view-name">School Field</span><button id="next" aria-label="Next flyover view">›</button></div>
-    <div class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></div>
+    <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · LiDAR © <a href="https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-2022-1m" target="_blank" rel="noreferrer">Environment Agency</a></div>
   </div>
   <div id="hud" hidden>
     <div class="mm-wrap"><button class="hud-location guide-open" aria-label="Open campus map (M)"><canvas id="minimap" width="264" height="264" aria-hidden="true"></canvas></button><span id="mm-location"></span><button id="session" class="online-control"><span class="dot"></span><span id="session-label">Solo</span></button></div>
@@ -42,7 +42,7 @@
     <button class="hud-icon" id="settings-button" title="Pause and settings (Esc)" aria-label="Pause and settings"><i data-icon="menu"></i></button>
     <div id="race" hidden><small>Landmark run</small><b id="race-place"></b><span id="race-info"></span></div>
     <div class="key-strip"><span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Bike</span><span><kbd>M</kbd> Map</span><span><kbd>L</kbd> Landmark run</span><span><kbd>P</kbd> Photo</span><span><kbd>T</kbd> Time</span></div>
-    <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></div>
+    <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · LiDAR © <a href="https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-2022-1m" target="_blank" rel="noreferrer">Environment Agency</a></div>
     <div id="touch" hidden><div class="stick" id="stick" aria-label="Movement joystick"><i id="stick-knob"></i></div><div class="touch-actions"><button id="t-jump">Jump</button><button id="t-act">Bike</button><button id="t-run">Sprint</button><button class="guide-open" aria-label="Open campus map">Map</button></div></div>
   </div>
   <div id="toast" role="status"></div>

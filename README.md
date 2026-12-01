@@ -1,6 +1,6 @@
 # Magdalen College School Simulator
 
-**[Play the public multiplayer simulator at mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/)** · [Open the campus map](https://mcs-simulator.pages.dev/#map)
+**[Play the public multiplayer simulator at mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/)** · [Start at the White Bridges](https://mcs-simulator.pages.dev/#white-bridges) · [Open the aerial map](https://mcs-simulator.pages.dev/#aerial)
 
 Explore Magdalen College School and its surrounding Oxford streets on foot or by bike. Cross the two branches of the Cherwell from School Field, ride over Magdalen Bridge and turn onto High Street. Real street lengths and building footprints come from OpenStreetMap. The game runs in a WebGL 2 browser on desktop or mobile.
 
@@ -18,6 +18,8 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 
 ## Explore
 
+- **White Bridges.** Follow the 2020 LiDAR terrain across the riverbanks to School House. Near the bridges, desktop water reflects the actual trees, rails and façades. Touch devices use sky reflections to keep the scene lightweight. The six mapped Milham Ford tennis courts have painted lines and nets.
+- **Aerial photography.** Select **Aerial** on the campus map to see the Environment Agency’s 11 January 2014 photograph under the building outlines, courts and sports-ground boundary. The same view appears on the minimap. The winter photograph shows floodwater on parts of the meadow and predates later construction.
 - **Campus map.** The map highlights the Iffley Road school buildings, Milham Ford courts and Christ Church Sports Ground. Zoom in to see the individual footprints. Seven discovery stops include School House, the White Bridges, School Field, the pavilion, the Cherwell, Big School and the view of Magdalen College’s Great Tower. Click a point in the playable area to travel to nearby walkable ground. The minimap rotates with the camera and shows nearby players and your run target.
 - **Landmark run.** Ride or walk through three flags in sequence. The game records your best time on this device. Fast travel ends the current run.
 - **Character and lighting.** Choose one of six outfits, including a burgundy blazer and cricket whites. Scrub the Oxford clock from sunrise to night, switch to live local time, or change the weather and season. Discoveries, outfit, lighting and personal best are saved locally.
@@ -42,13 +44,17 @@ On a touchscreen, steer with the left joystick and drag the view with a second f
 
 Matthew Yu’s Stanford simulator builds a browser world in layers. Its offline tools process OpenStreetMap footprints and USGS LiDAR into data packs for terrain, buildings and vegetation. Hand-built geometry gives landmarks their recognisable silhouettes. The Three.js client adds the articulated student, bicycle, camera, minimap and lighting. A Cloudflare room exchanges player movement independently of the world geometry, so every visitor renders the campus locally. [Original post](https://x.com/matthewyuart/status/2127459644188819528) · [Stanford simulator](https://stanfordsimulator.com/) · [Creator’s implementation notes and source](https://github.com/matthewyuart/stanford-simulator#readme)
 
-The Oxford version uses Imperial’s map pipeline and Three.js city renderer. A single projected dataset drives the ground colours, street ribbons, 3D building shells, collision, compass and both maps. The same centre lines and bridge footprints control the drawn decks and walkable crossings. School House, Big School, the pavilion and Magdalen Tower have custom exteriors aligned to their mapped footprints. Untagged heights, roof details and supplementary planting are estimates. [Imperial Simulator](https://github.com/Realkai1221/ImperialCampus)
+The Oxford version uses Imperial’s map pipeline and Three.js city renderer. OpenStreetMap features, LiDAR heights and the aerial photograph share an east/south local coordinate system. The same centre lines and bridge profiles control the drawn decks and walkable crossings. School House, Big School, the pavilion and Magdalen Tower have custom exteriors aligned to their mapped footprints. Roof details, supplemental planting and heights without a reliable survey match are estimates. [Imperial Simulator](https://github.com/Realkai1221/ImperialCampus)
 
 ## Rebuild the Oxford map
 
 The repository includes the compressed source extract in `data/oxford.osm.json.gz`. Run `python3 tools/build_world.py` to rebuild `web/data/world.json` offline. To refresh from OpenStreetMap, run `python3 tools/fetch_osm.py` before rebuilding. The 1 December 2026 extract covers roughly 862 by 880 metres with its local origin at 51.7500° N, 1.2448° W. The checked-in map contains 541 building records, 295 road and path segments, 243 ground polygons and six mapped bridge footprints.
 
 The extract and the derived world database are available under the Open Database Licence. © OpenStreetMap contributors. [Data attribution](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+
+The Environment Agency survey at MCS was flown on 15 March 2020. The simulator resamples the 1 m ground survey to a 2 m grid and uses surface measurements for 332 building records and 39 individually mapped trees. To reproduce the survey assets, see the dependencies and cache options in `tools/build_terrain.py`, `tools/build_heights.py` and `tools/build_aerial.py`. Rebuilding the ordinary map uses the checked-in height measurements. The browser loads the finished assets from the game’s own origin.
+
+LiDAR and vertical aerial photography © Environment Agency copyright and/or database right 2022. All rights reserved. Licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terrain](https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-2022-1m) · [Surface heights](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m) · [Aerial photography](https://www.data.gov.uk/dataset/4921f8a1-d47e-458b-873b-2a489b1c8165/vertical-aerial-photography)
 
 | Implementation | Where to look |
 | --- | --- |

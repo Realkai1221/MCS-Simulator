@@ -1,6 +1,6 @@
 // Smoke test the public assets and a real round-trip between two temporary players.
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 if (!process.argv[2]) throw new Error('Pass the simulator URL to check.');
 const origin = new URL(process.argv[2]).origin;
@@ -30,6 +30,22 @@ for (const name of [
   assert.ok(feature?.polygons.some(([outline]) => outline.length >= 6), 'Mapped footprint for ' + name);
 }
 assert.equal(highlighted.get('Milham Ford courts').courtIds.length, 6, 'six mapped courts');
+const dataRoot = new URL('/data/',origin);
+const [aerial, terrain] = await Promise.all(['oxford-aerial.json','oxford-terrain.json'].map(async name => {
+  const response = await fetch(new URL(name,dataRoot));
+  assert.equal(response.status,200,name);
+  return response.json();
+}));
+assert.deepEqual(aerial.bounds,map.bounds,'survey image covers the plotted district');
+assert.equal(terrain.localSurveyDate,map.heightSurvey.localSurveyDate,'matched ground and height surveys');
+const [photograph, grid] = await Promise.all([aerial.image,terrain.file].map(async name => {
+  const response = await fetch(new URL(name,dataRoot));
+  assert.equal(response.status,200,name);
+  return Buffer.from(await response.arrayBuffer());
+}));
+assert.equal(photograph.toString('ascii',8,12),'WEBP','aerial photograph');
+assert.equal(grid.length,terrain.width*terrain.height*2,'16-bit elevation grid');
+assert.equal(createHash('sha256').update(grid).digest('hex'),terrain.sha256,'survey checksum');
 const a = randomBytes(16).toString('hex'), b = randomBytes(16).toString('hex');
 const station = {x:map.spawn.x,y:0,z:map.spawn.z,yaw:0,moving:false,bike:false,avatar:0};
 const joined = [];
@@ -49,7 +65,7 @@ try {
   joined.shift();
   await wait(220);
   assert.ok(!(await presence('sync',b,station)).players.some(p => p.id===first.id),'departed player removed');
-  console.log('Live game, campus highlights and two-player join/move/leave passed at '+origin);
+  console.log('Live game, aerial imagery, LiDAR terrain and two-player join/move/leave passed at '+origin);
 } finally {
   await Promise.allSettled(joined.map(token => presence('leave',token)));
 }

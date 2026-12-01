@@ -47,7 +47,7 @@ export class Footprints {
   }
 }
 
-export function getCrossings(data) {
+export function getCrossings(data,terrain) {
   const deckPolys = data.bridges.map(row => ({id:row.id, rings:row.r.map(ringOf)}));
   const bridges = [];
   for (const road of data.roads.filter(r => r.bridge)) {
@@ -69,6 +69,16 @@ export function getCrossings(data) {
     const frame=frameOf(poly.rings[0]);
     bridges.push({...frame,id:poly.id,c:Math.cos(frame.angle),s:Math.sin(frame.angle),rings:poly.rings,white:false,highway:false,rise:.42});
   }
+  if (terrain?.bounds) {
+    for (const b of bridges) {
+      // DTM bridge interiors record water. Anchor the rigid span to the land on
+      // either side and extend a short approach above the sloping riverbank.
+      b.approach=b.highway ? 10 : b.white ? 4.5 : 3;
+      const distance=b.length/2+b.approach;
+      b.startHeight=terrain.height(...bridgePoint(b,-distance,0))+.08;
+      b.endHeight=terrain.height(...bridgePoint(b,distance,0))+.08;
+    }
+  }
   return bridges;
 }
 
@@ -76,14 +86,23 @@ export function bridgePoint(b,u,v) {
   return [b.x+u*b.c-v*b.s, b.z+u*b.s+v*b.c];
 }
 export function bridgeHeight(b,u) {
-  const t = Math.min(1,Math.abs(u)/(b.length/2));
-  return .12 + b.rise*(1-t*t);
+  const t=Math.max(-1,Math.min(1,2*u/b.length));
+  const start=b.startHeight ?? .12, end=b.endHeight ?? .12;
+  return start+(end-start)*(t+1)/2+b.rise*(1-t*t);
 }
+export function crossingHeight(b,u,v,terrain) {
+  const beyond=Math.abs(u)-b.length/2;
+  if (beyond<=0 || !b.approach) return bridgeHeight(b,u);
+  const t=Math.min(1,beyond/b.approach);
+  const [x,z]=bridgePoint(b,Math.sign(u)*(b.length/2+b.approach),v);
+  return bridgeHeight(b,u)*(1-t)+terrain.height(x,z)*t;
+}
+
 export function getCrossingAt(bridges,x,z) {
   for (const b of bridges) {
     const dx=x-b.x, dz=z-b.z, u=dx*b.c+dz*b.s, v=-dx*b.s+dz*b.c;
-    if (Math.abs(u)>b.length/2+1.2 || Math.abs(v)>b.width/2+1) continue;
-    if (Math.abs(v)<=b.width*.42 || b.rings && pointInRing(x,z,b.rings[0])) return {b,u,v};
+    if (Math.abs(u)>b.length/2+(b.approach || 1.2) || Math.abs(v)>b.width/2+1) continue;
+    if (Math.abs(v)<=b.width*(Math.abs(u)>b.length/2 ? .5 : .42) || b.rings && pointInRing(x,z,b.rings[0])) return {b,u,v};
   }
   return null;
 }

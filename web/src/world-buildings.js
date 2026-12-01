@@ -8,11 +8,12 @@ export function drawBuildingModel(art, kind) {
   // Local elevations keep glazing, sills and projecting stonework aligned on every façade.
   function windowAt(x,y,z,w,h,angle=0, lanes=3, tint=0, trim=stone) {
     const c=Math.cos(angle), s=Math.sin(angle);
-    const slab=(u,v,n,ww,hh,dd,col)=>box(x+u*c+n*s,y+v,z-u*s+n*c,ww,hh,dd,col,[0,angle,0]);
-    slab(0,0,0,w+.22,h+.26,.19,trim);
-    slab(0,0,.11,w,h,.09,glass[Math.abs(tint)%glass.length]);
-    for(let i=1;i<lanes;i++) slab((i/lanes-.5)*w,0,.17,.095,h+.03,.08,trim);
-    slab(0,h*.12,.17,w,.105,.08,trim);
+    const slab=(u,v,n,ww,hh,dd,col,material)=>box(x+u*c+n*s,y+v,z-u*s+n*c,ww,hh,dd,col,[0,angle,0],material);
+    slab(0,0,.015,w+.15,h+.17,.13,'#5f594c');
+    slab(0,0,.103,w-.06,h-.07,.045,glass[Math.abs(tint)%glass.length],'glass');
+    for (const side of [-1,1]) slab(side*(w/2+.065),0,.17,.18,h+.24,.34,trim);
+    for(let i=1;i<lanes;i++) slab((i/lanes-.5)*w,0,.185,.095,h+.03,.16,trim);
+    slab(0,h*.12,.185,w,.105,.15,trim);
     slab(0,-h*.5-.15,.14,w+.48,.2,.45,trim);
     slab(0,h*.5+.13,.07,w+.37,.13,.32,trim);
   }
@@ -71,6 +72,14 @@ export function drawBuildingModel(art, kind) {
     box(x,h/2,z,w,h,d,schoolStone,null,'rubble');
     box(x,.45,z,w+.4,.85,d+.4,'#bdac91',null,'masonry');
     for(const y of [4.1,8.13,12.06]) box(x,y,z,w+.4,.20,d+.4,stone);
+    for(const side of [-1,1]) {
+      box(x,11.80,z+side*(d/2+.22),w+.60,.14,.32,'#514f43');
+      for(const dx of [-23,10.7,23]) {
+        const pipeZ=z+side*(d/2+.30);
+        add('round',x+dx,5.86,pipeZ,.075,11.37,.075,metal);
+        for(const y of [1.1,4.35,8.35]) box(x+dx,y,pipeZ,.20,.065,.19,'#686759');
+      }
+    }
     roofX(x,z,w+1.2,d+1.2,h,5.9);
     for(const dx of [-25,-20,-14,-7.6,-3.8,3.8,7.6,14,20,25]) {
       for(const side of [-1,1]) for(const [i,y] of [2.18,6.08,10.12].entries())

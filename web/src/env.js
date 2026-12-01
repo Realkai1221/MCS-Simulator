@@ -137,16 +137,36 @@ export class Env {
     this.uniforms = {
       top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, bottom: { value: new THREE.Color('#2c2a2a') },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color('#fff2d8') }, sunAmt: { value: 1 },
+      cloudCover: {value: .2}, cloudDrift: {value: 0},
     };
     const skyMat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; varying vec3 vDir;
+      fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt;
+        uniform float cloudCover, cloudDrift;
+        varying vec3 vDir;
+        float skyHash(vec2 p) {
+          vec3 h=fract(vec3(p.xyx)*.1031); h+=dot(h,h.yzx+33.33);
+          return fract((h.x+h.y)*h.z);
+        }
+        float skyNoise(vec2 p) {
+          vec2 b=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+          return mix(mix(skyHash(b),skyHash(b+vec2(1,0)),f.x),
+                     mix(skyHash(b+vec2(0,1)),skyHash(b+vec2(1,1)),f.x),f.y);
+        }
         void main(){
           vec3 d = normalize(vDir);
           vec3 c = d.y > 0.0 ? mix(horizon, top, pow(clamp(d.y, 0.0, 1.0), 0.55)) : mix(horizon, bottom, clamp(-d.y * 3.0, 0.0, 1.0));
           float s = max(dot(d, normalize(sunDir)), 0.0);
           c += sunCol * (pow(s, 900.0) * 4.0 + pow(s, 14.0) * 0.35) * sunAmt;
+          if (d.y > .015) {
+            vec2 uv=d.xz*2.6/(d.y+.16) + vec2(cloudDrift,cloudDrift*.26);
+            float billow=.56*skyNoise(uv)+.29*skyNoise(uv*2.14+12.)+.15*skyNoise(uv*4.41+7.);
+            float edge=mix(.64,.37,cloudCover);
+            float cloud=smoothstep(edge,edge+.16,billow)*smoothstep(.015,.16,d.y);
+            vec3 lit=mix(horizon, sunCol * (.45+.55*sunAmt), .53*sunAmt);
+            c=mix(c,lit,cloud*(.47+.30*cloudCover));
+          }
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -255,6 +275,8 @@ export class Env {
 
     // sky colours, greyed by cloud
     const U = this.uniforms;
+    U.cloudCover.value = this.cloud;
+    U.cloudDrift.value += dt * .0025;
     skyAt(altDeg, U.top.value, U.horizon.value);
     const grey = THREE.MathUtils.clamp(this.cloud * 0.85 + this.rain * 0.15, 0, 1);
     const dayGrey = ca.set('#8e98a4').lerp(cb.set('#141a26'), night);

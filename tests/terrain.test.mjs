@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import test from 'node:test';
+import {decodeTerrain} from '../web/src/terrain.js';
+
+const page=new URL('../web/index.html',import.meta.url);
+const files=JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
+registerHooks({resolve(specifier,context,next) {
+  return next(files[specifier] ? new URL(files[specifier],page).href : specifier, context);
+}});
+const THREE=await import('three');
+const {createWorld}=await import('../web/src/world.js');
+const {bridgePoint}=await import('../web/src/world-data.js');
+const metadata=JSON.parse(readFileSync(new URL('data/oxford-terrain.json',page)));
+const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
+const bytes=readFileSync(new URL('data/'+metadata.file,page));
+const terrain=decodeTerrain(metadata,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+
+test('the packed Oxford DTM matches the source checkpoints in metres ODN and covers the entire playing area',()=>{
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),metadata.sha256);
+  assert.equal(bytes.length,metadata.width*metadata.height*2);
+  assert.ok(terrain.bounds[0]<data.bounds[0] && terrain.bounds[1]<data.bounds[1] &&
+    terrain.bounds[2]>data.bounds[2] && terrain.bounds[3]>data.bounds[3]);
+  // Independently sampled from the original 1 m GeoTIFF before the 2 m resampling.
+  for (const [x,z,odn] of [[0,0,58.961],[-184,105,55.494],[-140,-192,57.767],[-58,-27,54.973]]) {
+    assert.ok(Math.abs(terrain.height(x,z)+metadata.datumODN-odn)<.12);
+  }
+  assert.ok(Math.abs(terrain.waterLevel+metadata.datumODN-54.97)<.01);
+  const [x,z]=terrain.bounds;
+  assert.equal(terrain.height(x+1,z+1),(terrain.height(x,z)+terrain.height(x+2,z)+terrain.height(x,z+2)+terrain.height(x+2,z+2))/4);
+  assert.throws(()=>decodeTerrain(metadata,new ArrayBuffer(8)),/elevation grid/);
+});
+
+const scene=new THREE.Scene();
+const world=createWorld(scene,data,{terrain});
+scene.updateMatrixWorld(true);
+
+test('the real 3D terrain, playing surface, mapped trees and landmark foundations share a height datum',()=>{
+  const mesh=scene.getObjectByName('Oxford survey terrain');
+  assert.ok(mesh?.geometry.index);
+  const ray=new THREE.Raycaster();
+  for(const [x,z] of [[-105,-9],[-184,105],[-100,-13],[-44,-25],[20,10],[0,0]]) {
+    ray.set(new THREE.Vector3(x,25,z),new THREE.Vector3(0,-1,0));
+    const hit=ray.intersectObject(mesh)[0];
+    assert.ok(hit && Math.abs(hit.point.y-terrain.height(x,z))<.15,`terrain triangle at ${x},${z}`);
+    assert.equal(world.heightAt(x,z),terrain.height(x,z));
+  }
+  const firstTree=new THREE.Vector3(), matrix=new THREE.Matrix4();
+  const trees=scene.children[0].children.find(node=>node.isInstancedMesh && node.count===data.trees.length/4);
+  trees.getMatrixAt(0,matrix);
+  firstTree.setFromMatrixPosition(matrix);
+  assert.ok(Math.abs(firstTree.y-terrain.height(data.trees[0],data.trees[1]))<.001);
+  assert.ok(scene.getObjectByName('w130878031 school-house').position.y>2);
+  assert.ok(Math.abs(world.waterLevel-terrain.waterLevel)<1e-8);
+});
+
+test('both White Bridges have continuous playable ramps from measured banks and a matching visible deck',()=>{
+  const crossings=world.map.bridges.filter(b=>b.white);
+  assert.equal(crossings.length,2);
+  const surface=scene.children.find(node=>node.name==='Campus timber surfaces');
+  const ray=new THREE.Raycaster();
+  for (const b of crossings) {
+    const end=b.length/2+b.approach;
+    let last=null;
+    for (let u=-end-1;u<=end+1;u+=.2) {
+      const [x,z]=bridgePoint(b,u,0), y=world.heightAt(x,z);
+      assert.equal(world.collides(x,z),false);
+      if(last!==null) assert.ok(Math.abs(y-last)<.17,`walkable approach at ${b.id}`);
+      if(Math.abs(u)<b.length*.47) {
+        ray.set(new THREE.Vector3(x,y+.5,z),new THREE.Vector3(0,-1,0));
+        const top=ray.intersectObject(surface)[0];
+        assert.ok(top && Math.abs(top.point.y-y)<.03,`visible deck at ${b.id}`);
+      }
+      last=y;
+    }
+    assert.ok(world.heightAt(b.x,b.z)>terrain.waterLevel+1.5);
+    const [x,z]=bridgePoint(b,0,b.width/2+2);
+    assert.equal(world.collides(x,z),true);
+  }
+});

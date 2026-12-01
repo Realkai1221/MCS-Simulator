@@ -17,6 +17,7 @@ from fetch_osm import BBOX, ORIGIN
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "oxford.osm.json.gz"
 OUT = ROOT / "web" / "data" / "world.json"
+SURVEY_HEIGHTS = ROOT / "data" / "oxford-heights.json"
 
 EARTH_R = 6378137.0
 
@@ -328,8 +329,27 @@ def flat(ring, k=1):
     return out
 
 
+def survey_key(osm_id, geometry):
+    # Source IDs alone survive edits to the OSM geometry. Retain survey estimates
+    # only while the geometry/position is exactly the one originally sampled.
+    digest = hashlib.sha256(json.dumps(geometry, separators=(",", ":")).encode()).hexdigest()
+    return f"{osm_id}:{digest[:16]}"
+
+
+def protected_building_height(element):
+    tags = element["tags"]
+    named = NAMED.get(tags.get("name"))
+    if element["id"] == 130878031 or (named and named[1] is not None):
+        return True
+    if any(k in tags for k in ("height", "min_height", "building:levels", "building:min_level",
+                               "roof:height", "roof:levels", "building:part", "bridge")):
+        return True
+    return tags.get("building") in {"roof", "bridge", "carport", "construction"}
+
+
 # ---------------------------------------------------------------- load
 def main():
+    survey = json.loads(SURVEY_HEIGHTS.read_text())
     with gzip.open(SRC, "rt", encoding="utf-8") as snapshot:
         data = json.load(snapshot)
     nodes, ways, rels = {}, {}, {}
@@ -469,9 +489,15 @@ def main():
         fh = FLOOR_H.get(btype, 3.5)
         if t.get("tourism") == "museum":
             fh = max(fh, 6.0)
+        rings = [flat(r) for r in poly]
+        measured = None
+        if not protected_building_height(e):
+            measured = survey["buildings"].get(survey_key(source_id(e), rings))
         h = parse_len(t.get("height"))
         if h is None and named and named[1]:
             h = float(named[1])
+        if h is None and measured is not None:
+            h = measured
         if h is None:
             lv = levels if levels is not None else DEFAULT_LEVELS.get(btype, 2)
             h = max(2.5, lv * fh + roof_levels * 2.6)
@@ -539,13 +565,15 @@ def main():
             win = named[2]
         rec = {
             "id": source_id(e),
-            "r": [flat(r) for r in poly],
+            "r": rings,
             "h": rnd(h, 1),
             "c": wall,
             "rc": roof,
             "w": win,
             "f": rnd(fh, 2),
         }
+        if measured is not None:
+            rec["heightSource"] = "lidar"
         if name and (e["id"] in (130878031, 130878465, 191317781, 77881357) or name in NAMED):
             rec["n"] = name
         if min_h > 0.05:
@@ -728,6 +756,7 @@ def main():
 
     # ------------------------------------------------------------ trees
     trees = []
+    surveyed_trees = []
     tree_pts = PointGrid(8)
 
     def add_tree(x, z, h=None, crown=None, seed=0):
@@ -745,8 +774,14 @@ def main():
         if t.get("natural") == "tree" and "lat" in n:
             x, z = proj(n["lat"], n["lon"])
             hh = parse_len(t.get("height"))
+            measured = None if "height" in t else survey["trees"].get(survey_key(source_id(n), [n["lat"], n["lon"]]))
+            if measured is not None:
+                hh = measured
             cr = parse_len(t.get("diameter_crown"))
+            index = len(trees) // 4
             add_tree(x, z, hh if hh and 3 < hh < 45 else None, cr / 2 if cr and 2 < cr < 30 else None, n["id"])
+            if measured is not None and len(trees) // 4 > index:
+                surveyed_trees.append(index)
     for w in ways.values():
         if w.get("tags", {}).get("natural") == "tree_row":
             pts = way_pts(w)
@@ -930,6 +965,9 @@ def main():
         "attribution": "https://www.openstreetmap.org/copyright",
         "license": data["license"],
         "sourceDate": data["date"],
+        "heightSurvey": {**survey["metadata"],
+                         "buildingCount": sum(b.get("heightSource") == "lidar" for b in buildings),
+                         "treeIndices": surveyed_trees},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(world, separators=(",", ":"))

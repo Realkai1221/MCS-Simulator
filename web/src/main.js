@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
+import { loadTerrain } from './terrain.js';
+import { updateGlazing } from './world-art.js';
 import { Env, londonMonth, seasonFor } from './env.js';
 import { createTimeControls } from './time-controls.js';
 import { Player, CameraRig } from './player.js';
@@ -30,7 +32,7 @@ function toast(message) {
   toastTimer = setTimeout(() => $('toast').classList.remove('show'),3200);
 }
 async function boot() {
-  const response = await fetch('./data/world.json');
+  const [response,terrain] = await Promise.all([fetch('./data/world.json'), loadTerrain()]);
   if (!response.ok) throw new Error('Could not load the Oxford map (' + response.status + '). Reload to retry.');
   const data = await response.json();
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -43,7 +45,7 @@ async function boot() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
-  const world = createWorld(scene, data, {quality, season:effectiveSeason(season)});
+  const world = createWorld(scene, data, {quality, season:effectiveSeason(season), terrain});
   const views = world.views;
   const camera = new THREE.PerspectiveCamera(53,1,.18,3200);
   const env = new Env(scene,renderer,{quality});
@@ -315,6 +317,8 @@ async function boot() {
     }
     env.update(dt,screen==='title'?target:player.pos,camera);
     world.setNight(env.night);
+    updateGlazing(env);
+    world.river.update(dt,env,renderer,scene,camera,world.waterLevel ?? .03,!coarse && !panel.open);
     clockIn -= elapsed;
     if (clockIn <= 0) {
       clock.refresh();
@@ -331,9 +335,20 @@ async function boot() {
   document.querySelector('.entry-actions').hidden=false;
   $('title-time').hidden=false;
   $('join-title').hidden=false;
-  const openLinkedMap = () => { if (location.hash === '#map') showPanel('guide'); };
-  addEventListener('hashchange', openLinkedMap);
-  openLinkedMap();
+  function openSharedView() {
+    if (location.hash === '#map' || location.hash === '#aerial') {
+      showPanel('guide');
+      if (location.hash === '#aerial') guide.setAerial(true);
+    } else if (location.hash === '#white-bridges') {
+      if (panel.open) closePanel();
+      const bridge=world.landmarks.find(p=>p.id==='white-bridges');
+      const house=world.landmarks.find(p=>p.id==='school-house');
+      place(bridge.x,bridge.z,Math.atan2(bridge.x-house.x,bridge.z-house.z));
+      if (screen === 'title') selectView(1);
+    }
+  }
+  addEventListener('hashchange', openSharedView);
+  openSharedView();
   requestAnimationFrame(frame);
 }
 paintIcons();
