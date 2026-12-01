@@ -1,3 +1,5 @@
+import {atlasBounds, featureColours, frameFeatures, inCampus} from './map-features.js';
+
 // The street atlas and rotating minimap use the same local metres as the 3D world.
 const TAU = Math.PI * 2;
 const INK = '#243d39';
@@ -39,8 +41,15 @@ function street(g, road, colour, width) {
   g.stroke();
 }
 
-function atlasImage(data) {
-  const [x0, z0, x1, z1] = data.bounds;
+function atlasImage(data, bounds, features) {
+  const [x0, z0, x1, z1] = bounds;
+  const parcels = data.zones.filter(zone => zone.campus);
+  const courts = new Set(features.flatMap(f => f.courtIds || []));
+  const drawFeature = feature => {
+    const {fill, line} = featureColours[feature.kind];
+    for (const rings of feature.polygons)
+      polygon(g, rings, fill, line, feature.kind === 'school' ? .85 : 1.6);
+  };
   const scale = Math.min(2.5, 2560 / Math.max(x1 - x0, z1 - z0));
   const image = document.createElement('canvas');
   image.width = Math.ceil((x1 - x0) * scale);
@@ -51,6 +60,14 @@ function atlasImage(data) {
   g.setTransform(scale, 0, 0, scale, -x0 * scale, -z0 * scale);
   g.lineJoin = g.lineCap = 'round';
   for (const area of data.areas) polygon(g, area.r, AREAS[area.k] || LAND, area.k === 4 ? '#89b3bd' : null);
+  g.setLineDash([3, 2]);
+  for (const zone of parcels) polygon(g, [zone.r], 'rgba(160,77,99,.085)', 'rgba(126,65,84,.52)', .9);
+  g.setLineDash([]);
+  for (const f of features)
+    if (f.kind !== 'school') drawFeature(f);
+  for (const area of data.areas) {
+    if (courts.has(area.id)) polygon(g, area.r, '#dfac57', '#fff1c8', .72);
+  }
   for (let i = 0; i < data.trees.length; i += 4) {
     const [x, z] = [data.trees[i], data.trees[i + 1]];
     g.beginPath();
@@ -64,7 +81,12 @@ function atlasImage(data) {
     if (r.k < 3 || r.bridge) street(g, r, r.bridge ? '#a79b87' : '#c4bba5', r.w + (r.k < 2 ? 1.8 : 1));
     street(g, r, ROADS[r.k] || '#f5eddb', r.w);
   }
-  for (const b of data.buildings) polygon(g, b.r, '#d0bba4', '#b7a28f');
+  for (const b of data.buildings) {
+    const school = inCampus(b, parcels);
+    polygon(g, b.r, school ? '#d59da8' : '#d0bba4', school ? '#a7697b' : '#b7a28f');
+  }
+  for (const f of features)
+    if (f.kind === 'school') drawFeature(f);
   return image;
 }
 
@@ -98,6 +120,7 @@ function roadLabels(data) {
 
 export function landingAt(world, x, z) {
   const {minX, maxX, minZ, maxZ} = world.bounds;
+  if (x < minX || x > maxX || z < minZ || z > maxZ) return null;
   const within = (px, pz) => px >= minX + .5 && px <= maxX - .5 && pz >= minZ + .5 && pz <= maxZ - .5;
   const clear = (px, pz) => within(px, pz) && !world.collides(px, pz);
   x = clamp(x, minX + .5, maxX - .5);
@@ -177,8 +200,11 @@ export function createGuide(world, onTravel) {
   const canvas = byId('map'), mini = byId('minimap');
   const wrap = canvas.parentElement, side = byId('landmark-list').closest('.guide-side');
   const g = canvas.getContext('2d'), mg = mini.getContext('2d');
-  const data = world.data, bounds = data.bounds, [x0, z0, x1, z1] = bounds;
-  const image = atlasImage(data), streets = roadLabels(data);
+  const data = world.data, features = data.mapFeatures || [];
+  const bounds = atlasBounds(data.bounds, features), [x0, z0, x1, z1] = bounds;
+  const image = atlasImage(data, bounds, features), streets = roadLabels(data);
+  let focus = [], buildingMenu, firstOpen = true;
+  const categoryButtons = new Map();
   const landmarks = world.landmarks;
   const placeLabels =
       (data.labels || [])
@@ -206,8 +232,7 @@ export function createGuide(world, onTravel) {
   const zoomIn = button('+', 'Zoom in', () => rescale(zoom * 1.45));
   const zoomOut = button('−', 'Zoom out', () => rescale(zoom / 1.45));
   const fit = button('Fit', 'Show the whole map', () => {
-    zoom = 1;
-    center = {...initialCenter};
+    resetView();
     draw();
   });
   const orientation = button('N', 'Toggle north-up minimap', toggleNorth);
@@ -216,6 +241,41 @@ export function createGuide(world, onTravel) {
   details.setAttribute('aria-controls', side.id);
   toolbar.append(zoomIn, zoomOut, fit, orientation, details);
   wrap.append(toolbar);
+  if (features.length) {
+    const section = byId('guide-section');
+    const bar = document.createElement('div');
+    bar.className = 'atlas-highlights';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Highlighted campus places');
+    const schoolSite = button(
+        'School site', 'Zoom to the school buildings and Milham Ford courts',
+        () => focusPlaces('school-site'));
+    schoolSite.className = 'atlas-feature-key atlas-site-view';
+    schoolSite.setAttribute('aria-pressed', 'false');
+    categoryButtons.set('school-site', schoolSite);
+    bar.append(schoolSite);
+    const school = document.createElement('label');
+    school.className = 'atlas-feature-key key-school';
+    buildingMenu = document.createElement('select');
+    buildingMenu.setAttribute('aria-label', 'Find a school building on the map');
+    buildingMenu.add(new Option('School buildings', ''));
+    buildingMenu.add(new Option('All school buildings', 'school'));
+    for (const f of features.filter(f => f.kind === 'school').sort((a, b) => a.name.localeCompare(b.name))) {
+      buildingMenu.add(new Option(f.name, f.id));
+    }
+    buildingMenu.addEventListener('change', () => focusPlaces(buildingMenu.value || 'school'));
+    school.append(buildingMenu);
+    bar.append(school);
+    for (const f of features.filter(f => f.kind !== 'school')) {
+      const b = button(f.name, 'Show ' + f.name + ' on the map', () => focusPlaces(f.id));
+      b.className = 'atlas-feature-key key-' + f.kind;
+      b.setAttribute('aria-pressed', 'false');
+      categoryButtons.set(f.id, b);
+      bar.append(b);
+    }
+    section.insertBefore(bar, wrap.parentElement);
+    section.classList.add('has-features');
+  }
   const hint = document.createElement('div');
   hint.className = 'atlas-hint';
   hint.textContent = 'Tap to travel · Drag to pan';
@@ -256,6 +316,29 @@ export function createGuide(world, onTravel) {
     return north;
   }
   compassState();
+  function resetView() {
+    zoom = 1;
+    center = {...initialCenter};
+    focus = [];
+    if (buildingMenu) buildingMenu.value = '';
+    for (const btn of categoryButtons.values()) btn.setAttribute('aria-pressed', 'false');
+  }
+  function focusPlaces(id) {
+    focus = features.filter(
+        f => id === 'school-site' ? f.kind !== 'sports-ground' : f.id === id || f.kind === id);
+    if (!focus.length || !fullView) return;
+    showDetails(false);
+    for (const [key, btn] of categoryButtons) btn.setAttribute('aria-pressed', String(key === id));
+    if (!focus.every(f => f.kind === 'school')) buildingMenu.value = '';
+    frame(focus);
+    draw();
+  }
+  function frame(items) {
+    const view = frameFeatures(bounds, items, w, h);
+    if (!view) return;
+    ({zoom, center} = view);
+    restrict();
+  }
   function select(id) {
     const item = landmarks.find(p => p.id === id);
     if (!item) return;
@@ -292,6 +375,11 @@ export function createGuide(world, onTravel) {
     if (selected) travel(selected.x, selected.z, selected);
   });
   function travel(x, z, place) {
+    const [west, north, east, south] = data.bounds;
+    if (x < west || x > east || z < north || z > south) {
+      hint.textContent = 'Outside the playable area';
+      return;
+    }
     const safe = landingAt(world, x, z);
     if (!safe) {
       hint.textContent = 'Choose a point closer to open ground';
@@ -309,7 +397,7 @@ export function createGuide(world, onTravel) {
   function rescale(value, atX = w / 2, atY = h / 2) {
     if (!fullView) return;
     const anchor = fullView.world(atX, atY);
-    zoom = clamp(value, 1, 6);
+    zoom = clamp(value, 1, 9);
     const next = mapView(bounds, w, h, zoom, center).world(atX, atY);
     center.x += anchor.x - next.x;
     center.z += anchor.z - next.z;
@@ -322,6 +410,10 @@ export function createGuide(world, onTravel) {
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     if (!w || !h) return;
+    if (firstOpen) {
+      frame(features);
+      firstOpen = false;
+    }
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const width = Math.round(w * dpr), height = Math.round(h * dpr);
     if (canvas.width !== width || canvas.height !== height) {
@@ -347,7 +439,7 @@ export function createGuide(world, onTravel) {
       g.font = font;
       const a = g.measureText(name).width, cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle));
       const halfW = (cos * a + sin * 13) / 2 + 3, halfH = (sin * a + cos * 13) / 2 + 2;
-      const cx = align === 'left' ? x + a / 2 : x;
+      const cx = align === 'left' ? x + a / 2 : align === 'right' ? x - a / 2 : x;
       const box = [cx - halfW, y - halfH, cx + halfW, y + halfH];
       if (box[0] < 2 || box[1] < 1 || box[2] > w - 2 || box[3] > h - 1 ||
           boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))
@@ -367,9 +459,70 @@ export function createGuide(world, onTravel) {
       g.restore();
       return true;
     }
+    // The sports ground continues just beyond the southern edge of the 3D world.
+    const [playWest, playNorth, playEast, playSouth] = data.bounds;
+    const [playLeft, playTop] = screen(playWest, playNorth);
+    const [playRight, playBottom] = screen(playEast, playSouth);
+    if (bounds.some((value, i) => value !== data.bounds[i])) {
+      g.save();
+      g.fillStyle = 'rgba(244,241,226,.32)';
+      g.beginPath();
+      g.rect(left, top, mapWidth, mapHeight);
+      g.rect(playLeft, playTop, playRight - playLeft, playBottom - playTop);
+      g.fill('evenodd');
+      g.setLineDash([5, 4]);
+      g.lineWidth = 1.2;
+      g.strokeStyle = '#637065';
+      g.strokeRect(playLeft, playTop, playRight - playLeft, playBottom - playTop);
+      g.restore();
+      if (playBottom > 0 && playBottom < h - 8) {
+        label(
+            'Playable area boundary', Math.max(90, Math.min(w / 2, playRight - 82)), playBottom - 9, 0,
+            '500 10px "DM Sans", sans-serif', '#566052');
+      }
+    }
+    if (focus.length) {
+      g.save();
+      g.translate(left, top);
+      g.scale(scale, scale);
+      g.translate(-x0, -z0);
+      for (const feature of focus)
+        for (const rings of feature.polygons) {
+          polygon(g, rings, 'transparent', '#fff9e8', 4.8 / scale);
+          polygon(g, rings, 'transparent', featureColours[feature.kind].line, 2.5 / scale);
+        }
+      g.restore();
+    }
+    const focusedIds = new Set(focus.map(f => f.id));
+    const priority = [
+      ...focus, ...features.filter(f => !focusedIds.has(f.id) && f.kind !== 'school'),
+      ...features.filter(f => !focusedIds.has(f.id) && f.kind === 'school')
+    ];
+    for (const f of priority) {
+      const [px, py] = screen(f.x, f.z);
+      if (px < -30 || py < -30 || px > w + 30 || py > h + 30) continue;
+      const ink = featureColours[f.kind].ink;
+      const positions = [
+        [0, -8, 'center'], [8, 0, 'left'], [-8, 0, 'right'], [8, -16, 'left'], [-8, 16, 'right'],
+        [8, 24, 'left'], [-8, -24, 'right'], [0, -37, 'center'], [0, 37, 'center']
+      ];
+      for (const [dx, dy, align] of positions) {
+        if (!label(f.name, px + dx, py + dy, 0, '650 12px "DM Sans", sans-serif', ink, align)) continue;
+        if (Math.abs(dy) > 12) {
+          g.strokeStyle = ink;
+          g.lineWidth = .8;
+          g.beginPath();
+          g.moveTo(px, py);
+          g.lineTo(px + dx, py + dy - Math.sign(dy) * 6);
+          g.stroke();
+        }
+        break;
+      }
+    }
     for (const p of landmarks) {
       const [px, py] = screen(p.x, p.z);
       dot(g, px, py, 4.6, seen.has(p.id) ? '#55785a' : WINE);
+      if (features.some(f => f.name === p.name)) continue;
       label(p.name, px + 8, py - 3, 0, '600 12px "DM Sans", sans-serif', INK, 'left');
     }
     for (const p of placeLabels) {
@@ -408,7 +561,7 @@ export function createGuide(world, onTravel) {
     scaleBar.style.width = `${metres * scale}px`;
     scaleBar.textContent = metres + ' m';
     zoomOut.disabled = zoom <= 1;
-    zoomIn.disabled = zoom >= 6;
+    zoomIn.disabled = zoom >= 9;
   }
   function refresh(pos, heading, discovered, cam = 0, target = null, remote = []) {
     position = pos;
@@ -526,8 +679,7 @@ export function createGuide(world, onTravel) {
         rescale(zoom / 1.45);
         break;
       case 'Home':
-        zoom = 1;
-        center = {...initialCenter};
+        resetView();
         break;
       default:
         return;

@@ -331,6 +331,9 @@ async function boot() {
   document.querySelector('.entry-actions').hidden=false;
   $('title-time').hidden=false;
   $('join-title').hidden=false;
+  const openLinkedMap = () => { if (location.hash === '#map') showPanel('guide'); };
+  addEventListener('hashchange', openLinkedMap);
+  openLinkedMap();
   requestAnimationFrame(frame);
 }
 paintIcons();

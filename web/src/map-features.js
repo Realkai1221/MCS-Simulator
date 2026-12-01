@@ -1,0 +1,63 @@
+// Projected metres, with east on +x and south on +z, as in world.json.
+export const featureColours = {
+  school: {fill: '#ba7784', line: '#782c43', ink: '#67263d'},
+  court: {fill: '#e8be69', line: '#916121', ink: '#724d14'},
+  'sports-ground': {fill: 'rgba(87, 152, 93, .30)', line: '#477952', ink: '#315c3c'},
+};
+
+export function extentOf(features) {
+  let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+  for (const feature of features) {
+    for (const rings of feature.polygons) {
+      const outer = rings[0];
+      for (let i = 0; i < outer.length; i += 2) {
+        west = Math.min(west, outer[i]);
+        north = Math.min(north, outer[i + 1]);
+        east = Math.max(east, outer[i]);
+        south = Math.max(south, outer[i + 1]);
+      }
+    }
+  }
+  return Number.isFinite(west) ? [west, north, east, south] : null;
+}
+
+export function atlasBounds(playable, features) {
+  const extent = extentOf(features);
+  if (!extent) return playable;
+  return playable.map((value, index) => {
+    if (index < 2) return extent[index] < value ? extent[index] - 8 : value;
+    return extent[index] > value ? extent[index] + 8 : value;
+  });
+}
+
+export function frameFeatures(bounds, features, width, height) {
+  const extent = extentOf(features);
+  if (!extent) return null;
+  const overview = Math.min(width / (bounds[2] - bounds[0]), height / (bounds[3] - bounds[1]));
+  const fit = Math.min(
+      width / Math.max(100, extent[2] - extent[0] + 58), height / Math.max(116, extent[3] - extent[1] + 76));
+  return {
+    zoom: Math.min(9, Math.max(1, fit / overview)),
+    center: {x: (extent[0] + extent[2]) / 2, z: (extent[1] + extent[3]) / 2},
+  };
+}
+
+export function inCampus(building, parcels) {
+  const boundary = building.r[0];
+  let x = 0, z = 0;
+  for (let i = 0; i < boundary.length; i += 2) {
+    x += boundary[i];
+    z += boundary[i + 1];
+  }
+  x /= boundary.length / 2;
+  z /= boundary.length / 2;
+  return parcels.some(({r}) => {
+    let inside = false;
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      if ((r[i + 1] > z) !== (r[j + 1] > z) &&
+          x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i])
+        inside = !inside;
+    }
+    return inside;
+  });
+}

@@ -81,6 +81,38 @@ FACTS = [
 ]
 
 
+# Published names and uses. Footprints are always generated from the OSM objects.
+SITE_PLAN = "https://www.mcsoxford.org/wp-content/uploads/2019/07/3D-School-Site-Map-April-2019.pdf"
+SPORTS = "https://www.mcsoxford.org/junior-school/co-curricular/sport/"
+SCIENCE_PROJECT = "https://www.mcsoxford.org/wp-content/uploads/2026/02/MCS-Science-Library-Partnerships-Building_hr2.pdf"
+CITY_REPORT = "https://mycouncil.oxford.gov.uk/documents/s87805/Magdalen%20College%20School%2025.02092.FUL%20-%20Committee%20Report.pdf"
+FEATURES = [
+    ("big-school", "Big School", "school", "w130878465", CITY_REPORT,
+     "Big School opened in 1966. Its six-sided assembly hall is built of brick and concrete."),
+    ("1928-building", "1928 Building", "school", "w130879259", CITY_REPORT,
+     "The low, timber-clad school building takes its name from the school’s 1928 move to Cowley Place."),
+    ("science-block", "Science Block", "school", "w130878463", SCIENCE_PROJECT,
+     "The Iffley Road science building dates to 1959. The map shows its footprint before the planned redevelopment."),
+    ("colin-sanders", "Colin Sanders Building", "school", "w130878464", CITY_REPORT,
+     "This building dates to the 1950s and was enlarged in the 1980s."),
+    ("quincentenary", "Quincentenary Building", "school", "w130878971", CITY_REPORT,
+     "Also called the Quinn Building, this 1970s addition stands along Iffley Road."),
+    ("richard-record", "Richard Record Building", "school", "w708451828",
+     "https://www.mcsoxford.org/ows/ow-news/ows-and-friends-ow-news-the-richard-record-sixth-form-centre/",
+     "The Richard Record Sixth Form Centre opened in 2018."),
+    ("music-school", "Music School", "school", "w940696211", SITE_PLAN,
+     "The Music School stands at the south end of the Iffley Road buildings, beside Milham Ford."),
+    ("studio", "Studio", "school", "w940696210", SPORTS,
+     "The school’s dance studio has a sprung floor."),
+    ("sports-hall", "Sports Hall", "school", "w823903897", SPORTS,
+     "The school uses the Sports Hall for badminton and indoor cricket."),
+    ("milham-ford", "Milham Ford courts", "court", "w926160943", SPORTS,
+     "Milham Ford has all-weather courts for tennis and netball."),
+    ("christ-church-sports-ground", "Christ Church Sports Ground", "sports-ground", "r12604939", SPORTS,
+     "Christ Church’s playing fields are used by MCS for cricket, rugby, football and grass tennis."),
+]
+
+
 # ---------------------------------------------------------------- helpers
 def h01(*parts) -> float:
     """Stable pseudo-random number in [0, 1) from any values."""
@@ -837,6 +869,42 @@ def main():
         {"id":"tower-view","name":"Magdalen Tower View","x":-72,"z":-111,"description":"Magdalen College’s 144-foot bell tower rises above the High Street. The choir sings from the top on May Morning."},
     ]
     dash = [{"n":p["name"], "x":p["x"], "z":p["z"]} for p in landmarks]
+    # Resolve original outline geometry, including holes, independently of mesh
+    # simplification into building parts. Map selections survive renderer changes.
+    highlights = []
+    for key, name, kind, osm_id, source, description in FEATURES:
+        elements = ways if osm_id.startswith("w") else rels
+        shapes = polys_of(elements[int(osm_id[1:])])
+        if not shapes:
+            raise ValueError(f"Missing mapped footprint for {name} ({osm_id})")
+        shapes.sort(key=lambda poly: abs(area(poly[0])), reverse=True)
+        x, z = centroid(shapes[0][0])
+        if not inside_poly((x, z), shapes[0]):
+            # Future OSM outlines can become concave: a segment midpoint moved
+            # towards the centroid gives an interior point near the boundary.
+            ring = shapes[0][0]
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                midpoint = ((a[0]+b[0])/2, (a[1]+b[1])/2)
+                near = ((x+99*midpoint[0])/100, (z+99*midpoint[1])/100)
+                if inside_poly(near, shapes[0]):
+                    x, z = near
+                    break
+        polygons = [[flat(ring) for ring in poly] for poly in shapes]
+        feature = {"id":key, "name":name, "kind":kind, "r":polygons[0], "polygons":polygons, "osmIds":[osm_id],
+                   "x":rnd(x), "z":rnd(z), "playable":bx0<=x<=bx1 and bz0<=z<=bz1,
+                   "description":description, "source":source}
+        if key == "milham-ford":
+            feature["courtIds"] = []
+            for court in areas:
+                if court.get("sport") != "tennis":
+                    continue
+                outline = list(zip(court["r"][0][::2],court["r"][0][1::2]))
+                if inside_poly(centroid(outline), shapes[0]):
+                    feature["courtIds"].append(court["id"])
+        if key == "christ-church-sports-ground":
+            feature["owner"] = "Christ Church"
+        highlights.append(feature)
+
     world = {
         "v": 1,
         "origin": [lat0, lon0],
@@ -844,6 +912,7 @@ def main():
         "bounds": [rnd(bx0), rnd(bz0), rnd(bx1), rnd(bz1)],
         "facts": FACTS,
         "landmarks": landmarks,
+        "mapFeatures": highlights,
         "zones": zones,
         "buildings": buildings,
         "colliders": colliders,

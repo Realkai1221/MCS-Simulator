@@ -72,3 +72,53 @@
   .atlas-hint { top: auto; left: 8px; bottom: max(38px, calc(30px + env(safe-area-inset-bottom))); font-size: 11px; padding: 5px 8px; }
   .guide-side { top: 59px; right: 8px; max-height: calc(100% - 93px); }
 }
+
+#guide-section.has-features { grid-template-rows: auto auto minmax(0, 1fr); }
+.atlas-highlights {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left));
+}
+.atlas-feature-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid #ffffff3b;
+  border-radius: 6px;
+  background: #263643;
+  color: #f6f4ed;
+  font: 550 12px/1.3 'DM Sans', sans-serif;
+}
+.atlas-feature-key::before {
+  content: '';
+  width: 11px; height: 9px; flex: none;
+  background: var(--area-fill); border: 1px solid var(--area-edge); border-radius: 2px;
+}
+.key-school { --area-fill: #ba7784; --area-edge: #e5a6b2; }
+.key-court { --area-fill: #e8be69; --area-edge: #f8d596; }
+.key-sports-ground { --area-fill: #659b70; --area-edge: #9ec9a6; }
+.atlas-feature-key[aria-pressed=true], .atlas-feature-key:hover { background: #3d505c; border-color: #a9b7b4; }
+.atlas-feature-key select {
+  max-width: 200px; padding: 0 2px; border: 0; border-radius: 2px;
+  background: #263643; color: inherit; font: inherit; cursor: pointer; color-scheme: dark;
+}
+.atlas-feature-key select:focus-visible { outline: 2px solid #f0bc59; }
+@media (max-width: 560px) {
+  .atlas-highlights { padding: 0 8px 7px; gap: 4px; }
+  .atlas-feature-key { min-height: 33px; font-size: 11px; padding: 4px 6px; gap: 4px; }
+  .atlas-feature-key select { max-width: 134px; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #panel.wide .panel-head { position: absolute; top: 0; right: 0; z-index: 1; height: 34px; padding: 2px 9px; border: 0; }
+  #panel.wide .panel-mark { display: none; }
+  #panel.wide[open] { grid-template-rows: minmax(0,1fr); }
+  #guide-section h2 { font-size: 18px; margin-block: 6px; }
+  .atlas-highlights { padding-bottom: 5px; }
+}
+.atlas-site-view::before { display: none; }
+.atlas-site-view { background: #394c56; }

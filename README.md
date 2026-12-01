@@ -1,6 +1,6 @@
 # Magdalen College School Simulator
 
-**[Play the public multiplayer simulator at mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/)**
+**[Play the public multiplayer simulator at mcs-simulator.pages.dev](https://mcs-simulator.pages.dev/)** · [Open the campus map](https://mcs-simulator.pages.dev/#map)
 
 Explore Magdalen College School and its surrounding Oxford streets on foot or by bike. Cross the two branches of the Cherwell from School Field, ride over Magdalen Bridge and turn onto High Street. Real street lengths and building footprints come from OpenStreetMap. The game runs in a WebGL 2 browser on desktop or mobile.
 
@@ -18,7 +18,7 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 
 ## Explore
 
-- **Campus map.** Seven stops cover School House, the White Bridges, School Field, the pavilion, the Cherwell, Big School and the view of Magdalen College’s Great Tower. The guide and minimap use the same paths, footprints and bridge coordinates as the 3D scene. Approaching a stop records a discovery. Click anywhere on the full map to travel to nearby walkable ground. Pan and zoom to street level, or use the landmark list. The minimap rotates with the camera and shows nearby players and your run target.
+- **Campus map.** The map highlights the Iffley Road school buildings, Milham Ford courts and Christ Church Sports Ground. Zoom in to see the individual footprints. Seven discovery stops include School House, the White Bridges, School Field, the pavilion, the Cherwell, Big School and the view of Magdalen College’s Great Tower. Click a point in the playable area to travel to nearby walkable ground. The minimap rotates with the camera and shows nearby players and your run target.
 - **Landmark run.** Ride or walk through three flags in sequence. The game records your best time on this device. Fast travel ends the current run.
 - **Character and lighting.** Choose one of six outfits, including a burgundy blazer and cricket whites. Scrub the Oxford clock from sunrise to night, switch to live local time, or change the weather and season. Discoveries, outfit, lighting and personal best are saved locally.
 - **Shared campus.** Up to 32 explorers can see each other walk, jump and cycle. Other players appear under system-assigned bird names. The multiplayer protocol carries a bounded pose and an outfit number. There is no chat or free-text input.
@@ -84,6 +84,7 @@ node scripts/check-sites.mjs
 
 ## Oxford references and credits
 
+- The Iffley Road labels follow the school’s site map. MCS identifies Milham Ford and Christ Church Ground on its sports map. The highlighted sports ground follows its OpenStreetMap boundary. [School site map](https://www.mcsoxford.org/wp-content/uploads/2019/07/3D-School-Site-Map-April-2019.pdf) · [MCS sports map](https://www.mcssport.org/Map.asp) · [Christ Church Sports Ground boundary](https://www.openstreetmap.org/relation/12604939)
 - The school’s history describes the foundation and the construction of School House. Historic England records the coursed stone, mullioned windows, gables and clock cupola. [School history](https://www.mcsoxford.org/about-us/our-history/mcs-history/) · [Historic England listing](https://historicengland.org.uk/listing/the-list/list-entry/1369343)
 - The school documents its White Bridges and the cricket square on School Field. Oxford City Council describes the six-sided form of Big School. [School newsletter](https://www.mcsoxford.org/wp-content/uploads/2019/08/MCS-News-WEB.pdf#page=6) · [Cricket at MCS](https://www.mcsoxford.org/mcs-recognised-as-top-100-cricketing-school/) · [Oxford City Council report](https://mycouncil.oxford.gov.uk/documents/s87805/Magdalen%20College%20School%2025.02092.FUL%20-%20Committee%20Report.pdf)
 - Three.js is distributed under the [MIT licence](web/vendor/THREE-LICENSE.txt). DM Sans uses the SIL Open Font License. [DM Sans licence](web/assets/dm-sans-license.txt)
