@@ -95,14 +95,22 @@ export function trunkGeometry(high) {
 // highest vertex sits at the recorded tree height at either quality level.
 export function crownLayout(data, terrain, hash) {
   const trees = [], counts = forms.map(() => 0), up = new THREE.Vector3(0,1,0);
+  const fits = new Map((data.treeCrowns || []).map(row => [row[0],row]));
+  const styles = new Map(data.treeStyleIndices || []);
   for (let offset=0; offset<data.trees.length; offset+=4) {
     const i = offset/4, x = data.trees[offset], z = data.trees[offset+1];
     const height = data.trees[offset+2], radius = data.trees[offset+3];
-    const form = Math.floor(hash(i,4)*forms.length);
-    const depth = Math.min(height*.79, radius*forms[form].depth*(.88+.24*hash(i,5)));
-    trees.push({i, x, z, height, radius, form, slot:counts[form]++,
-      ground:terrain.height(x,z), halfHeight:depth/2, aspect:.76+.24*hash(i,6),
-      rotation:new THREE.Quaternion().setFromAxisAngle(up, hash(i,1)*2*Math.PI)});
+    const fit = fits.get(i), seed = styles.get(i) ?? i;
+    const minorRadius = fit ? fit[1] : radius*(.76+.24*hash(seed,6));
+    // The survey angle points from +x toward +z; positive Three.js yaw points toward -z.
+    const yaw = fit ? -fit[2] : hash(seed,1)*2*Math.PI;
+    const form = Math.floor(hash(seed,4)*forms.length);
+    const spread = fit ? Math.sqrt(radius*minorRadius) : radius;
+    const depth = Math.min(height*.79, spread*forms[form].depth*(.88+.24*hash(seed,5)));
+    trees.push({i,seed,x,z,height,radius,minorRadius,spread,form,slot:counts[form]++,
+      surveyed:!!fit, centerX:fit ? x+fit[3] : x, centerZ:fit ? z+fit[4] : z,
+      ground:terrain.height(x,z), halfHeight:depth/2,
+      rotation:new THREE.Quaternion().setFromAxisAngle(up,yaw)});
   }
   return {trees, counts};
 }
@@ -384,15 +392,15 @@ export function canopyLeafLayer(trees, geometries, landmark, high, hash) {
     for (const tree of trees) {
       const points = anchors[tree.form], dense = besideBridges.has(tree);
       const sprays = dense ? detailedCount : sparseCount;
-      const first = Math.floor(hash(tree.i,10)*points.length);
-      const radius = tree.radius*season.scale, top = tree.ground+tree.height;
+      const first = Math.floor(hash(tree.seed,10)*points.length);
+      const radius = tree.spread*season.scale, top = tree.ground+tree.height;
       crowns[tree.form].getMatrixAt(tree.slot,crown);
       crowns[tree.form].getColorAt(tree.slot,tint);
       for (let j=0; j<sprays; j++) {
         const point = points[(first+Math.floor(j*points.length/sprays))%points.length];
-        const seed = tree.i*151+j;
+        const seed = tree.seed*151+j;
         position.copy(point).applyMatrix4(crown);
-        const angle = Math.atan2(position.z-tree.z,position.x-tree.x);
+        const angle = Math.atan2(position.z-tree.centerZ,position.x-tree.centerX);
         const spraySize = dense ? radius : radius*1.55;
         const width = spraySize*(.37+.15*hash(seed,5)), height = spraySize*(.36+.15*hash(seed,6));
         const pitch = -.95*Math.asin(THREE.MathUtils.clamp(point.y,-1,1))+.65*(hash(seed,7)-.5);
