@@ -48,17 +48,57 @@ export function drawCourtsideBench(scene,art,data,terrain) {
     obstacle(Math.min(sign*end,sign*inner)-.09,-.09,Math.max(sign*end,sign*inner)+.09,.09);
     obstacle(sign*end-.09,.09,sign*end+.09,.96);
   }
-  // Ten bays outside each outer doubles sideline leave both baselines open.
-  // These independent screens fit the game and stop short of the court corners.
-  const screenTop=3.12, start=5.95, span=frame.width-10, bays=10;
+  const screenTop=3.12, opening=1.8;
+  function openGate(u,v,outward) {
+    // The existing bay post carries the leaf. The short adjoining panel starts
+    // at a new jamb. Only the mesh above the crossbar spans the passage.
+    postAt(u,v+opening,screenTop);
+    const head=2.30;
+    panelMesh.panel(at(u,v,head),at(u,v+opening,head),at(u,v+opening,screenTop),
+      at(u,v,screenTop),.063,'#3d6048');
+    for(const h of [head,screenTop]) art.beam(at(u,v,h),at(u,v+opening,h),.060,.060,rail);
+
+    // Folding the leaf outside keeps the full doubles run-off clear. Sample
+    // the grade at its hinge so its rails stay level on the sloping apron.
+    const hingeGrade=at(u,v)[1], angle=17*Math.PI/180;
+    const side=Math.sin(angle), back=Math.cos(angle), length=opening-.11;
+    function leaf(dist,h,offset=0) {
+      const [x,,z]=at(u+outward*(.09+side*dist+back*offset),v-back*dist+side*offset);
+      return [x,hingeGrade+h,z];
+    }
+    const bottom=.17, top=2.07, tube=.060;
+    panelMesh.panel(leaf(.03,bottom+.03),leaf(length-.03,bottom+.03),
+      leaf(length-.03,top-.03),leaf(.03,top-.03),.052,'#47705b');
+    for(const d of [0,length]) art.beam(leaf(d,bottom),leaf(d,top),tube,tube,post);
+    for(const h of [bottom,.95,top]) art.beam(leaf(0,h),leaf(length,h),tube,tube,rail);
+    art.beam(leaf(.04,bottom+.04),leaf(length-.04,top-.04),.038,.038,rail);
+    for(const h of [.36,1.83]) art.beam(at(u,v,h),leaf(0,h),.085,.085,cap);
+    // A small contrasting pull marks the free edge of the open frame.
+    const pull=length-.18;
+    for(const h of [1.03,1.23]) art.beam(leaf(pull,h),leaf(pull,h,.09),.032,.032,cap);
+    art.beam(leaf(pull,1.03,.09),leaf(pull,1.23,.09),.038,.038,'#b0b7aa');
+
+    obstacles.push([[[0,-.06],[length,-.06],[length,.06],[0,.06]].map(([d,offset])=>{
+      const [x,,z]=leaf(d,0,offset);
+      return [x,z];
+    })]);
+  }
+  // Stagger the two openings for play within the game's sideline screens.
+  const start=5.95, span=frame.width-10, bays=10;
   for(const sign of [-1,1]) {
     const u=sign*(frame.length/2+.42)-6;
-    for(let i=0;i<=bays;i++) {
-      const v=start+span*i/bays;
+    const gateBay=sign<0 ? 2 : 7, hinge=start+span*gateBay/bays;
+    for(let i=0;i<bays;i++) {
+      const v=start+span*i/bays, end=start+span*(i+1)/bays;
       postAt(u,v,screenTop);
-      if(i<bays) panel(u,v,u,start+span*(i+1)/bays,screenTop);
+      if(i===gateBay) {
+        openGate(u,v,sign);
+        panel(u,v+opening,u,end,screenTop);
+      } else panel(u,v,u,end,screenTop);
     }
-    obstacle(u-.10,start-.10,u+.10,start+span+.10);
+    postAt(u,start+span,screenTop);
+    obstacle(u-.10,start-.10,u+.10,hinge+.10);
+    obstacle(u-.10,hinge+opening-.10,u+.10,start+span+.10);
   }
   panelMesh.finish(scene,'Milham Ford courtside weldmesh');
 
