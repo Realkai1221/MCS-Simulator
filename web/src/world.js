@@ -8,6 +8,11 @@ import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
 import { drawSchoolFieldEdges, drawQuinnBeds } from './school-field-edges.js';
+import { drawSchoolFieldPaths } from './school-field-paths.js';
+import {
+  SCHOOL_FIELD_PAVILION_ID, SCHOOL_FIELD_SCOREBOX_ID, drawSchoolFieldPavilion,
+  schoolFieldPavilionGround,
+} from './school-field-pavilion.js';
 import { QUINN_ID, drawQuincentenary, fitsQuinnOutline } from './quincentenary.js';
 import { drawSchoolCarPark } from './school-car-park.js';
 import { HILDAS_PAVILION_ID, drawHildasPavilion } from './hildas-pavilion.js';
@@ -38,6 +43,8 @@ const mappedExteriors=new Map([
   [HILDAS_HALL_ID,{kind:'hildas-hall',draw:drawHildasHall}],
   [ANNIVERSARY_ID,{kind:'st-hildas',draw:drawAnniversaryBuilding}],
   ['r12604937',{kind:'hildas-south',draw:drawStHildasSouth}],
+  [SCHOOL_FIELD_PAVILION_ID,{kind:'pavilion',draw:drawSchoolFieldPavilion}],
+  [SCHOOL_FIELD_SCOREBOX_ID,{kind:'school-field-scorebox',draw:drawSchoolFieldPavilion}],
 ]);
 
 function mappedExterior(record) {
@@ -46,8 +53,6 @@ function mappedExterior(record) {
 }
 
 function drawLandmarks(scene, data, terrain) {
-  const field = data.areas.find(a => a.id === 'w3662793');
-  const meadow = field ? centerOfRecord(field) : data.landmarks.find(p => p.id === 'school-field');
   const frames = {};
   for (const record of data.buildings) {
     const exterior=mappedExterior(record);
@@ -63,15 +68,16 @@ function drawLandmarks(scene, data, terrain) {
       else if (kind==='big-school') drawAssemblyHall(art,ring,centerOfRecord(record));
       else drawIffleyBuilding(art,record,{glass:'glass',timber:'timber'});
       art.finish();
+      // On this timber building the solid felt roof and walls cast the shadow
+      // along with the projecting trim. Those surfaces normally dress the ground.
+      if (record.id===SCHOOL_FIELD_SCOREBOX_ID) {
+        for (const mesh of building.children) mesh.castShadow=true;
+      }
       building.position.y=base;
       scene.add(building);
       frames[kind]=frame;
       continue;
     }
-    let angle=frame.angle;
-    // The timber pavilion veranda faces the playing field.
-    const fieldDirection = -(meadow.x-frame.x)*Math.sin(angle)+(meadow.z-frame.z)*Math.cos(angle);
-    if (kind==='pavilion' && fieldDirection>0) angle+=Math.PI;
     const group=new THREE.Group();
     group.name=record.id+' '+kind;
     const art=makeArt(group);
@@ -79,15 +85,14 @@ function drawLandmarks(scene, data, terrain) {
     art.finish();
     scene.add(group);
     group.position.set(frame.x,base,frame.z);
-    group.rotation.y=-angle;
-    const [modelLength,modelWidth]=kind==='pavilion' ? [24,15] : [10.4,10.4];
-    group.scale.set(frame.length/modelLength,kind==='pavilion'?1:1.15,frame.width/modelWidth);
-    frames[kind]={...frame,angle};
+    group.rotation.y=-frame.angle;
+    group.scale.set(frame.length/10.4,1.15,frame.width/10.4);
+    frames[kind]=frame;
   }
   return frames;
 }
 
-function drawBridges(art, bridges, terrain, scene) {
+function drawBridges(art, bridges, terrain, scene, fieldRamps) {
   for (const b of bridges) {
     if (drawMagdalenBridge(art,b,terrain,scene)) continue;
     const point=(u, v, extra=0) => {
@@ -96,7 +101,7 @@ function drawBridges(art, bridges, terrain, scene) {
     };
     const width=b.width, span=b.length, segments=Math.max(5,Math.ceil(span/(b.white?1.25:4)));
     const asphalt=b.highway?'#666a6f':b.white?'#c2af91':'#b2ab91';
-    if (b.approach) {
+    if (b.approach && !fieldRamps?.has(b)) {
       for (const side of [-1,1]) {
         for (let i=0;i<4;i++) {
           const u0=side*(span/2+b.approach*i/4), u1=side*(span/2+b.approach*(i+1)/4);
@@ -151,9 +156,12 @@ function drawBridges(art, bridges, terrain, scene) {
   }
 }
 
-function dressField(art, worldData, terrain) {
+function drawSchoolFieldCricket(scene, worldData, terrain, season) {
   const field=worldData.areas.find(a=>a.id==='w3662793');
   if (!field) return;
+  const match=new THREE.Group();
+  match.name='School Field cricket square and outfield';
+  const art=makeArt(match);
   const {x,z}=centerOfRecord(field);
   const rot=-.32, c=Math.cos(rot), s=Math.sin(rot);
   const at=(u,v,h)=>{
@@ -175,12 +183,22 @@ function dressField(art, worldData, terrain) {
     const a=i*Math.PI/50,b=(i+1)*Math.PI/50;
     art.beam(at(rx*Math.cos(a),rz*Math.sin(a),.114),at(rx*Math.cos(b),rz*Math.sin(b),.114),.10,.08,'#e5e2c9');
   }
-  art.surface([at(-1.75,-10.1,.106),at(1.75,-10.1,.106),at(1.75,10.1,.106),at(-1.75,10.1,.106)],'#c3b68f');
+  // Follow the same terrain as the outfield and chalk. A single 20 m quad
+  // can cut through the middle of the square on the island's uneven ground.
+  for(let i=0;i<10;i++) {
+    const a=-10.1+2.02*i, b=a+2.02;
+    art.surface([at(-1.75,a,.106),at(1.75,a,.106),at(1.75,b,.106),at(-1.75,b,.106)],'#c3b68f','grass');
+  }
   for(const end of [-1,1]) {
     art.beam(at(-2.02,end*8.85,.12),at(2.02,end*8.85,.12),.09,.012,'#f1ebd9');
     for(const u of [-.14,0,.14]) art.beam(at(u,end*9.75,.12),at(u,end*9.75,.88),.051,.051,'#d0ad77');
     art.beam(at(-.19,end*9.75,.87),at(.19,end*9.75,.87),.044,.035,'#c49e69');
   }
+  art.finish();
+  scene.add(match);
+  function setSeason(key) { match.visible=key==='spring' || key==='summer'; }
+  setSeason(season);
+  return {setSeason};
 }
 
 function titleViews(frames,bridges,landmarks,buildings,terrain) {
@@ -208,14 +226,17 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
   function destinationView(id,eye,target,arc) {
     const stop=landmarks.find(p=>p.id===id);
     if (!stop) return null;
+    const lookAt=Number.isFinite(stop.yaw)
+      ? [stop.x-Math.sin(stop.yaw)*50,stop.z-Math.cos(stop.yaw)*50] : [target[0],target[2]];
     return {id,name:stop.name,eye:point(...eye),target:point(...target),arc,pitch:stop.pitch,arrival:[stop.x,stop.z],
-      lookAt:[stop.x-Math.sin(stop.yaw)*50,stop.z-Math.cos(stop.yaw)*50]};
+      lookAt};
   }
   return [
     {name:'School House & the Cherwell',eye:[ox,height,oz],target:point(focusX,7,focusZ),fov:53},
     {name:'The White Bridges',id:'white-bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18),
       arrival:[bridgeStop.x,bridgeStop.z],lookAt:[hx,hz]},
     destinationView('school-field',[field.x-36,15,field.z+23],[field.x+52,5.8,field.z+15],.12),
+    destinationView('pavilion',[-152,4.8,132],[-134.6,2.9,148.8],.085),
     destinationView('magdalen-bridge',[-56,5.5,-41],[-43.5,.05,-52.8],.10),
     destinationView('big-school',[22,18,11],[25,5,47]),
     destinationView('quincentenary',[73.4,12.6,105],[86.3,2.5,132.8],.07),
@@ -241,34 +262,41 @@ export function createWorld(scene,data,options={}) {
   scene.add(city.group);
   const terrain=options.terrain ?? flatTerrain;
   const frames=drawLandmarks(scene,data,terrain);
+  const fieldPavilion=data.buildings.find(b=>b.id===SCHOOL_FIELD_PAVILION_ID);
+  const veranda=fieldPavilion && schoolFieldPavilionGround(fieldPavilion,foundation(terrain,ringOf(fieldPavilion.r[0])));
   const pavilion=drawHildasPavilion(scene,data,terrain);
   const pavilionGrade=pavilion?.userData.groundHeightAt;
   drawHildasGardens(scene,data,terrain,pavilionGrade,options.quality);
   const forecourt=drawBigSchoolForecourt(scene,data,terrain);
   const bridges=getCrossings(data,terrain);
+  const fieldPaths=drawSchoolFieldPaths(scene,data,bridges,terrain,options.season||'summer');
   const landscape=makeArt(scene);
-  drawBridges(landscape,bridges,terrain,scene);
+  drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   const parking=drawSchoolCarPark(scene,data,terrain);
   const frontage=drawStHildasFrontage(scene,data,terrain);
   const cottageFront=drawCowleyCottageFrontage(scene,data,terrain);
   const botanic=drawBotanicFrontage(scene,data,terrain,bridges);
-  dressField(landscape,data,terrain);
+  const cricket=drawSchoolFieldCricket(scene,data,terrain,options.season||'summer');
   drawSchoolFieldEdges(landscape,data,terrain);
   const quinnBeds=drawQuinnBeds(landscape,data,terrain);
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
-    .flatMap(b=>b.id===ANNIVERSARY_ID ? anniversaryGroundPolygons(b) : [b.r.map(ringOf)]);
+    .flatMap(b=>{
+      if (b.id===ANNIVERSARY_ID) return anniversaryGroundPolygons(b);
+      if (b===fieldPavilion) return veranda.obstacles;
+      return [b.r.map(ringOf)];
+    });
   const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,
     ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
   function collides(x,z,r=.32) {
-    if (forecourt.blocksRail(x,z,r)) return true;
+    if (forecourt.blocksRail(x,z,r) || veranda?.blocksRail(x,z,r)) return true;
     if (x<minX+r || x>maxX-r || z<minZ+r || z>maxZ-r) return true;
     if(blocked(x,z) || blocked(x+r,z) || blocked(x-r,z) || blocked(x,z+r) || blocked(x,z-r)) return true;
     const crossing=getCrossingAt(bridges,x,z);
@@ -278,6 +306,8 @@ export function createWorld(scene,data,options={}) {
   }
   function blocked(x,z) { return walls.contains(x,z) || sports.contains(x,z); }
   function heightAt(x,z) {
+    const porch=veranda?.heightAt(x,z);
+    if(porch!==undefined) return porch;
     const steps=botanic.heightAt(x,z);
     if(steps!==undefined) return steps;
     const garden=pavilionGrade?.(x,z);
@@ -307,5 +337,10 @@ export function createWorld(scene,data,options={}) {
   const map={bridges,water, areas:data.areas,paths:data.roads,buildings:data.buildings,trees:data.trees};
   return {data, map, collides, heightAt, freeSpot, bounds, spawn, landmarks, ...namedPlaces(data,landmarks), views:titleViews(frames,bridges,landmarks,data.buildings,terrain),
     terrain, waterLevel:terrain.waterLevel, river: city.river,
-    setSeason(key) { city.setSeason(key); sports.setSeason(key); },setNight:value=>city.setNight(value)};
+    setSeason(key) {
+      city.setSeason(key);
+      sports.setSeason(key);
+      fieldPaths?.setSeason(key);
+      cricket?.setSeason(key);
+    },setNight:value=>city.setNight(value)};
 }
