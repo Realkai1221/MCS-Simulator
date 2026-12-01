@@ -3,6 +3,10 @@ import {streetPlaces} from './street-places.js';
 // World metres, east on +x and south on +z. Keep the map label at the centre
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
+  'quincentenary': {
+    x:80,z:111.2,yaw:-2.8761623,pitch:-.15,
+    arrival:'From the school forecourt, look for the two brick gables of the Quinn Building beside Colin Sanders.',
+  },
   'hildas-hall': {
     x:-61, z:69, yaw:-1.222, pitch:.05, arrival:'From the garden path, look across the lawn to the Hall and its bay windows.',
   },

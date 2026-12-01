@@ -7,14 +7,15 @@ export class SportsNet {
   uvs = [];
   colours = [];
 
-  panel(a,b,c,d, spacing, colour) {
+  panel(a,b,c,d, spacing, colour, diamond=false) {
     const length = (p,q) => Math.hypot(...p.map((n,i)=>n-q[i]));
     const width = (length(a,b)+length(d,c))*.5/spacing;
     const height = (length(a,d)+length(b,c))*.5/spacing;
     const rgb = new THREE.Color(colour);
     for (const [point,u,v] of [[a,0,0],[b,width,0],[c,width,height],[a,0,0],[c,width,height],[d,0,height]]) {
       this.positions.push(...point);
-      this.uvs.push(u,v);
+      if (diamond) this.uvs.push((u+v)*Math.SQRT1_2,(v-u)*Math.SQRT1_2);
+      else this.uvs.push(u,v);
       this.colours.push(rgb.r,rgb.g,rgb.b);
     }
   }

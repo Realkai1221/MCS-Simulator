@@ -7,6 +7,8 @@ import { BOTANIC_GATEWAY_ID, drawBotanicFrontage } from './botanic-frontage.js';
 import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
+import { drawSchoolFieldEdges, drawQuinnBeds } from './school-field-edges.js';
+import { QUINN_ID, drawQuincentenary, fitsQuinnOutline } from './quincentenary.js';
 import { drawSchoolCarPark } from './school-car-park.js';
 import { HILDAS_PAVILION_ID, drawHildasPavilion } from './hildas-pavilion.js';
 import { drawHildasGardens } from './hildas-gardens.js';
@@ -18,15 +20,17 @@ import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.
 import { campusDestinations } from './sports-destinations.js';
 import { streetPlaces } from './street-places.js';
 import { drawCherwellShoreline } from './riverbank.js';
-import { BuildingBuilder, makeBuildingMaterial, ringOf } from './geom.js';
+import { ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
 import { drawBigSchoolForecourt } from './big-school-forecourt.js';
-import { drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
+import { SCHOOL_HOUSE_ID, drawSchoolHouse, drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
 import { IFFLEY_MODELS, drawIffleyBuilding } from './iffley-buildings.js';
 import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, crossingHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
 
 // These exteriors use the mapped world X/Z and a level local foundation.
 const mappedExteriors=new Map([
+  [SCHOOL_HOUSE_ID,{kind:'school-house',draw:drawSchoolHouse}],
+  [QUINN_ID,{kind:'quincentenary',draw:drawQuincentenary,fits:fitsQuinnOutline}],
   [CAPE_ID,{kind:'cape-of-good-hope',draw:drawCapeOfGoodHope}],
   [COWLEY_COTTAGES_ID,{kind:'cowley-cottages',draw:drawCowleyCottages}],
   [NORTH_IFFLEY_TERRACE_ID,{kind:'iffley-terrace',draw:drawNorthIffleyTerrace}],
@@ -35,12 +39,17 @@ const mappedExteriors=new Map([
   ['r12604937',{kind:'hildas-south',draw:drawStHildasSouth}],
 ]);
 
+function mappedExterior(record) {
+  const model=mappedExteriors.get(record.id);
+  return model?.fits && !model.fits(record) ? undefined : model;
+}
+
 function drawLandmarks(scene, data, terrain) {
   const field = data.areas.find(a => a.id === 'w3662793');
   const meadow = field ? centerOfRecord(field) : data.landmarks.find(p => p.id === 'school-field');
   const frames = {};
   for (const record of data.buildings) {
-    const exterior=mappedExteriors.get(record.id);
+    const exterior=mappedExterior(record);
     const kind=exterior?.kind ?? MODELS.get(record.id);
     if (!kind) continue;
     const ring=ringOf(record.r[0]), frame=frameOf(ring);
@@ -59,10 +68,9 @@ function drawLandmarks(scene, data, terrain) {
       continue;
     }
     let angle=frame.angle;
-    // The gable front and pavilion veranda face the playing field.
-    const frontIsPositiveZ=kind === 'school-house';
+    // The timber pavilion veranda faces the playing field.
     const fieldDirection = -(meadow.x-frame.x)*Math.sin(angle)+(meadow.z-frame.z)*Math.cos(angle);
-    if (frontIsPositiveZ && fieldDirection<0 || kind==='pavilion' && fieldDirection>0) angle+=Math.PI;
+    if (kind==='pavilion' && fieldDirection>0) angle+=Math.PI;
     const group=new THREE.Group();
     group.name=record.id+' '+kind;
     const art=makeArt(group);
@@ -71,28 +79,9 @@ function drawLandmarks(scene, data, terrain) {
     scene.add(group);
     group.position.set(frame.x,base,frame.z);
     group.rotation.y=-angle;
-    const depth = kind==='school-house' ? Math.min(frame.width,15) : frame.width;
-    const modelSizes={
-      'school-house':[54,19.2,1], pavilion:[24,15,1], 'tower-view':[10.4,10.4,1.15],
-    };
-    const [modelLength,modelWidth,sy]=modelSizes[kind];
-    group.scale.set(frame.length/modelLength,sy,depth/modelWidth);
-    if (kind==='school-house') {
-      // Blomfield's riverside range sits in front of a deeper, irregular rear wing.
-      const offset=(frame.width-depth)/2;
-      group.position.x-=Math.sin(angle)*offset;
-      group.position.z+=Math.cos(angle)*offset;
-      const bb=new BuildingBuilder();
-      bb.addBuilding({...record,h:9.5,c:'#bbab90',rc:'#59656b',w:1,rs:0});
-      for(let i=0;i<bb.p.length;i+=3) {
-        bb.p[i+1]=bb.p[i+1]===0 ? Math.min(base,terrain.height(bb.p[i],bb.p[i+2])-.12) : base+bb.p[i+1];
-      }
-      const wing=new THREE.Mesh(bb.geometry(),makeBuildingMaterial());
-      wing.name='School House rear wing';
-      wing.castShadow=wing.receiveShadow=true;
-      scene.add(wing);
-    }
-    frames[kind]={...frame,angle, modelX:group.position.x,modelZ:group.position.z};
+    const [modelLength,modelWidth]=kind==='pavilion' ? [24,15] : [10.4,10.4];
+    group.scale.set(frame.length/modelLength,kind==='pavilion'?1:1.15,frame.width/modelWidth);
+    frames[kind]={...frame,angle};
   }
   return frames;
 }
@@ -193,14 +182,15 @@ function dressField(art, worldData, terrain) {
 }
 
 function titleViews(frames,bridges,landmarks,buildings,terrain) {
-  const house=frames['school-house'],tower=frames['tower-view'];
+  const house=frames['school-house'];
   const crossing=bridges.find(b=>b.white);
   const field=landmarks.find(p=>p.id==='school-field');
   const bridgeStop=landmarks.find(p=>p.id==='white-bridges');
   const science=centerOfRecord(buildings.find(b=>b.id==='w130878463'));
-  const nx=-Math.sin(house.angle),nz=Math.cos(house.angle);
-  const tx=Math.cos(house.angle),tz=Math.sin(house.angle);
-  const hx=house.modelX,hz=house.modelZ;
+  const facing=((field.x-house.x)*-Math.sin(house.angle)+(field.z-house.z)*Math.cos(house.angle))>=0?1:-1;
+  const nx=-Math.sin(house.angle)*facing,nz=Math.cos(house.angle)*facing;
+  const tx=nz,tz=-nx;
+  const hx=house.x,hz=house.z;
   // The opening orbit starts above the playing field, with the two footbridges leading
   // across the river towards School House. Clear every mapped roof through a full turn.
   const ox=Math.round(crossing.x-28), oz=Math.round(crossing.z+112);
@@ -223,8 +213,9 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'School House & the Cherwell',eye:[ox,height,oz],target:point(focusX,7,focusZ),fov:53},
     {name:'The White Bridges',id:'white-bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18),
       arrival:[bridgeStop.x,bridgeStop.z],lookAt:[hx,hz]},
-    {name:'School Field',eye:point(field.x-57,36,field.z+65),target:point((tower.x+field.x)/2,12,(tower.z+field.z)/2)},
+    destinationView('school-field',[field.x-36,15,field.z+23],[field.x+52,5.8,field.z+15],.12),
     destinationView('big-school',[22,18,11],[25,5,47]),
+    destinationView('quincentenary',[73.4,12.6,105],[86.3,4.8,132.8],.07),
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
       arrival:[3,35.5],lookAt:[37,-1]},
     destinationView('school-car-park',[-21,18,133],[9,1,145]),
@@ -241,7 +232,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
 }
 
 export function createWorld(scene,data,options={}) {
-  const selected=data.buildings.filter(b=>!MODELS.has(b.id) && !mappedExteriors.has(b.id)
+  const selected=data.buildings.filter(b=>!MODELS.has(b.id) && !mappedExterior(b)
     && b.id!==HILDAS_PAVILION_ID && b.id!==BOTANIC_GATEWAY_ID);
   const city=new City({...data,buildings:selected,areas:data.areas.filter(a=>!isSeasonalPitch(a))},options);
   scene.add(city.group);
@@ -261,13 +252,15 @@ export function createWorld(scene,data,options={}) {
   const cottageFront=drawCowleyCottageFrontage(scene,data,terrain);
   const botanic=drawBotanicFrontage(scene,data,terrain,bridges);
   dressField(landscape,data,terrain);
+  drawSchoolFieldEdges(landscape,data,terrain);
+  const quinnBeds=drawQuinnBeds(landscape,data,terrain);
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
     .flatMap(b=>b.id===ANNIVERSARY_ID ? anniversaryGroundPolygons(b) : [b.r.map(ringOf)]);
   const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,
-    ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles]), river=new Footprints(water);
+    ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};

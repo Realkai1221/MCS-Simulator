@@ -1,7 +1,6 @@
 // Building masses, gables, mullioned windows and roof furniture are drawn in game metres.
-const schoolStone = '#b6a589', wingStone = '#bbaa8d', stone = '#e1cfaa', slate = '#526069';
+const schoolStone = '#b6a589', stone = '#e1cfaa', slate = '#526069';
 const glass = ['#536b72','#587780','#6b848b','#455e67','#74909a'];
-const metal = '#3c5053';
 
 export function drawBuildingModel(art, kind) {
   const { box, add, beam, surface } = art;
@@ -25,15 +24,6 @@ export function drawBuildingModel(art, kind) {
     box(x,top,z,w,.22,.26,'#4b5354');
     for(const zz of [a,b]) box(x,y,zz,w,.19,.24,'#584b43');
   }
-  function gableFront(x,z,w,d,y,rise,col=wingStone) {
-    const l=x-w/2, r=x+w/2, a=z-d, t=y+rise;
-    surface([[l,y,z],[x,t,z],[r,y,z]],col,'rubble');
-    surface([[l-.27,y-.14,z+.28],[x,t+.1,z+.28],[x,t+.1,a],[l-.27,y-.14,a]],slate,'slate');
-    surface([[x,t+.1,z+.28],[r+.27,y-.14,z+.28],[r+.27,y-.14,a],[x,t+.1,a]],slate,'slate');
-    beam([l-.17,y,z+.31],[x,t+.19,z+.31],.27,.32,stone);
-    beam([x,t+.19,z+.31],[r+.17,y,z+.31],.27,.32,stone);
-    box(x,t+.45,z+.29,.25,.67,.3,stone);
-  }
   function chimney(x,z,y) {
     box(x,y+1.65,z,1.47,3.3,1.03,'#ac7058',null,'masonry');
     box(x,y+3.18,z,1.67,.33,1.24,stone);
@@ -42,77 +32,7 @@ export function drawBuildingModel(art, kind) {
       add('round',x+dx,y+4.18,z,.29,.17,.29,'#a9694f');
     }
   }
-  function cupola(x,z,y) {
-    box(x,y,z,3.75,.48,3.75,stone);
-    box(x,y+1.35,z,3,2.5,3,'#ccbc99');
-    for (let side=0;side<4;side++) {
-      const a=side*Math.PI/2, c=Math.cos(a), s=Math.sin(a);
-      const fx=x+s*1.55, fz=z+c*1.55;
-      const faceRot=[Math.PI*.5,a,0,'YXZ'];
-      add('disc',fx,y+1.25,fz,.89,.1,.89,metal,faceRot);
-      add('disc',fx+s*.07,y+1.25,fz+c*.07,.74,.08,.74,'#e9dfc6',faceRot);
-      const p=(u,v)=>[fx+c*u+s*.14,y+1.25+v,fz-s*u+c*.14];
-      for(let i=0;i<12;i++) {
-        const rad=i*Math.PI/6;
-        beam(p(Math.sin(rad)*.59,Math.cos(rad)*.59),p(Math.sin(rad)*.67,Math.cos(rad)*.67),.035,.036,metal);
-      }
-      beam(p(0,0),p(-.38,.18),.065,.065,metal); beam(p(0,0),p(.12,.5),.06,.06,metal);
-    }
-    box(x,y+2.7,z,3.5,.33,3.5,stone);
-    add('hex',x,y+3.38,z,1.22,1.2,1.22,'#424f4f');
-    for (const dx of [-1,1]) for (const dz of [-1,1]) box(x+dx,y+3.43,z+dz,.25,1.4,.25,stone);
-    add('cone',x,y+4.13,z,1.95,.6,1.95,'#515d59');
-    add('crown',x,y+4.8,z,1.18,1.05,1.18,'#697773');
-    add('cone',x,y+5.85,z,.67,1.65,.67,'#52635f');
-    box(x,y+7.1,z,.085,1.4,.085,'#414e4d');
-    box(x+.25,y+7.52,z,.8,.13,.09,'#b69a62');
-  }
-  if (kind === 'school-house') {
-    const x=0,z=0,w=54,d=15,h=12.2;
-    box(x,h/2,z,w,h,d,schoolStone,null,'rubble');
-    box(x,.45,z,w+.4,.85,d+.4,'#bdac91',null,'masonry');
-    for(const y of [4.1,8.13,12.06]) box(x,y,z,w+.4,.20,d+.4,stone);
-    for(const side of [-1,1]) {
-      box(x,11.80,z+side*(d/2+.22),w+.60,.14,.32,'#514f43');
-      for(const dx of [-23,10.7,23]) {
-        const pipeZ=z+side*(d/2+.30);
-        add('round',x+dx,5.86,pipeZ,.075,11.37,.075,metal);
-        for(const y of [1.1,4.35,8.35]) box(x+dx,y,pipeZ,.20,.065,.19,'#686759');
-      }
-    }
-    roofX(x,z,w+1.2,d+1.2,h,5.9);
-    for(const dx of [-25,-20,-14,-7.6,-3.8,3.8,7.6,14,20,25]) {
-      for(const side of [-1,1]) for(const [i,y] of [2.18,6.08,10.12].entries())
-        windowAt(x+dx,y,z+side*(d/2+.12),2.4,2.45,side===1?0:Math.PI,3,i+Math.floor(dx));
-    }
-    // Three front projections break up the long slate ridge and give the formation its silhouette.
-    for (const [i,dx] of [-18,0,18].entries()) {
-      const bx=x+dx, width=i===1?8.7:7.6, depth=i===1?4.05:3, bz=z+d/2+depth;
-      box(bx,h/2,bz-depth/2,width,h,depth,wingStone,null,'rubble');
-      for(const y of [4.1,8.13]) box(bx,y,bz-depth/2,width+.23,.2,depth+.32,stone);
-      gableFront(bx,bz,width,11.3,h,i===1?5.9:4.8);
-      for(const y of [6.14,10.15]) windowAt(bx,y,bz+.1,width*.64,2.55,0,4,i);
-      windowAt(bx,13.62,bz+.1,width*.33,1.67,0,2,i+1);
-      if(i===1) {
-        box(bx,2.05,bz+.15,3.71,4.1,.36,stone);
-        box(bx,1.82,bz+.37,3.05,3.65,.18,'#634d41');
-        for(const off of [-.71,.71]) {
-          box(bx+off,2.52,bz+.5,.95,1.42,.08,'#4a6264');
-          box(bx+off,1.18,bz+.5,.95,.75,.08,'#79604b');
-        }
-        box(bx,.11,bz+1,4.25,.22,1.5,'#d4c2a3');
-      } else windowAt(bx,2.19,bz+.1,width*.64,2.55,0,4,i+2);
-      for(const scale of [-1,1]) for(let level=0;level<9;level++)
-        box(bx+scale*(width*.5-.2),.98+level*1.38,bz+.09,.47,.46,.27,stone);
-    }
-    for(const s of [-1,1]) {
-      for(const oz of [-4.4,0,4.4]) for(const y of [2.18,6.08,10.12])
-        windowAt(x+s*w/2,y,z+oz,2.35,2.45,s*Math.PI/2,3,Math.floor(oz));
-      for(const dx of [-19,-4,13]) chimney(x+dx,z+s*3.5,15.15);
-    }
-    cupola(x+.05,z,18.2);
-
-  } else if (kind === 'pavilion') {
+  if (kind === 'pavilion') {
     // The field pavilion faces the river and playing field, with a shallow timber veranda.
     const px=0,pz=0,pw=24,pd=11;
     box(px,2.25,pz,pw,4.5,pd,'#d8c7a5');
@@ -161,4 +81,5 @@ export function drawBuildingModel(art, kind) {
 }
 
 // Keep the existing exterior-builder entry point used by the Oxford world.
+export {SCHOOL_HOUSE_ID,drawSchoolHouse} from './school-house.js';
 export {drawBigSchool as drawAssemblyHall} from './big-school.js';

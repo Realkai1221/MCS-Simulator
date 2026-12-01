@@ -22,6 +22,7 @@ export function makeArt(scene) {
   const materials = {
     plain: new THREE.MeshLambertMaterial({ flatShading: true }),
     masonry: new THREE.MeshLambertMaterial({ flatShading: true }),
+    brick: new THREE.MeshLambertMaterial({ flatShading: true }),
     rubble: new THREE.MeshLambertMaterial({ flatShading: true }),
     slate: new THREE.MeshLambertMaterial({ flatShading: true }),
     timber: new THREE.MeshLambertMaterial(),
@@ -40,7 +41,7 @@ export function makeArt(scene) {
       float visibility = 1.0-smoothstep(.2,.85,max(fwidth(cell.x),fwidth(cell.y)));
       return 1.0 + visibility*(contrast*(artHash(floor(cell))-.5)+.1*max(mortar.x,mortar.y));
     }`;
-  for (const kind of ['masonry', 'rubble', 'slate', 'grass','water','timber','glass']) {
+  for (const kind of ['masonry', 'brick', 'rubble', 'slate', 'grass','water','timber','glass']) {
     const material = materials[kind];
     material.customProgramCacheKey = () => 'mcs-surface-' + kind;
     material.onBeforeCompile = shader => {
@@ -56,6 +57,11 @@ export function makeArt(scene) {
         vec3 n=abs(normalize(cross(dFdx(artPos),dFdy(artPos))));
         vec2 uv=n.y>.7?artPos.xz:(n.x>n.z?artPos.zy:artPos.xy);
         diffuseColor.rgb *= laidCourse(uv,vec2(.54,.23),.16);`;
+      else if (kind === 'brick') effect = `
+        vec3 n=normalize(cross(dFdx(artPos),dFdy(artPos)));
+        vec2 along=vec2(n.z,-n.x);
+        vec2 uv=abs(n.y)>.7?artPos.xz:vec2(dot(artPos.xz,along),artPos.y);
+        diffuseColor.rgb *= laidCourse(uv,vec2(.225,.075),.24);`;
       else if (kind === 'rubble') effect = `
         vec3 n=abs(normalize(cross(dFdx(artPos),dFdy(artPos))));
         vec2 uv=n.y>.7?artPos.xz:(n.x>n.z?artPos.zy:artPos.xy);
@@ -140,7 +146,7 @@ export function makeArt(scene) {
       mat.vertexColors=true; mat.side=THREE.DoubleSide;
       const mesh = new THREE.Mesh(geo,mat);
       mesh.name='Campus '+key+' surfaces';
-      mesh.castShadow=key==='slate'||key==='masonry'||key==='rubble'; mesh.receiveShadow=true;
+      mesh.castShadow=key==='slate'||key==='masonry'||key==='rubble'||key==='brick'; mesh.receiveShadow=true;
       scene.add(mesh);
     }
   }

@@ -20,6 +20,8 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 
 ## Explore
 
+- **Quincentenary Building.** From the school forecourt you can see both of the Quinn’s brick gables. The drawing puts the two ridges about 8.2 and 8.5 m above ground. Along Iffley Road, single and paired rooflights sit in the long street-facing pitch. [Visit the Quinn](https://mcs-simulator.pages.dev/#quincentenary) · [Elevation and survey notes](data/quincentenary.md)
+
 - **The Plain and Cowley Place.** Start at the Cowley Place zebra crossing and head towards the roundabout or follow the pavement south to the school entrance. The street geometry uses mapped crossings and measured carriageway widths around the school. [Explore The Plain](https://mcs-simulator.pages.dev/#the-plain) · [School transport statement, existing conditions](https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n371q34a42u6wi84.pdf#page=10)
 - **East Oxford houses.** The two-storey red cottages on Cowley Road give way to four taller houses and a longer yellow-brick terrace. Sash windows sit in real recesses, with projecting sills, slate courses and reviewed ridge stacks. The Cape of Good Hope marks the fork with Iffley Road. [Walk along Cowley Road](https://mcs-simulator.pages.dev/#cowley-road) · [See the source measurements](data/east-oxford-houses.md)
 - **Garden boundaries.** Visit the paired stone cottages on Cowley Road to see their low wall and ironwork, or follow the High Street railings towards the carved Danby Gateway. [Cottage railings](https://mcs-simulator.pages.dev/#cowley-cottages) · [Botanic Garden approach](https://mcs-simulator.pages.dev/#danby-gate)

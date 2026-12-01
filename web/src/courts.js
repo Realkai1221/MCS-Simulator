@@ -6,10 +6,33 @@ import {SportsNet} from './sports-net.js';
 export function drawMilhamFord(scene, art, data, ground) {
   const venue = data.mapFeatures?.find(f => f.id === 'milham-ford');
   const ids = new Set(venue?.courtIds);
-  return drawTennisCourts(scene,art,data.areas.filter(a=>ids.has(a.id)),ground,'Milham Ford',false);
+  return drawTennisCourts(scene,art,data.areas.filter(a=>ids.has(a.id)),ground,'Milham Ford',false,{ballStops:true});
 }
 
-export function drawTennisCourts(scene,art,courts,ground,venue,grass) {
+// Freestanding practice equipment. Dimensions are illustrative. Each screen
+// sits behind its own baseline, with room on both sides to walk around it.
+function drawBallStop(netting,art,at,u) {
+  const half=4, steel='#425d54', bottom=.15, top=2.65;
+  for(const v of [-half,0,half]) {
+    art.beam(at(u,v,.04),at(u,v,top+.045),.075,.075,steel);
+  }
+  for(const v of [-half,0]) {
+    const a=at(u,v,bottom), b=at(u,v+half,bottom), c=at(u,v+half,top), d=at(u,v,top);
+    netting.panel(a,b,c,d,.065,'#435e53',true);
+    art.beam(a,b,.046,.046,steel);
+    art.beam(d,c,.065,.065,steel);
+  }
+  for(const end of [-half,half]) {
+    art.beam(at(u-.33,end,.075),at(u+.33,end,.075),.085,.075,steel);
+  }
+  // The low stabilising feet project either side of the thinner screen.
+  const edge=[[-half-.05,.33],[-half+.05,.33],[-half+.05,.07],
+    [half-.05,.07],[half-.05,.33],[half+.05,.33]];
+  const corner=(v,depth)=>{const [x,,z]=at(u+depth,v,0);return [x,z];};
+  return [[...edge.map(([v,depth])=>corner(v,depth)),...edge.reverse().map(([v,depth])=>corner(v,-depth))]];
+}
+
+export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=false}={}) {
   const netting = new SportsNet(), barriers = [];
   for (const court of courts) {
     const frame = frameOf(ringOf(court.r[0])), l = frame.length/2, w = frame.width/2;
@@ -44,6 +67,7 @@ export function drawTennisCourts(scene,art,courts,ground,venue,grass) {
       const [x,,z] = at(u,v,0);
       return [x,z];
     })]);
+    if (ballStops) barriers.push(drawBallStop(netting,art,at,(s>=0?1:-1)*(l+5.7)));
   }
   netting.finish(scene,venue+' tennis nets');
   return barriers;
