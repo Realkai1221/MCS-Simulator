@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import test from 'node:test';
-import {decodeTerrain, foundation} from '../web/src/terrain.js';
+import {decodeTerrain, flatTerrain, foundation} from '../web/src/terrain.js';
 
 const page=new URL('../web/index.html',import.meta.url);
 const files=JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
@@ -14,6 +14,7 @@ const THREE=await import('three');
 const {createWorld}=await import('../web/src/world.js');
 const {bridgePoint}=await import('../web/src/world-data.js');
 const {IFFLEY_MODELS}=await import('../web/src/iffley-buildings.js');
+const {drawBigSchoolForecourt}=await import('../web/src/big-school-forecourt.js');
 const {ringOf}=await import('../web/src/geom.js');
 const {christChurchPitches}=await import('../web/src/football-pitches.js');
 const {frameOf}=await import('../web/src/world-data.js');
@@ -170,4 +171,96 @@ test('Christ Church pavilion has the surveyed roof profile and open balconies to
   assert.ok(world.collides(-51,302.2));
   const grass = front(13.6,0,-1.2);
   assert.equal(world.collides(grass.x,grass.z),false);
+});
+
+// Survey PD-0020, rising from each forecourt to its upper landing in game metres.
+const bigSchoolFlights = [
+  {side:'Science passage', bottom:[30.11,59.58], top:[31.65,58.65], rise:.86, bottomODN:59.78},
+  {side:'Cowley Place', bottom:[8.93,56.90], top:[9.47,54.83], rise:.89, bottomODN:59.74},
+];
+function flightPoint({bottom,top},fraction,offset=0) {
+  const dx=top[0]-bottom[0], dz=top[1]-bottom[1], run=Math.hypot(dx,dz);
+  return [bottom[0]+fraction*dx-offset*dz/run, bottom[1]+fraction*dz+offset*dx/run];
+}
+
+test('Big School’s two six-riser approaches have visible treads at the player’s feet', () => {
+  const paving = scene.getObjectByName('Big School walkable paving');
+  const ground = scene.getObjectByName('Oxford survey terrain');
+  assert.ok(paving && ground);
+  const ray = new THREE.Raycaster();
+  const down = new THREE.Vector3(0,-1,0);
+  function topAt(mesh,x,z) {
+    ray.set(new THREE.Vector3(x,25,z),down);
+    return ray.intersectObject(mesh)[0]?.point.y;
+  }
+
+  for (const flight of bigSchoolFlights) {
+    const {side,rise}=flight;
+    const point=(t,v)=>flightPoint(flight,t,v);
+    const low=world.heightAt(...point(-.08));
+    // The coarser ground model raises the lower approach by up to 0.3 m.
+    assert.ok(Math.abs(low+metadata.datumODN-flight.bottomODN)<.34,side+' surveyed lower landing');
+    let first, previous=low;
+    for (let i=0;i<6;i++) {
+      const [x,z]=point((i+.5)/6);
+      const y=world.heightAt(x,z);
+      assert.equal(world.collides(x,z),false,side+' clears the player');
+      if (i===0) {
+        first=y;
+        assert.ok(y-low>.08 && y-low<.20,side+' reachable first riser');
+      } else {
+        assert.ok(Math.abs(y-previous-rise/6)<.015,side+' riser '+(i+1));
+      }
+      for (const [t,v] of [[.25,0],[.75,-.35],[.75,.35]]) {
+        const [px,pz]=point((i+t)/6,v);
+        assert.ok(Math.abs(world.heightAt(px,pz)-y)<.01,side+' level tread '+(i+1));
+        assert.ok(Math.abs(topAt(paving,px,pz)-y)<.01,side+' visible tread '+(i+1));
+        assert.ok(topAt(ground,px,pz)<y,side+' terrain clears tread '+(i+1));
+      }
+      previous=y;
+    }
+    const landing=world.heightAt(...point(1.05));
+    // Five intervals separate the centres of six treads. Measure the flight
+    // independently of the small gradients on the connecting paved landings.
+    assert.ok(Math.abs((previous-first)*6/5-rise)<.025,side+' surveyed six-riser climb');
+    assert.ok(Math.abs(landing-previous)<.025,side+' joins upper landing');
+    assert.ok(Math.abs(topAt(paving,...point(1.05))-landing)<.01,side+' visible upper landing');
+  }
+  assert.equal(world.collides(8.30,55.63),true,'freestanding handrail guards the Cowley flight');
+  // The surveyed concrete ramp is 6 m long and runs beside the western flight.
+  const ramp=t=>[6.17+(7.76-6.17)*t,59.42+(53.63-59.42)*t];
+  const lo=world.heightAt(...ramp(.1)), hi=world.heightAt(...ramp(.9));
+  const grade=(hi-lo)/(.8*Math.hypot(7.76-6.17,53.63-59.42));
+  assert.ok(grade>.10 && grade<.16,'sloping concrete ramp');
+  for (const t of [.1,.3,.5,.7,.9]) {
+    const p=ramp(t), y=world.heightAt(...p);
+    assert.equal(world.collides(...p),false,'concrete ramp clears the player');
+    assert.ok(Math.abs(y-(lo+(hi-lo)*(t-.1)/.8))<.035,'continuous ramp grade');
+    assert.ok(Math.abs(topAt(paving,...p)-y)<.01,'visible concrete ramp');
+    assert.ok(topAt(ground,...p)<y,'terrain clears the ramp');
+  }
+  for (const [x,z] of [[12.68,60.8],[13.10,63.77]]) {
+    assert.ok(topAt(paving,x,z)>topAt(ground,x,z),'flags clear the coarse terrain in the 1928 passage');
+  }
+  // Locate the join on the rendered public pavement across both street layouts.
+  const joinX=data.roads.find(r=>r.id==='w89477744').street ? 2.54 : 3.79;
+  const edge=topAt(paving,joinX,60.15);
+  ray.set(new THREE.Vector3(joinX,edge+.15,60.15),down);
+  const sidewalk=ray.intersectObject(scene.children[0],true).find(hit=>hit.object!==ground);
+  assert.ok(sidewalk && Math.abs(edge-sidewalk.point.y)<.07,'flagged approach meets the Cowley Place pavement');
+  for (const [x,z] of [[24,48],[-3,60]]) {
+    assert.equal(topAt(paving,x,z),undefined,'forecourt stays outside the hall and carriageway');
+    assert.equal(world.heightAt(x,z),terrain.height(x,z));
+  }
+});
+
+test('Big School’s landings also rise from the fallback terrain', () => {
+  const localScene = new THREE.Scene();
+  const {heightAt:floor} = drawBigSchoolForecourt(localScene,data,flatTerrain);
+  for (const flight of bigSchoolFlights) {
+    const low=floor(...flightPoint(flight,-.08)), high=floor(...flightPoint(flight,1.05));
+    assert.ok(low>=0 && low<.4 && Math.abs(high-low-flight.rise)<.04,flight.side+' rise on level ground');
+  }
+  assert.equal(floor(24,48),undefined);
+  assert.equal(floor(-3,60),undefined);
 });
