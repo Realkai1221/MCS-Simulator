@@ -80,6 +80,33 @@ for (const [name, samples] of Object.entries(checkpoints)) {
   });
 }
 
+test('Iffley Road sees the hipped laboratory end and recessed glazing beside the Science Block brickwork', () => {
+  const group=makeModel(data.buildings.find(b=>b.id==='w130878463'));
+  const road=new THREE.Vector3(26.2,0,45.3).normalize();
+  const inward=new THREE.Vector3(-road.z,0,road.x);
+  function roof(u,v) {
+    const eye=new THREE.Vector3(56.4,20,61.6).addScaledVector(road,u).addScaledVector(inward,v);
+    return new THREE.Raycaster(eye,down).intersectObject(group,true)[0];
+  }
+  const lower=roof(.65,5.3),top=roof(5.65,5.3);
+  assert.ok(lower.point.y>3.5 && lower.point.y<3.9 && top.point.y-lower.point.y>1.7);
+  assert.equal(roof(1.75,3.45).object.name,'Campus glass surfaces');
+  assert.equal(roof(7.05,1.36).object.name,'Campus glass surfaces');
+  assert.equal(roof(7.05,2.60).object.name,'Campus glass surfaces');
+  assert.equal(roof(7.05,1.99).object.name,'Campus plain surfaces');
+
+  const along=new THREE.Vector3(8.4,0,14.5).normalize(),normal=new THREE.Vector3(-along.z,0,along.x);
+  function wall(s,y) {
+    const eye=new THREE.Vector3(37.4,y,56.5).addScaledVector(along,s).addScaledVector(normal,-1);
+    return new THREE.Raycaster(eye,normal).intersectObject(group,true)[0];
+  }
+  const brick=wall(4,5.7),window=wall(10,5.7),redPanel=wall(14.7,5.7);
+  assert.equal(brick.object.name,'Campus brick surfaces');
+  assert.equal(window.object.name,'Campus glass surfaces');
+  assert.equal(redPanel.object.name,'Campus plain surfaces');
+  assert.ok(window.distance-brick.distance>.10 && window.distance-brick.distance<.16);
+});
+
 test('the six Richard Record arcade bays are open in front of the recessed glazing', () => {
   const record = data.buildings.find(b => b.id === 'w708451828');
   const group = makeModel(record);

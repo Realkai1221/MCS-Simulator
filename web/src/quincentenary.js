@@ -4,7 +4,7 @@ import {ringArea,ringOf} from './geom.js';
 
 export const QUINN_ID='w130878971';
 const brick='#b39069', reveal='#826244', joinery='#713f41', glass='#71909c';
-const roof='#605952', gutter='#434442', cill='#ad967e';
+const roof='#63676c', gutter='#414548', cill='#ad967e';
 
 // Cross-sections in metres above the footprint's 60.042 m ODN terrain foundation.
 // The drawing registers the long street pitch to the mapped eave. The EA survey
@@ -57,28 +57,40 @@ export function drawQuincentenary(art,record) {
     mainReturn,wingSouth,southValley,northValley,wingNorth,mainNorth],roadCrest,roadHeight);
   pitch([northValley,southValley,wingSouth,gardenSouth,gardenNorth,wingNorth],courtCrest,courtHeight);
 
-  // Flush rooflights follow the uneven pattern in the existing roof plan.
+  // The road elevation has paired lights and singles in a common band of
+  // grey slate. Each sash stands slightly proud of its folded flashing.
   function rooflight(u,v,width,depth,height) {
-    function pane(w,d,lift,colour,material) {
-      art.surface([[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>{
+    function rectangle(w,d,lift) {
+      return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>{
         const t=v+z*d/2; return pt(u+x*w/2,height(t)+lift,t);
-      }),colour,material);
+      });
     }
-    pane(width+.11,depth+.10,.035,gutter);
-    pane(width,depth,.052,glass,'glass');
+    const kerb=rectangle(width+.10,depth+.10,.032);
+    const frame=rectangle(width,depth,.11);
+    art.surface(rectangle(width+.19,depth+.24,.024),'#858989');
+    for(let i=0;i<4;i++) {
+      const j=(i+1)%4;
+      art.surface([kerb[i],kerb[j],frame[j],frame[i]],gutter);
+    }
+    art.surface(frame,'#525c61');
+    art.surface(rectangle(width-.075,depth-.09,.12),'#8295a3','glass');
   }
-  for(const u of [1.58,2.96,5.47,6.78,10.36,15.61,18.64,19.96,22.37,23.82])
-    rooflight(u,2.35,.90,.98,roadHeight);
+  // PD-0300 shows the five northern lights in elevation. Register these
+  // fractions to the mapped northern eave. The roof plan supplies the five
+  // lights south of the recess, with a single at its uphill end.
+  for(const u of [1.36,2.50,4.81,5.95,9.48,15.61,18.64,19.83,22.52,23.75])
+    rooflight(u,3.34,1.00,.90,roadHeight);
   rooflight(10.05,14.36,.88,.87,courtHeight);
   for(const [p,q,v,y] of [[streetNorth[0],streetSouth[0],roadCrest,roadPeak],
     [wingNorth[0],wingSouth[0],courtCrest,courtPeak]])
     art.beam(pt(p,y+.02,v),pt(q,y+.02,v),.12,.12,'#6f6357');
   art.beam(pt(northValley[0],roadHeight(valley),valley),pt(southValley[0],roadHeight(valley),valley),.10,.17,gutter);
 
-  function elevation(start,end,height,crest,windows) {
+  function elevation(start,end,height,crest,windows,eaveBays) {
     const du=end[0]-start[0], dv=end[1]-start[1], len=Math.hypot(du,dv);
     const tu=du/len, tv=dv/len;
-    const on=(s,y,out=0)=>pt(start[0]+tu*s+tv*out,y,start[1]+tv*s-tu*out);
+    const setback=eaveBays ? .22 : 0;
+    const on=(s,y,out=0)=>pt(start[0]+tu*s+tv*(out-setback),y,start[1]+tv*s-tu*(out-setback));
     const top=s=>height(start[1]+s*tv);
     const panel=(u0,u1,y0,y1,offset,colour,mat)=>
       art.surface([on(u0,y0,offset),on(u1,y0,offset),on(u1,y1,offset),on(u0,y1,offset)],colour,mat);
@@ -96,7 +108,7 @@ export function drawQuincentenary(art,record) {
         low=o.head;
       }
       art.surface([on(left,low),on(right,low),on(right,top(right)),on(left,top(left))],brick,'brick');
-      art.beam(on(left,top(left),.06),on(right,top(right),.06),.135,.14,gutter);
+      if(!eaveBays)art.beam(on(left,top(left),.06),on(right,top(right),.06),.135,.14,gutter);
     }
     for(const {left:L,right:R,sill:B,head:T} of openings) {
       const D=-.11;
@@ -111,6 +123,23 @@ export function drawQuincentenary(art,record) {
       face([[L-.08,B,.065],[R+.08,B,.065],[R+.08,B+.035,D],[L-.08,B+.035,D]],cill);
       panel(L-.08,R+.08,B-.065,B,.065,cill);
     }
+    if(eaveBays) {
+      // The north-east elevation shows three broad panels between slender
+      // uprights beneath a continuous eave. The central panel holds a sash.
+      // Draw the soffit and end returns to close the shallow shadow recess.
+      const lip=setback+.13;
+      face([[0,top(0)+.015,setback],[len,top(len)+.015,setback],
+        [len,top(len)-.075,lip],[0,top(0)-.075,lip]],roof,'slate');
+      face([[0,top(0)-.18,lip],[len,top(len)-.18,lip],[len,top(len)-.18,0],[0,top(0)-.18,0]],'#9a8f7d');
+      face([[0,top(0)-.075,lip],[len,top(len)-.075,lip],[len,top(len)-.18,lip],[0,top(0)-.18,lip]],gutter);
+      for(const s of [0,len])
+        face([[s,-.32,0],[s,-.32,setback],[s,top(s),setback],[s,top(s),0]],brick,'brick');
+      for(const t of [.017,.33,.675,.983]) {
+        const s=len*t;
+        art.beam(on(s,-.23,setback),on(s,top(s)-.10,setback),.12,.14,'#978d7e');
+      }
+      for(const y of [.73,.83])art.beam(on(0,y,.05),on(len,y,.05),.08,.055,'#a39786');
+    }
   }
 
   // The northwest drawing gives the offset ground-floor window and the
@@ -122,14 +151,14 @@ export function drawQuincentenary(art,record) {
     courtyard.push([s,3.64,2.84,1.50],[s,1.02,2.78,1.56]);
   }
   const panels=[
-    [[4.4,.85,2.70,1.43],[8.55,.85,2.68,1.43]],[],[[1.73,3.26,2.45,1.30]],[],
+    [[5.47,1.24,3.35,1.31]],[],[[1.73,3.58,2.86,1.80]],[],
     [[2.8,.85,2.70,1.43],[7.57,.85,2.70,1.43]],[[4.85,1.04,2.85,1.55],[6.87,4.06,2.84,1.54]],
     [],[[3.12,1.05,2.72,1.57],[3.12,3.73,2.70,1.48]],courtyard,courtGable,[],
     roadWindows(Math.hypot(mainNorth[0]-streetNorth[0],mainNorth[1]-streetNorth[1])),
   ];
   for(let n=0;n<local.length;n++) {
     const rear=n===7 || n===8 || n===9;
-    elevation(local[n],local[(n+1)%local.length],rear?courtHeight:roadHeight,rear?courtCrest:roadCrest,panels[n]);
+    elevation(local[n],local[(n+1)%local.length],rear?courtHeight:roadHeight,rear?courtCrest:roadCrest,panels[n],n===0 || n===4);
   }
   // Where the shorter gables project past the valley, only their upper cheek
   // shows above the neighbouring roof. The outer walls continue to grade.

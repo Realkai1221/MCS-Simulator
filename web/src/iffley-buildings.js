@@ -6,6 +6,8 @@
 // Roof sections use the 2020 Oxford survey, Environment Agency 2022 LiDAR composites.
 // © Environment Agency copyright and/or database right 2022. Open Government Licence v3.0.
 import { drawChristChurchPavilion } from './christ-church-pavilion.js';
+import { drawMusicFrontage } from './music-school-frontage.js';
+import { drawNorthLabRoof, drawScienceSetback } from './science-street.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { ringArea, ringOf } from './geom.js';
 
@@ -296,7 +298,8 @@ function drawScience(art, ring, height, materials) {
   });
   const at = ([u, v], y) => [ring[3][0] + dx*u - dz*v, y*scale, ring[3][1] + dz*u + dx*v];
   const base = 3.12;
-  for (const edge of edges) {
+  for (const [index,edge] of edges.entries()) {
+    if(index===15)continue; // This return has recessed panel-and-glass bays.
     edge.slab(edge.length/2, base*scale/2, -.09, edge.length, base*scale, .18, brick, 'masonry');
     edge.slab(edge.length/2, .14, -.02, edge.length, .28, .12, '#91806b', 'masonry');
   }
@@ -306,7 +309,7 @@ function drawScience(art, ring, height, materials) {
   const across = (front, back, v) => [
     front[0] + (back[0] - front[0]) * (v - front[1]) / (back[1] - front[1]), v
   ];
-  function cover(frontL, frontR, backL, backR, section, color, mat) {
+  function cover(frontL, frontR, backL, backR, section, color, mat, wallStart=frontL) {
     const level = (v) => {
       const i = section.findIndex(([s]) => s >= v);
       if (i <= 0) return section[i === 0 ? 0 : section.length-1][1];
@@ -316,7 +319,7 @@ function drawScience(art, ring, height, materials) {
     const strip = (left, right) => [at(left,level(left[1])), at(right,level(right[1]))];
     const wall = (a,b) => art.surface([at(a,base),at(b,base),at(b,level(b[1])),at(a,level(a[1]))],brick,'masonry');
     let left = frontL, right = frontR;
-    wall(left,right);
+    wall(wallStart,right);
     const stations = section.filter(([v]) => v > Math.max(frontL[1], frontR[1]) + .08 &&
       v < Math.min(backL[1], backR[1]) - .08);
     for (let i=0; i<=stations.length; i++) {
@@ -339,15 +342,13 @@ function drawScience(art, ring, height, materials) {
   const joinV = (plan[0][1] + yardSlope*(roadJoin[0]-plan[0][0])) / (1-yardSlope*endSlope);
   const join = across(plan[13],plan[12],joinV);
   const yardSection = [[13.8,6.32],[19.15,8.44],[24.6,6.30]];
-  cover(plan[15],join,plan[14],plan[13],yardSection,roofTile,'slate');
+  cover(plan[15],join,plan[14],plan[13],yardSection,roofTile,'slate',plan[0]);
+  drawScienceSetback(art,edges[15],scale,6.36);
   const cap = (a,b,width,color) => art.beam(a,b,width,width,color);
   cap(at([plan[15][0],19.15],8.46),at([join[0],19.15],8.46),.15,'#746b61');
 
-  const northLab = [[0,3.26],[3.4,5.57],[14,5.61]];
   const road = (u) => [u,0];
-  const notch = across(plan[0],plan[1],0);
-  cover(plan[3],notch,plan[2],plan[1],northLab,'#687176','plain');
-  cover(notch,roadJoin,plan[0],join,northLab,'#687176','plain');
+  drawNorthLabRoof(art,at,[plan[3],roadJoin,join,plan[0],plan[1],plan[2]],base);
 
   const entrance = [[0,3.34],[3.30,6.48],[9.06,8.86],[17.65,6.65]];
   const connector = [[0,3.30],[3.30,5.57],[9.06,7.36],[17.65,5.46]];
@@ -382,16 +383,15 @@ function drawScience(art, ring, height, materials) {
       cap(corner(u,v0),corner(u,v1),.067,'#9fa7a3');
     }
   }
-  rooflights(8.4,join[0]-.55,2.18,3.02,4.74,5.31,18);
   rooflights(8.4,join[0]-.55,8.05,9.38,5.605,5.63,16);
   rooflights(breakU+.75,plan[4][0]-1.1,3.57,5.14,6.60,7.25,17);
 
-  function lights(edge,u,y,width,h,panes,tint=0) {
-    edge.slab(u,y*scale,.018,width+.12,(h+.12)*scale,.11,frame);
+  function lights(edge,u,y,width,h,panes,tint=0,trim=frame) {
+    edge.slab(u,y*scale,.018,width+.12,(h+.12)*scale,.11,trim);
     edge.slab(u,y*scale,.081,width,h*scale,.057,glass[tint % glass.length],materials.glass);
     for (let i=1;i<panes;i++)
-      edge.slab(u-width/2+i*width/panes,y*scale,.122,.058,h*scale,.055,frame);
-    edge.slab(u,(y+h*.22)*scale,.122,width,.063*scale,.055,frame);
+      edge.slab(u-width/2+i*width/panes,y*scale,.122,.058,h*scale,.055,trim);
+    edge.slab(u,(y+h*.22)*scale,.122,width,.063*scale,.055,trim);
     edge.slab(u,(y-h/2-.08)*scale,.095,width+.20,.105*scale,.24,'#c1b8a4');
   }
   function door(edge,u,width) {
@@ -400,12 +400,14 @@ function drawScience(art, ring, height, materials) {
     edge.slab(u,1.27*scale,.20,.073,2.21*scale,.065,metal);
     edge.slab(u,.96*scale,.20,width-.1,.1*scale,.065,metal);
   }
-  const streetBays=12, spacing=(street.length-2.2)/streetBays;
-  for (let i=0;i<streetBays;i++) {
-    const u=1.1+spacing*(i+.5);
-    lights(street,u,1.91,spacing*.78,1.57,3,i);
-    if (i<6) street.slab(u,.78*scale,.028,spacing*.78,.50*scale,.11,
-      ['#904e43','#4e606c','#a05848'][i%3]);
+  const labPosts=[0,3.8,5.9,11.4,19,23.2,roadJoin[0]], labTrim='#753f40';
+  for (let i=1;i<labPosts.length;i++) {
+    const width=labPosts[i]-labPosts[i-1];
+    lights(street,(labPosts[i]+labPosts[i-1])/2,2.07,width-.18,1.28,Math.max(1,Math.round(width/1.8)),i,labTrim);
+  }
+  const spacing=(street.length-roadJoin[0]-.7)/6;
+  for(let i=0;i<6;i++) {
+    lights(street,roadJoin[0]+.35+spacing*(i+.5),1.91,spacing*.78,1.57,3,i);
   }
   const yard=edges[13], bay=yard.length/9;
   for (let i=0;i<9;i++) {
@@ -415,18 +417,11 @@ function drawScience(art, ring, height, materials) {
     lights(yard,u,4.89,bay*.79,1.98,3,i+2);
     if (i<8) yard.slab((i+1)*bay,3.12*scale,.075,.19,6.24*scale,.31,'#9c8067','masonry');
   }
-  const north=edges[15];
-  for (let i=0;i<4;i++) {
-    const w=north.length/4, u=(i+.5)*w;
-    lights(north,u,1.95,w*.74,1.7,3,i);
-    north.slab(u,3.47*scale,.037,w*.75,1.20*scale,.095,i%2?'#9e5043':'#455865');
-    lights(north,u,4.97,w*.74,1.68,3,i+1);
-  }
   for (const idx of [0,2,11,12,14]) {
     const edge=edges[idx], n=Math.max(1,Math.floor(edge.length/3.4));
     for(let i=0;i<n;i++) {
       const u=(i+.5)*edge.length/n, w=Math.min(2.8,edge.length/n-.65);
-      lights(edge,u,1.82,w,1.62,2,i);
+      lights(edge,u,1.82,w,1.62,2,i,idx===2?labTrim:frame);
       if (idx===11 || idx===12 || idx===14) lights(edge,u,4.80,w,1.70,2,i+1);
     }
   }
@@ -435,7 +430,7 @@ function drawScience(art, ring, height, materials) {
   lights(end,stairU,4.63,stairWidth,2.81,2);
   door(end,stairU,stairWidth);
   end.slab(stairU,2.70*scale,.36,stairWidth+.52,.16,.90,'#b0afa3');
-  for (const idx of [3,13,15]) {
+  for (const idx of [3,13]) {
     const edge=edges[idx], y=idx===3?3.18:6.23;
     edge.slab(edge.length/2,y*scale,.045,edge.length,.16*scale,.18,metal);
     for(const u of [.27,edge.length-.27]) edge.slab(u,y*scale/2,.095,.11,y*scale,.13,metal);
@@ -733,7 +728,7 @@ function drawMusicSchool(art, ring, height, materials) {
   const scale = height / 6;
   const eaves = 3.35 * scale, deck = 5.56 * scale, lantern = 6.19 * scale;
   const brick = '#c6ae8b', fascia = '#656967', trim = '#a9aeaa';
-  const roofing = '#727a80', membrane = '#919798';
+  const membrane = '#919798';
   const at = (i,y) => [ring[i][0],y,ring[i][1]];
   const lerp = (a,b,t) => a.map((n,i) => n + (b[i]-n)*t);
 
@@ -747,22 +742,17 @@ function drawMusicSchool(art, ring, height, materials) {
   const across = (northeast[0]-x0)*sz - (northeast[2]-z0)*sx;
   const southeast = [west[0]+across*sz,deck,west[2]-across*sx];
 
-  // The two grey roof aprons meet at the south-east hip. The other sides are
-  // vertical brickwork up to the membrane roof and the re-entrant corner.
-  art.surface([at(2,eaves),at(3,eaves),southeast,northeast],roofing,'slate');
-  art.surface([at(3,eaves),at(4,eaves),west,southeast],roofing,'slate');
-  art.beam(at(3,eaves+.045),southeast,.12,.11,fascia);
-  for (const edge of edges) {
+  drawMusicFrontage(art,edges,at,eaves,deck,northeast,southeast,west,materials.glass);
+  for (const [i,edge] of edges.entries()) {
     const u=edge.length/2;
-    edge.slab(u,eaves/2,-.095,edge.length,eaves,.19,brick,'masonry');
+    if(i===1 || i===4 || i===5)edge.slab(u,eaves/2,-.095,edge.length,eaves,.19,brick,'brick');
     edge.slab(u,.14,.012,edge.length,.28,.075,'#978a75');
   }
 
   function upperWall(points) {
-    art.surface(points,brick,'masonry');
+    art.surface(points,brick,'brick');
   }
   upperWall([at(5,eaves),at(0,eaves),at(0,deck),at(5,deck)]);
-  upperWall([at(0,eaves),at(1,eaves),at(1,deck),at(0,deck)]);
   upperWall([at(1,eaves),at(2,eaves),northeast,at(1,deck)]);
   upperWall([at(4,eaves),at(5,eaves),at(5,deck),west]);
   const skirt = [roofPoint(2.8,deck,1.75),roofPoint(8.35,deck,1.75),roofPoint(8.35,deck,8.12),roofPoint(2.8,deck,8.12)];
@@ -788,8 +778,8 @@ function drawMusicSchool(art, ring, height, materials) {
   const profile = [at(0,deck),at(1,deck),northeast,at(2,eaves),at(3,eaves),at(4,eaves),west,at(5,deck)];
   for (let i=0;i<profile.length;i++) art.beam(profile[i],profile[(i+1)%profile.length],.16,.15,fascia);
 
-  // Openings below the eaves are inferred where the street trees screen the
-  // wall in the campus illustration. Keep the shared Quinn wall uninterrupted.
+  // Keep the campus illustration's approximate court elevation alongside
+  // the more closely documented elevations on the public-road corner.
   function window(edge,t,width,y=1.88,h=1.38) {
     const u=edge.length*t;
     edge.slab(u,y,.025,width+.18,h+.2,.095,'#927e66');
@@ -798,8 +788,6 @@ function drawMusicSchool(art, ring, height, materials) {
     edge.slab(u,y+h*.20,.168,width,.06,.056,trim);
     edge.slab(u,y-h/2-.105,.085,width+.24,.09,.24,'#c3bbaa');
   }
-  for (const t of [.26,.69]) window(edges[2],t,.97);
-  for (const t of [.28,.49,.80]) window(edges[3],t,1.09);
   for (const t of [.18,.36,.70]) window(edges[4],t,1.16);
   const court = edges[4], door = court.length*.86;
   court.slab(door,1.14,.035,1.31,2.28,.1,'#988874');
