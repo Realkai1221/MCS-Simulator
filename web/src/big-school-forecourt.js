@@ -175,6 +175,52 @@ function drawSciencePassage(art,ground,terrain,hall) {
 
 // Existing Cowley Place approach. The utility survey marks six steps, a separate
 // concrete ramp beside them, a lower flagged apron and planting by the gate.
+// A short stretch of raised paving below the foyer's projecting window bay.
+// Its outer brick edge and planted pots are visible from the public pavement.
+function drawFoyerTerrace(art,ground,terrain) {
+  const sections=[
+    [[14.84,34.80],[19.55,35.48]], [[12.78,39.22],[16.55,40.73]],
+    [[9.95,46.50],[14.55,47.91]],
+  ].map(([front,back])=>{
+    const finish=Math.max(terrain.height(...front)+.76,terrain.height(...back)+.10);
+    return [[...front,finish],[...back,finish]];
+  });
+  ground.pave(sections,['#96978a','#929386','#9b9c90']);
+  const iron='#373d38';
+  const rails=(a,b)=>{
+    const [ax,az,ay]=a,[bx,bz,by]=b;
+    const p=(t,h)=>[mix(ax,bx,t),mix(ay,by,t)+h,mix(az,bz,t)];
+    art.surface([p(0,-.04),p(1,-.04),[bx,terrain.height(bx,bz)-.07,bz],
+      [ax,terrain.height(ax,az)-.07,az]],'#807b66','brick');
+    art.beam(p(0,-.035),p(1,-.035),.20,.11,'#8b8874');
+    for(const h of [.23,.81]) art.beam(p(0,h),p(1,h),.036,.035,iron);
+    const pickets=Math.ceil(Math.hypot(bx-ax,bz-az)/.18);
+    for(let i=0;i<pickets;i++) {
+      const t=i/pickets, size=i%9===0 ? .052 : .026;
+      art.beam(p(t,0),p(t,i%9===0 ? .99 : .93),size,size,iron);
+    }
+  };
+  for(let i=1;i<sections.length;i++) rails(sections[i-1][0],sections[i][0]);
+  // End returns close the visible sides of the grade change.
+  for(const [front,back] of [sections[0],sections.at(-1)]) {
+    const [x,z,h]=front,[bx,bz,bh]=back;
+    art.surface([[x,h,z],[bx,bh,bz],[bx,terrain.height(bx,bz)-.06,bz],
+      [x,terrain.height(x,z)-.06,z]],'#807b66','brick');
+  }
+  for(const [index,fraction] of [[0,.38],[1,.52]]) {
+    const [af,ab]=sections[index],[bf,bb]=sections[index+1];
+    const x=mix(mix(af[0],ab[0],.56),mix(bf[0],bb[0],.56),fraction);
+    const z=mix(mix(af[1],ab[1],.56),mix(bf[1],bb[1],.56),fraction);
+    const y=mix(af[2],bf[2],fraction);
+    art.add('round',x,y+.22,z,.26,.44,.26,'#a46f55');
+    art.add('round',x,y+.44,z,.295,.08,.295,'#ad795b');
+    art.add('round',x,y+.78,z,.036,.66,.036,'#736654');
+    for(const [dx,dy,dz,r] of [[-.15,1.17,0,.27],[.14,1.23,.06,.28],[.03,1.41,-.09,.23]]) {
+      art.add('leaf',x+dx,y+dy,z+dz,r,r*.9,r,'#597247');
+    }
+  }
+}
+
 function drawCowley(art, ground, terrain, data) {
   const measured = !!terrain.bounds;
   const road = data.roads.find(r => r.id === 'w89477744');
@@ -289,6 +335,7 @@ export function drawBigSchoolForecourt(scene,data,terrain) {
   const art=makeArt(group), ground=makeGround(group,terrain);
   drawSciencePassage(art,ground,terrain,scene.getObjectByName('w130878465 big-school'));
   const blocksRail=drawCowley(art,ground,terrain,data);
+  drawFoyerTerrace(art,ground,terrain);
   ground.finish();
   art.finish();
   scene.add(group);

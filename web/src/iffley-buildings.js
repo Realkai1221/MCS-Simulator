@@ -78,8 +78,8 @@ function draw1928(art, ring, height, materials) {
   const edges = facadeEdges(art, ring);
   const scale = height / 7;
   const eaves = 3.34 * scale, classroomRidge = 6.0 * scale, hallRidge = 8.32 * scale;
-  const render = '#ded3b9', boards = '#796c5d', joinery = '#d8ddd0';
-  const tiles = '#544b46', ridgeTile = '#685a50', gutter = '#575950';
+  const render = '#e4e2d7', boards = '#3e4947', joinery = '#a2c3c6';
+  const tiles = '#5b5b58', ridgeTile = '#64635d', gutter = '#444b48';
   const [x0, z0] = ring[0];
   const sx = (ring[18][0] - x0) / edges[18].length;
   const sz = (ring[18][1] - z0) / edges[18].length;
@@ -90,8 +90,8 @@ function draw1928(art, ring, height, materials) {
 
   for (const edge of edges) {
     const u = edge.length / 2;
-    edge.slab(u, eaves / 2, -.1, edge.length, eaves, .2, render);
-    edge.slab(u, .17, .003, edge.length, .34, .07, '#a49b88');
+    edge.slab(u, eaves / 2, -.1, edge.length, eaves, .2, render, 'brick');
+    edge.slab(u, .09, .003, edge.length, .18, .07, '#8d8c7f');
     edge.slab(u, eaves - .08, .025, edge.length + .08, .18, .18, gutter);
   }
   flatRoof(art, ring, eaves - .04, '#a79981');
@@ -117,15 +117,14 @@ function draw1928(art, ring, height, materials) {
   const southernStations = [centralSouth,station(9),station(12),station(13)];
   for (let i=1;i<southernStations.length;i++) classroomBay(southernStations[i-1],southernStations[i]);
 
-  // Eight triangular roof facets meet at the crossing of the two classroom
-  // ridges. Each diagonal descending from that point is a valley.
+  // The garden elevation has one continuous pitched roof. The transverse ridge
+  // runs from its spine towards the quad, with valleys on the courtyard side.
   const hub = mid(centralNorth.ridge,centralSouth.ridge,classroomRidge);
-  const crossWest = mid(centralNorth.west,centralSouth.west,classroomRidge);
   const crossCourtyard = mid(centralNorth.east,centralSouth.east,classroomRidge);
-  const crossing = [centralNorth.west,centralNorth.ridge,centralNorth.east,crossCourtyard,
-    centralSouth.east,centralSouth.ridge,centralSouth.west,crossWest];
-  for (let i=0;i<crossing.length;i++) roof([crossing[i],crossing[(i+1)%crossing.length],hub]);
-  art.surface([centralNorth.west,crossWest,centralSouth.west],boards,materials.timber);
+  roof([centralNorth.west,centralNorth.ridge,centralSouth.ridge,centralSouth.west]);
+  const crossing = [centralNorth.ridge,centralNorth.east,crossCourtyard,centralSouth.east,centralSouth.ridge];
+  for (let i=1;i<crossing.length;i++) roof([crossing[i-1],crossing[i],hub]);
+  art.beam(centralNorth.ridge,centralSouth.ridge,.18,.19,ridgeTile);
 
   const returnDepth = along(7) - along(4);
   const returnFraction = returnDepth / (along(5)-along(4));
@@ -135,7 +134,6 @@ function draw1928(art, ring, height, materials) {
   roof([crossCourtyard,crossEast,eastB,at(7,eaves)]);
   roof([crossCourtyard,at(7,eaves),centralSouth.east]);
   art.surface([at(4,eaves),crossEast,eastB],boards,materials.timber);
-  art.beam(crossWest,hub,.18,.19,ridgeTile);
   art.beam(hub,crossEast,.18,.19,ridgeTile);
 
   // The short return and the middle classroom projection have shed roofs.
@@ -175,18 +173,33 @@ function draw1928(art, ring, height, materials) {
     const apex = edge.point(u, hallRidge, .05);
     art.surface([edge.point(0,eaves,.05),apex,edge.point(edge.length,eaves,.05)], boards, materials.timber);
     for (let y = eaves + .22; y < hallRidge - .1; y += .23) {
-      edge.slab(u,y,.066,edge.length * (hallRidge-y)/(hallRidge-eaves),.029,.035,'#60574e');
+      edge.slab(u,y,.066,edge.length * (hallRidge-y)/(hallRidge-eaves),.026,.035,'#303936');
     }
     for (const end of [0,edge.length]) art.beam(edge.point(end,eaves,.11),apex,.17,.18,'#514d46');
   }
 
-  // The school illustration shows a pale panel and a round opening over
-  // the three windows in the courtyard gable.
-  const front = edges[14], center = front.length / 2;
-  front.slab(center,eaves+.96,.093,2.54,2.04,.14,render);
-  const facing = [Math.PI/2,Math.atan2(front.nx,front.nz),0,'YXZ'];
-  art.add('disc', ...front.point(center,eaves+1.14,.17), .46,.07,.46,joinery,facing);
-  art.add('disc', ...front.point(center,eaves+1.14,.22), .35,.045,.35,'#52615d',facing,materials.glass);
+  // Both ends of the hall have a pale panel. The Cowley Place end frames
+  // a small square grille inside a circular surround, above the middle window.
+  for (const i of [14,16]) {
+    const edge = edges[i], u = edge.length / 2, street = i === 16;
+    const panelWidth = street ? 3.85 : 2.54, panelHeight = street ? 2.60 : 2.04;
+    const centerY = eaves + panelHeight * .52 * scale;
+    edge.slab(u,centerY,.10,panelWidth,panelHeight*scale,.14,render);
+    const facing = [Math.PI/2,Math.atan2(edge.nx,edge.nz),0,'YXZ'];
+    const radius = street ? .64 : .46;
+    art.add('disc',...edge.point(u,centerY,.205),radius,.082,radius,'#353f3e',facing);
+    if (street) {
+      edge.slab(u,centerY,.265,.67,.58,.075,'#a6aba2');
+      edge.slab(u,centerY,.317,.52,.43,.041,'#434c4a');
+      for (let row=-2;row<=2;row++) edge.slab(u,centerY+row*.072,.348,.47,.026,.026,'#848c83');
+      for (const side of [-1,1]) {
+        const x = u+side*(panelWidth/2-.12);
+        edge.slab(x,eaves-.09,.1,.12,.38*scale,.19,boards);
+      }
+    } else {
+      art.add('disc',...edge.point(u,centerY,.26),.35,.045,.35,'#52615d',facing,materials.glass);
+    }
+  }
 
   // The small central turret on the transverse ridge is the high point in
   // the car-park elevation (+71.327 m OD in the architect's drawing).
@@ -218,8 +231,7 @@ function draw1928(art, ring, height, materials) {
   }
   const classroomBays = [
     [2,[.2,.52,.83]], [4,[.18,.50,.82]], [10,[.2,.51,.82]],
-    [14,[.22,.50,.78]], [16,[.2,.5,.8]], [17,[.27,.72]],
-    [18,[.055,.15,.25,.36,.50,.59,.70,.80,.93]]
+    [14,[.22,.50,.78]]
   ];
   for (const [i,bays] of classroomBays) {
     const edge = edges[i];
@@ -231,7 +243,39 @@ function draw1928(art, ring, height, materials) {
   for (const t of [.33,.49,.73,.86]) casement(edges[15],edges[15].length*t,1.05,.94,1.94);
   door(edges[15],edges[15].length*.17);
   door(edges[8],edges[8].length*.47);
-  door(edges[18],edges[18].length*.43);
+  // The garden casements have a high transom and a lower glazing bar. The
+  // central hall bay is wider and the long classroom wing alternates bay sizes.
+  function gardenWindow(edge, at, width, panes) {
+    const u = edge.length * at;
+    const h = 2.04 * scale, y = 2.03 * scale;
+    casement(edge,u,width,h,y,panes);
+    edge.slab(u,y-h*.19,.167,width,.055,.06,joinery);
+  }
+  for (const [at,width,panes] of [[.18,1.75,2],[.50,2.96,4],[.82,1.75,2]]) {
+    gardenWindow(edges[16],at,width,panes);
+  }
+  for (const at of [.22,.69]) gardenWindow(edges[17],at,1.50,2);
+  const garden = edges[18], entrance = garden.length * .43;
+  for (const [at,width] of [[.065,1.74],[.18,2.42],[.29,2.22],[.355,1.24],
+    [.53,2.20],[.63,1.75],[.73,1.36],[.83,2.33],[.94,1.65]]) {
+    gardenWindow(garden,at,width,width>2 ? 3 : 2);
+  }
+  door(garden,entrance);
+  casement(garden,entrance,1.46,.69*scale,2.80*scale,3);
+  const hoodY=3.32*scale;
+  roof([garden.point(entrance-.98,hoodY,.44),garden.point(entrance+.98,hoodY,.44),
+    garden.point(entrance+1.09,hoodY+.32,-.26),garden.point(entrance-1.09,hoodY+.32,-.26)]);
+  garden.slab(entrance,hoodY-.035,.43,1.98,.11,.12,'#718e8b');
+  for (const t of [.12,.38,.575,.88]) {
+    const u=garden.length*t;
+    garden.slab(u,eaves/2,.095,.087,eaves,.11,gutter);
+    garden.slab(u,eaves-.21,.085,.155,.25,.16,gutter);
+  }
+  for (const stationPair of [[north,centralNorth],[centralNorth,centralSouth],[southernStations[1],southernStations[2]]]) {
+    const [x,y,z] = mid(stationPair[0].ridge,stationPair[1].ridge,classroomRidge);
+    art.box(x,y+.16,z,.22,.32,.22,'#5a5b55',[0,yaw,0]);
+    art.add('tip',x,y+.40,z,.23,.22,.23,'#535950',[0,yaw+Math.PI/4,0]);
+  }
 }
 
 // The school's 2019 illustrated map and the existing elevations in 25/02092/FUL

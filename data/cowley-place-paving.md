@@ -6,9 +6,13 @@ The flags follow the existing simulator footways on both sides of OSM way `w8947
 
 The nominal 0.90 m flags, joint widths, individual stone colours and kerb bevel are illustrative. The usual public strip keeps the game's 2.25 m width and samples the bundled Oxford terrain. The broader Junior School pavement fits the space between the modelled kerb and the registered building face.
 
+## Big School to the Peagram approach
+
+The straight section changes to darker, fine-grained asphalt. Photographs 4 and 5 of the 2025 transport statement look both ways along Cowley Place. Photograph 5 shows the dark footway beside St Hilda’s tower, the contrasting kerb and the short white dashes that mark roadside parking. Section 3.9 confirms the bays on both sides. The simulation carries the asphalt around the bend and lowers the walk beside the existing school car-park apron. The asphalt shade, transition at Big School, two small resurfaced patches, and individual bay dimensions and endpoints are visual estimates. [Transport statement, photographs 4 and 5](https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n371q34a42u6wi84.pdf#page=11)
+
 ## Renderer handoff
 
-`buildRoadscape` attaches the indexed mesh `Cowley Place frontage flags` to `Oxford street kerbs`. Its vertex positions are already in world metres. The kerb occupies the first 0.17 m outside the carriageway. At the zebra its top is 0.073 m above terrain, compared with 0.060 m for the road. Elsewhere the kerb rises to 0.176 m. The outer edge of the flags is 0.052 m above terrain. The Big School forecourt overlaps the back of the public strip by about 0.10 m.
+`buildRoadscape` attaches `Cowley Place frontage flags` and `Cowley Place asphalt footways` to `Oxford street kerbs`. Both meshes use vertex positions in world metres. The kerb occupies the first 0.17 m outside the carriageway. At the zebra its top is 0.073 m above terrain, compared with 0.060 m for the road. Elsewhere the kerb rises to 0.176 m. The outer edge of the flags is 0.052 m above terrain. The Big School forecourt overlaps the back of the public strip by about 0.10 m.
 
 | Walking view | Camera XYZ (m) | Look direction XYZ |
 | --- | --- | --- |

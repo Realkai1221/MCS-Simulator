@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { CAPE_ID, drawCapeOfGoodHope } from './cape-of-good-hope.js';
 import { COWLEY_COTTAGES_ID, drawCowleyCottages, drawCowleyCottageFrontage } from './cowley-cottages.js';
+import { COWLEY_PLACE_HOUSES_ID, drawCowleyPlaceHouses } from './cowley-place-houses.js';
+import { drawCowleyPlaceBorders } from './cowley-place-borders.js';
 import { NORTH_IFFLEY_TERRACE_ID, drawNorthIffleyTerrace } from './north-iffley-terrace.js';
 import { BOTANIC_GATEWAY_ID, drawBotanicFrontage } from './botanic-frontage.js';
 import { City } from './world-city.js';
@@ -51,6 +53,7 @@ const mappedExteriors=new Map([
   [QUINN_ID,{kind:'quincentenary',draw:drawQuincentenary,fits:fitsQuinnOutline}],
   [CAPE_ID,{kind:'cape-of-good-hope',draw:drawCapeOfGoodHope}],
   [COWLEY_COTTAGES_ID,{kind:'cowley-cottages',draw:drawCowleyCottages}],
+  [COWLEY_PLACE_HOUSES_ID,{kind:'cowley-place-houses',draw:drawCowleyPlaceHouses}],
   [NORTH_IFFLEY_TERRACE_ID,{kind:'iffley-terrace',draw:drawNorthIffleyTerrace}],
   [CHRIST_CHURCH_OUTBUILDING_ID,{kind:'christ-church-outbuilding',draw:drawChristChurchOutbuilding,fits:fitsChristChurchOutbuilding}],
   [HILDAS_HALL_ID,{kind:'hildas-hall',draw:drawHildasHall}],
@@ -259,8 +262,8 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     destinationView('junior-school',[26.9,3.5,22],[7.7,5.8,14.4],.045),
     juniorGarden,
     destinationView('the-spit',[-89.1,3.1,-82.3],[-94,1.48,-95],.045),
-    destinationView('cowley-place-walk',[.76,2.55,67.45],[2.74,.58,55.52],.045),
-    destinationView('school-frontage',[-4.8,2.55,95],[3.4,1.4,85.5],.045),
+    destinationView('cowley-place-walk',[10.8,2.0,31.7],[.30,2.60,53.1],.028),
+    destinationView('school-frontage',[-11.6,2.03,95],[9.2,2.5,95.8],.026),
     destinationView('quincentenary',[73.4,12.6,105],[86.3,2.5,132.8],.07),
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
       arrival:[3,35.5],lookAt:[37,-1]},
@@ -303,6 +306,7 @@ export function createWorld(scene,data,options={}) {
   const playground=drawJuniorPlayground(scene,landscape,data,terrain);
   const juniorGarden=drawJuniorGarden(scene,data,terrain,options.quality,season);
   const juniorFrontage=drawJuniorGardenFrontage(scene,data,terrain,options);
+  const cowleyBorders=drawCowleyPlaceBorders(scene,data,terrain,options);
   const schoolFrontage=drawSchoolFrontage(landscape,data,terrain,options.quality);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,season);
@@ -381,5 +385,6 @@ export function createWorld(scene,data,options={}) {
       cricket?.setSeason(key);
       juniorGarden?.userData.setSeason(key);
       juniorFrontage?.setSeason(key);
+      cowleyBorders?.setSeason(key);
     },setNight:value=>city.setNight(value)};
 }

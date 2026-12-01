@@ -152,7 +152,7 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
   const mark=layer('mark'), kerb=[], kerbColours=[], crossingsDrawn=new Set();
   const refugeSides=refuges(layer('pave'),nodes);
   const kerbTones=['#afaaa0','#b5afa3','#a9a69e'].map(c=>rgb(c));
-  let frontageFlags;
+  const frontageMeshes=[];
   const gate={x:-17.5,z:147}; // survey plan: open apron at the school entrance
   const detailedWays=new Set(detailed.map(r=>r.road));
   for(const road of data.roads) {
@@ -169,11 +169,11 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
     const {road,half,length}=r, info=road.street;
     const crossings=(info.crossings||[]).filter(c=>c.i<r.stations.length).map(c=>({...c,s:r.stations[c.i]}));
     const frontage=buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving);
-    if(frontage) frontageFlags=frontage.mesh;
+    if(frontage) frontageMeshes.push(...frontage.meshes);
     if(info.pavements.length) for(const side of info.pavements) {
       const sign=side==='left'?1:-1;
-      if(frontage) ribbon(layer('pave'),r,0,frontage.end,sign*half,sign*(half+.17),.052,pavement);
-      ribbon(layer('pave'),r,frontage?.end??0,length,sign*half,sign*(half+2.25),.052,pavement);
+      const width=frontage ? .17 : 2.25;
+      ribbon(layer('pave'),r,0,length,sign*half,sign*(half+width),.052,pavement);
     }
     ribbon(layer('road'),r,0,length,half,-half,.06,surfaces[road.k]);
     for(let i=0;i<r.p.length;i++) {
@@ -209,6 +209,18 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
           ((road.id==='w89477744' && s<35) || (road.id==='w386400419' && s>length-14));
         for(const inset of [.17,.32]) stripe(sign*(half-inset),.075,1,0,yellow,restricted);
       }
+      // The two parking strips in transport photographs 4–5 run along the
+      // straight section, outside the zebra approach and the southern bend.
+      if(road.id==='w89477744') {
+        const first=sign>0?43:39, last=sign>0?109:116;
+        const offset=sign*(half-1.85);
+        for(let s=first;s<last;s+=1.65) {
+          ribbon(mark,r,s,Math.min(s+.55,last),offset-.035,offset+.035,.083,white);
+        }
+        for(const s of [first,last]) for(const inset of [.2,1.28]) {
+          ribbon(mark,r,s,s+.07,sign*(half-inset),sign*(half-inset-.48),.083,white);
+        }
+      }
       if(!info.pavements.includes(tag) && !(sign===-1 && refugeSides.has(r))) continue;
       const block=1.35;
       for(let s=0;s<length-.12;s+=block) {
@@ -218,18 +230,18 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
         if(r.name==='Cowley Place' && sign===1 && Math.hypot(x-gate.x,z-gate.z)<6.8) continue;
         const drop=crossings.reduce((h,c)=>Math.min(h,clamp((Math.abs(c.s-mid)-1.8)/1.3,0,1)),1);
         const lower=.055, top=.073+.103*drop;
-        const flagged=frontage && mid<=frontage.end, joint=flagged ? .006 : .015;
+        const joint=frontage ? .006 : .015;
         const u=s+joint, v=end-joint;
-        const ha=flagged ? frontage.kerbTop(u) : top, hb=flagged ? frontage.kerbTop(v) : top;
+        const ha=frontage ? frontage.kerbTop(u) : top, hb=frontage ? frontage.kerbTop(v) : top;
         const a=r.at(u,edge), b=r.at(v,edge), c=r.at(u,edge+sign*.17), d=r.at(v,edge+sign*.17);
         const vertex=(p,h)=>[p[0],terrain.height(...p)+h,p[1]];
         const aa=vertex(a,lower),bb=vertex(b,lower),cc=vertex(c,ha),dd=vertex(d,hb);
         const au=vertex(a,ha-.015),bu=vertex(b,hb-.015);
         const col=kerbTones[Math.floor(s/block)%kerbTones.length];
-        const ca=flagged ? vertex(r.at(u,edge+sign*.025),ha) : au;
-        const cb=flagged ? vertex(r.at(v,edge+sign*.025),hb) : bu;
+        const ca=frontage ? vertex(r.at(u,edge+sign*.025),ha) : au;
+        const cb=frontage ? vertex(r.at(v,edge+sign*.025),hb) : bu;
         const points=[aa,bb,bu,aa,bu,au,ca,cb,dd,ca,dd,cc];
-        if(flagged) {
+        if(frontage) {
           points.push(au,bu,cb,au,cb,ca);
           // Walk across joints in the kerbstones on the continuous top profile.
           if(indexPaving) {
@@ -293,6 +305,6 @@ export function buildRoadscape(layer,data,terrain,material,indexPaving) {
   const m=material.clone(); m.side=THREE.DoubleSide;
   const mesh=new THREE.Mesh(geometry,m);
   mesh.name='Oxford street kerbs'; mesh.receiveShadow=true;
-  if(frontageFlags) mesh.add(frontageFlags);
+  for(const surface of frontageMeshes) mesh.add(surface);
   return mesh;
 }

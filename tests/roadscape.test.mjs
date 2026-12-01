@@ -12,17 +12,18 @@ const THREE=await import('three');
 const {streetRoute,buildRoadscape}=await import('../web/src/roadscape.js');
 const {FlatBuilder,ringOf}=await import('../web/src/geom.js');
 const {decodeTerrain,flatTerrain}=await import('../web/src/terrain.js');
+const {createGroundIndex}=await import('../web/src/walkable-ground.js');
 const {drawBigSchoolForecourt}=await import('../web/src/big-school-forecourt.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const byId=id=>data.roads.find(r=>r.id===id);
 
-function draw(roads,mapFeatures,terrain=flatTerrain) {
+function draw(roads,mapFeatures,terrain=flatTerrain,indexPaving) {
   const builders=new Map();
   const layer=id=>{
     if(!builders.has(id)) builders.set(id,new FlatBuilder());
     return builders.get(id);
   };
-  return {kerbs:buildRoadscape(layer,{names:data.names,roads,mapFeatures},terrain,new THREE.MeshLambertMaterial()),layer};
+  return {kerbs:buildRoadscape(layer,{names:data.names,roads,mapFeatures},terrain,new THREE.MeshLambertMaterial(),indexPaving),layer};
 }
 
 test('continuous offsets share one corner before and after a road bends',()=>{
@@ -151,4 +152,41 @@ test('adding the flags preserves paint, mapped paths and the kerbs on other road
   assert.deepEqual(b.kerbs.geometry.attributes.position.array,a.kerbs.geometry.attributes.position.array);
   assert.deepEqual(b.layer('pave').p,a.layer('pave').p);
   assert.equal(b.kerbs.children.length,0);
+});
+
+test('Cowley Place changes from flags to a graded asphalt footway on each side of the straight',()=>{
+  const road=byId('w89477744'), route=streetRoute(ringOf(road.p));
+  const meta=JSON.parse(readFileSync(new URL('data/oxford-terrain.json',page)));
+  const bytes=readFileSync(new URL('data/'+meta.file,page));
+  const terrain=decodeTerrain(meta,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  const ground=createGroundIndex();
+  const {kerbs,layer}=draw([road],data.mapFeatures,terrain,ground.indexFace);
+  const flags=kerbs.getObjectByName('Cowley Place frontage flags');
+  const asphalt=kerbs.getObjectByName('Cowley Place asphalt footways');
+  const paint=layer('mark').p, ray=new THREE.Raycaster();
+  const height=(mesh,p)=>{
+    ray.set(new THREE.Vector3(p[0],24,p[1]),new THREE.Vector3(0,-1,0));
+    return ray.intersectObject(mesh)[0]?.point.y;
+  };
+  assert.equal(asphalt.material.customProgramCacheKey(),'oxford-ground-road');
+  assert.ok(asphalt.geometry.getAttribute('position').count/3<2000);
+  for(const sign of [-1,1]) {
+    let last;
+    for(let s=50;s<123;s+=.37) {
+      const p=route.at(s,sign*4.3), a=height(asphalt,p), f=height(flags,p);
+      assert.ok(Number.isFinite(a??f),'no holes at the material transition');
+      assert.equal(a!==undefined && f!==undefined,false,'the two finishes do not overlap');
+      const y=ground.heightAt(...p);
+      assert.ok(Math.abs(y-(a??f))<.001);
+      if(last!==undefined) assert.ok(Math.abs(y-last)<.07);
+      last=y;
+    }
+    const near=route.at(84,sign*3.5),far=route.at(84,sign*5.4);
+    assert.ok(height(asphalt,near)-terrain.height(...near)>height(asphalt,far)-terrain.height(...far)+.06);
+    assert.equal(height(asphalt,route.at(84,0)),undefined);
+    const first=sign>0?43:39;
+    assert.ok(painted(paint,route.at(first+16.65,sign*1.4)));
+    assert.ok(!painted(paint,route.at(first+17.35,sign*1.4)),'gaps between bay dashes');
+    assert.ok(!painted(paint,route.at(130,sign*1.4)),'bay paint ends before the bend');
+  }
 });

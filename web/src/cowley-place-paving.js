@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {ringOf} from './geom.js';
+import {groundMaterial} from './ground-material.js';
 
 const width=2.25, kerbWidth=.17, slab=.90;
 const tones=['#b5afa4','#bcb6ac','#b2b0a9','#b1aca2','#aca9a3','#b7b1a6','#b9b4aa'].map(c=>new THREE.Color(c));
@@ -35,6 +36,65 @@ function nearestStation(route,x,z) {
     }
   }
   return nearest;
+}
+
+// Carry the flagstone walk into the darker, rolled surface beside the
+// Anniversary Building. The colour breaks are flush asphalt reinstatements.
+function southernFootways(r,start,terrain,kerbTop,indexPaving) {
+  const positions=[],colours=[];
+  const asphalt=new THREE.Color('#88847e'), patch=new THREE.Color('#777570');
+  const edge=new THREE.Color('#817e78');
+  const reinstatements=[
+    {side:-1,start:78.2,end:85.4,inside:.94,outside:1.65},
+    {side:1,start:95.6,end:99.8,inside:.55,outside:1.35}
+  ];
+  // This cut in the kerb is already represented by the car-park model.
+  const entrance=nearestStation(r,-17.5,147);
+  for(const side of r.road.street.pavements) {
+    const sign=side==='left'?1:-1;
+    const repair=reinstatements.find(p=>p.side===sign);
+    const widths=[kerbWidth,kerbWidth+.15,repair.inside,repair.outside,width];
+    const cuts=new Set([start,r.length,...r.stations,repair.start,repair.end]);
+    for(let s=start+1.2;s<r.length;s+=1.2) cuts.add(s);
+    if(sign===1) for(const d of [-8,-6,6,8]) cuts.add(entrance+d);
+    const stations=[...cuts].filter(s=>s>=start && s<=r.length).sort((a,b)=>a-b);
+    const point=(s,d)=>{
+      const [x,z]=r.at(s,sign*(r.half+d));
+      const entranceBlend=sign===1?THREE.MathUtils.smoothstep(Math.abs(s-entrance),6,8):1;
+      const blend=entranceBlend*THREE.MathUtils.smoothstep(r.length-s,0,1.8);
+      const rise=.052+(kerbTop(s)-.052)*(width-d)/(width-kerbWidth)*blend;
+      return [x,terrain.height(x,z)+rise,z];
+    };
+    for(let i=1;i<stations.length;i++) {
+      const a=stations[i-1],b=stations[i];
+      if(b-a<1e-5) continue;
+      const section=(a+b)/2;
+      for(let j=1;j<widths.length;j++) {
+        const left=widths[j-1],right=widths[j],depth=(left+right)/2;
+        const tint=section>=repair.start && section<repair.end && depth>repair.inside && depth<repair.outside
+          ? patch : j===1 ? edge : asphalt;
+        const a0=point(a,left),a1=point(a,right),b0=point(b,left),b1=point(b,right);
+        const faces=sign>0?[a0,b0,a1,a1,b0,b1]:[a0,a1,b0,a1,b1,b0];
+        for(const vertex of faces) {
+          positions.push(...vertex);
+          colours.push(tint.r,tint.g,tint.b);
+        }
+        if(indexPaving) {
+          indexPaving(...faces.slice(0,3));
+          indexPaving(...faces.slice(3));
+        }
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+  geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geometry,groundMaterial('road'));
+  mesh.name='Cowley Place asphalt footways';
+  mesh.renderOrder=-93.5;
+  mesh.receiveShadow=true;
+  return mesh;
 }
 
 export function buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving) {
@@ -86,7 +146,7 @@ export function buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving) {
     const sign=side==='left'?1:-1;
     strip(sign,end,3,0,(s,t)=>{
       const depth=THREE.MathUtils.lerp(kerbWidth,width,t);
-      const blend=smooth(s,0,1.5)*(1-smooth(s,end-1.8,end));
+      const blend=smooth(s,0,1.5);
       const rise=.052+(kerbTop(s)-.052)*(1-t)*blend;
       return [...r.at(s,sign*(r.half+depth)),rise];
     });
@@ -116,5 +176,5 @@ export function buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving) {
   mesh.name='Cowley Place frontage flags';
   mesh.renderOrder=-93.5; // after general pavement, before carriageway and markings
   mesh.receiveShadow=true;
-  return {mesh,end,kerbTop};
+  return {meshes:[mesh,southernFootways(r,end,terrain,kerbTop,indexPaving)],kerbTop};
 }

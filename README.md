@@ -24,12 +24,12 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 
 From The Plain, look across the pale paths and flower borders towards the stone bay of the Junior School. Choose **Junior School Garden** on the map for this street view. Its share link opens in spring on a first visit and respects a saved season. Across the water, **The Spit Playground** has a timber fort and suspended bridge modelled from a school photograph. [Visit the garden](https://mcs-simulator.pages.dev/#junior-school-garden) · [Visit The Spit](https://mcs-simulator.pages.dev/#the-spit) · [School photograph, 2021](https://www.mcsoxford.org/wp-content/uploads/2021/05/Juniors-Playground-017-scaled.jpg)
 
-Along Cowley Place, the new paving follows the bend from the Junior School zebra crossing towards Big School. Individual flags, cut edge pieces and dropped kerbs follow the terrain. [Walk along Cowley Place](https://mcs-simulator.pages.dev/#cowley-place-walk)
+Along Cowley Place, flagstones lead past the white houses at Nos. 2–3 and the concrete window bay of Big School. Beyond the bend, asphalt footways and short white parking dashes continue towards the Peagram Building. [Walk along Cowley Place](https://mcs-simulator.pages.dev/#cowley-place-walk)
 
-![The Junior School street elevation, Cowley Place frontage and Milham Ford court gates in the simulator](docs/junior-school-and-frontage.jpg)
+![Big School, the 1928 Building garden and the white houses on Cowley Place in the simulator](docs/cowley-place.jpg)
 
 - **Junior School on Cowley Place.** Three slate gables rise over the recessed stone-mullioned windows. The two chimney stacks reach about 15.2 and 14.4 m above the model foundation. Around the corner, a two-storey projecting window overlooks The Plain. Choose Junior School in the Buildings menu to highlight the shared School House footprint. [Visit the Junior School](https://mcs-simulator.pages.dev/#junior-school) · [Exterior photographs and survey notes](data/junior-school.md)
-- **Cowley Place Frontage.** Clipped evergreens line two runs of black iron railings. Open scrollwork gates lead onto a fan of stone setts. The garden, railings and gate arrangement are an original composition for the game. [Walk along the frontage](https://mcs-simulator.pages.dev/#school-frontage)
+- **Cowley Place Frontage.** Low hoop-top railings run beside the lawn and roses of the 1928 Building. Look above its blue-grey casements for the square grille inside the dark roundel on the gable. [Walk along the frontage](https://mcs-simulator.pages.dev/#school-frontage)
 
 ![The School Field pavilion, main quad, Michael Peagram Building and Christ Church Sports Pavilion in the simulator](docs/school-site-walk.jpg)
 

@@ -52,7 +52,7 @@ function sprayGeometry(high) {
   return g;
 }
 
-export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',season='summer') {
+export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',season='summer',label='Junior School garden') {
   const high=quality!=='low', p=[], n=[], uv=[], colours=[], indices=[], sprays=[];
   const bark=new THREE.Color(), tangent=new THREE.Vector3(), axis=new THREE.Vector3(), cross=new THREE.Vector3();
 
@@ -93,7 +93,7 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
     const offset=(o,a,d,y,side=0)=>new THREE.Vector3(o.x+Math.cos(a)*d-Math.sin(a)*side,
       o.y+y,o.z+Math.sin(a)*d+Math.cos(a)*side);
     const rel=(a,b,t)=>a.clone().lerp(b,t);
-    const wood=bark.set(['#a2957e','#9b907b','#927f67'][i%3]);
+    const wood=bark.set(tree.bark ?? ['#a2957e','#9b907b','#927f67'][i%3]);
     const stem=[-.013,.014,.065,.19,.33,.49,.66,.79,.89,.98].map(axisAt);
     limb(stem,[1.50,1.29,1.04,.91,.81,.67,.49,.31,.15,.023].map(v=>v*girth),high?13:10,yaw,wood,true);
 
@@ -119,13 +119,14 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
       for(let k=0;k<3;k++) {
         const at=rel(arm[k+1],arm[k+2],.32+.35*random()), sign=(j+k)%2 ? -1 : 1;
         const turn=a+sign*(.53+.49*random()), width=r*(.24+.12*random());
-        const climb=Math.min(h*(.06+.065*random()),ground+h*.922-at.y);
+        const climb=tree.pendulous ? -h*(.033+.058*random())
+          : Math.min(h*(.06+.065*random()),ground+h*.922-at.y);
         const elbow=offset(at,turn,width*.45,climb*.47,sign*width*.12);
         const tip=offset(at,turn,width,climb,sign*width*.06), thick=base*(.35-.05*k);
         limb([at,elbow,tip],[thick,thick*.65,thick*.10],5,turn,wood);
         for(let q=0;q<4;q++) {
           const start=rel(elbow,tip,q/4), twist=turn+(q%2?-1:1)*(.45+random());
-          const run=r*(.10+.12*random()), lift=h*(.025+.038*random());
+          const run=r*(.10+.12*random()), lift=h*(.025+.038*random())*(tree.pendulous ? -2 : 1);
           if(!high && q%2) continue;
           const bend=offset(start,twist,run*.48,lift*.65), end=offset(start,twist,run,lift);
           limb([start,bend,end],[thick*.32,thick*.19,.007],3,twist,wood);
@@ -134,7 +135,11 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
             limb([bend,bud],[thick*.16,.005],3,twist,wood);
           }
         }
-        leaves(tip.clone(),turn,r*(.23+.07*random()),r*(.17+.08*random()),h*(.085+.025*random()));
+        if(tree.pendulous) {
+          const spray=tip.clone();
+          spray.y-=.04*h;
+          leaves(spray,turn,r*(.21+.085*random()),r*.23,h*(.12+.028*random()));
+        } else leaves(tip.clone(),turn,r*(.23+.07*random()),r*(.17+.08*random()),h*(.085+.025*random()));
       }
       leaves(arm[3].clone(),a,r*.34,r*.25,h*.12);
     }
@@ -147,9 +152,9 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
     geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
   geometry.setIndex(indices); geometry.computeBoundingSphere();
   const timber=new THREE.Mesh(geometry,barkMaterial());
-  timber.name='Junior School garden trunks and boughs'; timber.receiveShadow=true; timber.castShadow=true;
+  timber.name=label+' trunks and boughs'; timber.receiveShadow=true; timber.castShadow=true;
   const canopy=new THREE.InstancedMesh(sprayGeometry(high),crownMaterial(),sprays.length);
-  canopy.name='Junior School garden leaf clusters'; canopy.receiveShadow=true; canopy.castShadow=true;
+  canopy.name=label+' leaf clusters'; canopy.receiveShadow=true; canopy.castShadow=true;
   parent.add(timber,canopy);
   const matrix=new THREE.Matrix4(), scale=new THREE.Vector3(), q=new THREE.Quaternion(), colour=new THREE.Color();
   const rotation=new THREE.Euler(0,0,0,'YXZ');

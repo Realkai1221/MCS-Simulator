@@ -61,13 +61,13 @@ test('a low third-person view stays above the ground behind the player on a slop
   }
 });
 
-test('the Cowley Place view opens beside the garden and its flagstone fan is playable', () => {
+test('the Cowley Place view opens beside the rose garden and its lawn path stays playable', () => {
   const garden=at('school-frontage'), view=world.views.find(v=>v.id===garden.id);
   assert.deepEqual(view.arrival,[garden.x,garden.z]);
   assert.ok(!world.collides(garden.x,garden.z,.65));
-  assert.ok(world.collides(2.65,83.75),'stone pier');
-  assert.ok(world.collides(1.69,96),'south railing');
-  for(let x=1.2;x<5.2;x+=.15) assert.ok(!world.collides(x,86,.45),'paved fan between open leaves');
+  assert.ok(world.collides(.41,83.53),'north looped railing');
+  assert.ok(world.collides(-.76,95.7),'south looped railing');
+  for(let x=-.9;x<5.2;x+=.15) assert.ok(!world.collides(x,86,.45),'warm path crosses the garden');
 });
 
 test('street links land at their intended viewpoints and the public garden approach is playable', () => {

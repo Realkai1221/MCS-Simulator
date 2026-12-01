@@ -9,7 +9,7 @@
 // https://www.oxford.gov.uk/downloads/file/114/st-clements-and-iffley-road-conservation-area-appraisal#page=12
 // The stained pattern and lead roll spacing are illustrative, not surveyed.
 
-const brick = '#a17559', darkBrick = '#936b50', concrete = '#beb9a8';
+const brick = '#94795e', darkBrick = '#8c735a', concrete = '#beb9a8';
 const lead = '#91a298', flashing = '#92a197', sill = '#969486';
 const window = '#52666b', reveal = '#47504e';
 const stained = ['#577a86','#477187','#627e87','#667c9a','#708792','#52798d'];
@@ -23,7 +23,7 @@ export function drawBigSchool(art,ring) {
     return [.6*along+.8*across,y,-.8*along+.6*across];
   }
   function face(a,b,base,top,colour=brick) {
-    art.surface([point(a,base),point(b,base),point(b,top),point(a,top)],colour,'masonry');
+    art.surface([point(a,base),point(b,base),point(b,top),point(a,top)],colour,'brick');
   }
   function edge(a,ay,b,by,width,colour) {
     art.beam(point(a,ay),point(b,by),width,width,colour);
@@ -108,13 +108,46 @@ export function drawBigSchool(art,ring) {
       continue;
     }
     const f=outer[i],g=outer[j];
-    face(f,g,-.7,5.70,i<2?brick:darkBrick);
+    // The road photographs show a brick parapet continuing to the concrete
+    // corner. The exposed clerestory belongs to the opposite long elevation.
+    const streetSide=i<2, parapet=streetSide ? 7.18 : 5.70;
+    face(f,g,-.7,parapet,streetSide ? brick : darkBrick);
+    // The laser survey puts the aisle roof at 5.86 m behind the parapet.
     art.surface([point(f,5.76),point(g,5.76),point(b,5.88),point(a,5.88)],'#747e79');
-    edge(f,5.76,g,5.76,.105,sill);
+    edge(f,parapet+.06,g,parapet+.06,.105,sill);
+    if(streetSide) {
+      const side=facade(f,g);
+      side.block(.5,(parapet+5.74)/2,side.length,parapet-5.74,.16,-.08,brick,'brick');
+    }
     face(a,b,5.67,eaves);
     clerestory(a,b,Math.max(8,Math.round(facade(a,b).length/1.04)),6.06,7.74);
     if(i===3) smallLights(f,g,4,.14,.44,2.0);
     if(i===4) smallLights(f,g,1,.80,.88,1.9);
+  }
+
+  // On Cowley Place the timber-framed foyer turns a corner under a projecting
+  // concrete bay. Four upper lights face each way around the point.
+  for (const [a,b,cornerAtEnd] of [[outer[0],outer[1],true],[outer[1],outer[2],false]]) {
+    const wall=facade(a,b);
+    const width=4.18, span=width/wall.length;
+    const t=distance=>cornerAtEnd ? 1-distance/wall.length : distance/wall.length;
+    const middle=t(width/2);
+    wall.block(middle,1.70,width,3.46,.10,.055,'#374442','glass');
+    for(let i=0;i<=4;i++) {
+      wall.block(t(i*width/4),1.70,.095,3.48,.14,.14,'#534737','timber');
+    }
+    wall.block(middle,2.22,width,.09,.14,.14,'#534737','timber');
+    wall.block(middle,3.67,width+.10,.60,.48,.16,'#a69e8a');
+    wall.block(middle,6.95,width+.10,.49,.48,.16,'#aba491');
+    const bays=4;
+    for(let i=0;i<bays;i++) {
+      const at=t((i+.5)*width/bays);
+      wall.block(at,5.35,width/bays-.11,2.83,.11,.091,'#596a68','glass');
+      for (const y of [4.39,4.65]) wall.block(at,y,width/bays-.12,.085,.12,.21,'#998f74');
+    }
+    for(let i=0;i<=bays;i++) wall.block(t(i*width/bays),5.35,.16,2.91,.39,.20,'#b5ac94');
+    const start=cornerAtEnd ? .09 : span+.07, end=cornerAtEnd ? 1-span-.08 : .94;
+    smallLights(a,b,cornerAtEnd ? 3 : 6,start,end,1.72);
   }
 
   // Two independent shallow roofs run across the hall. Their outward gable
@@ -124,8 +157,8 @@ export function drawBigSchool(art,ring) {
     for(let i=0;i<slices.length-1;i++) {
       const a=slices[i], b=slices[i+1];
       art.surface([point(a.a,a.y),point(b.a,b.y),point(b.b,b.y),point(a.b,a.y)],i ? lead : '#98a99d');
-      art.surface([point(a.a,-.7),point(b.a,-.7),point(b.a,b.y),point(a.a,a.y)],brick,'masonry');
-      art.surface([point(b.b,-.7),point(a.b,-.7),point(a.b,a.y),point(b.b,b.y)],darkBrick,'masonry');
+      art.surface([point(a.a,-.7),point(b.a,-.7),point(b.a,b.y),point(a.a,a.y)],brick,'brick');
+      art.surface([point(b.b,-.7),point(a.b,-.7),point(a.b,a.y),point(b.b,b.y)],darkBrick,'brick');
       for(const side of ['a','b']) edge(a[side],a.y,b[side],b.y,.12,flashing);
       for(let k=1;k<10;k++) {
         const t=k/10, m=[a.a[0],a.a[1]+t*(a.b[1]-a.a[1])],n=[b.a[0],b.a[1]+t*(b.b[1]-b.a[1])];
