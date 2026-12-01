@@ -3,6 +3,10 @@ import {streetPlaces} from './street-places.js';
 // World metres, east on +x and south on +z. Keep the map label at the centre
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
+  'junior-school': {
+    x:28.6,z:20.5,yaw:1.353,pitch:-.19,
+    arrival:'From Cowley Place, look up at the windows and roofline of the Junior School.',
+  },
   'michael-peagram': {
     x:-21.73,z:136.06,yaw:2.800320,pitch:-.19,
     arrival:'From Cowley Place, look towards the pale stone dining bays and green eaves of the Michael Peagram Building.',

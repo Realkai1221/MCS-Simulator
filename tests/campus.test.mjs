@@ -26,6 +26,15 @@ const mainURL = new URL(html.match(/<script type="module" src="([^"]+)"/)[1], pa
 const at = id => world.landmarks.find(p => p.id === id);
 const dt = 1 / 60;
 
+test('the Cowley Place view opens beside the garden and its flagstone fan is playable', () => {
+  const garden=at('school-frontage'), view=world.views.find(v=>v.id===garden.id);
+  assert.deepEqual(view.arrival,[garden.x,garden.z]);
+  assert.ok(!world.collides(garden.x,garden.z,.65));
+  assert.ok(world.collides(2.65,83.75),'stone pier');
+  assert.ok(world.collides(1.69,96),'south railing');
+  for(let x=1.2;x<5.2;x+=.15) assert.ok(!world.collides(x,86,.45),'paved fan between open leaves');
+});
+
 test('street links land at their intended viewpoints and the public garden approach is playable', () => {
   for (const place of streetPlaces) {
     assert.ok(data.buildings.some(b=>b.id===place.footprint),place.name);

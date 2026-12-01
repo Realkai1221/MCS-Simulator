@@ -94,6 +94,9 @@ PARKING_PLAN = "https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n371q34a42
 HILDAS_HISTORY = "https://www.st-hildas.ox.ac.uk/about-us/our-buildings"
 HILDAS_PROJECT = "https://gortscott.com/projects/st-hildas-college"
 FEATURES = [
+    ("junior-school", "Junior School", "school", "w130878031",
+     "https://www.mcsoxford.org/about-us/our-history/mcs-history/",
+     "The Junior School occupies part of the former boarding house on Cowley Place. The map highlights the shared School House footprint."),
     ("big-school", "Big School", "school", "w130878465", CITY_REPORT,
      "Big School opened in 1966. Its six-sided assembly hall is built of brick and concrete."),
     ("1928-building", "1928 Building", "school", "w130879259", CITY_REPORT,
@@ -1125,6 +1128,9 @@ def main():
         {"id":"school-quad","name":"Main School Quad","x":31.5,"z":133,"yaw":-1.102263,"pitch":.14,
          "arrival":"From the edge of the quad, follow the paving beside Colin Sanders past the Kingball courts.",
          "description":"Four Kingball courts sit on the school playground between the Iffley Road buildings and Cowley Place."},
+        {"id":"school-frontage","name":"Cowley Place Frontage","x":.55,"z":74.8,"yaw":-2.956,"pitch":-.035,
+         "arrival":"Look along the railings towards the limestone piers and the 1928 Building.",
+         "description":"A garden designed for the simulator pairs Oxford-style ironwork with clipped evergreens and a fan of stone setts."},
         {"id":"christ-church-pavilion","name":"Christ Church Sports Pavilion","x":-24,"z":314.8,"yaw":1.1004,"pitch":-.07,
          "arrival":"You arrive on the playing field looking towards the sports pavilion.",
          "description":"The pavilion faces Christ Church Sports Ground with a scoreboard and sheltered balconies overlooking the field."},
@@ -1158,6 +1164,9 @@ def main():
                     x, z = near
                     break
         polygons = [[flat(ring) for ring in poly] for poly in shapes]
+        if key == "junior-school":
+            # The street-facing wing and School House share one mapped outline.
+            x, z = 7.8, 14.7
         feature = {"id":key, "name":name, "kind":kind, "r":polygons[0], "polygons":polygons, "osmIds":[osm_id],
                    "x":rnd(x), "z":rnd(z), "playable":bx0<=x<=bx1 and bz0<=z<=bz1,
                    "description":description, "source":source}

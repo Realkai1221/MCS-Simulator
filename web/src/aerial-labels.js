@@ -15,7 +15,9 @@ export function aerialLabelAnchors(world) {
 
   function add(name, pos, building, priority) {
     if (!name || places.has(name)) return;
-    const {x,z} = building ? centerOfRecord(building) : pos;
+    // A school and its historic building can share an outline. In that case
+    // the feature label belongs over its wing, while the building keeps its own.
+    const {x,z} = building && !pos?.osmIds?.includes(building.id) ? centerOfRecord(building) : pos;
     const ground = building ? (world.terrain?.height(x,z) ?? world.heightAt(x,z)) : world.heightAt(x,z);
     const y = ground + (building?.h || 0) + (building ? 1.8 : 1);
     places.set(name,{name, point:new Vector4(x,y,z,1), priority});

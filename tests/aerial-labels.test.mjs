@@ -9,6 +9,18 @@ registerHooks({resolve(id,context,next) {
   return next(imports[id] ? new URL(imports[id],page).href : id,context);
 }});
 const {aerialLabelAnchors}=await import('../web/src/aerial-labels.js');
+const {campusDestinations}=await import('../web/src/sports-destinations.js');
+
+test('Junior School has its own wing label above the shared School House outline',()=>{
+  const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
+  const anchors=aerialLabelAnchors({data,landmarks:campusDestinations(data),heightAt:()=>0});
+  const house=anchors.find(a=>a.name==='School House');
+  const junior=anchors.find(a=>a.name==='Junior School');
+  const feature=data.mapFeatures.find(f=>f.id==='junior-school');
+  assert.deepEqual([junior.point.x,junior.point.z],[feature.x,feature.z]);
+  assert.ok(Math.hypot(junior.point.x-house.point.x,junior.point.z-house.point.z)>8);
+  assert.equal(junior.point.y,house.point.y);
+});
 
 test('Christ Church Sports Pavilion has a building label above its mapped roof even without a name tag',()=>{
   const data=JSON.parse(readFileSync(new URL('data/world.json',page)));

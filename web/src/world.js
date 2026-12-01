@@ -19,6 +19,7 @@ import { drawCourtsideBench } from './courtside-bench.js';
 import { MCS_SPORTS_HALL_ID, drawMcsSportsHall } from './mcs-sports-hall.js';
 import { MCS_STUDIO_ID, drawMcsStudio, studioGroundPolygons } from './mcs-studio.js';
 import { drawSchoolCarPark } from './school-car-park.js';
+import { drawSchoolFrontage } from './school-frontage.js';
 import { HILDAS_PAVILION_ID, drawHildasPavilion } from './hildas-pavilion.js';
 import { drawHildasGardens } from './hildas-gardens.js';
 import { drawStHildasFrontage } from './st-hildas-frontage.js';
@@ -248,6 +249,8 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     destinationView('pavilion',[-152,4.8,132],[-134.6,2.9,148.8],.085),
     destinationView('magdalen-bridge',[-56,5.5,-41],[-43.5,.05,-52.8],.10),
     destinationView('big-school',[22,18,11],[25,5,47]),
+    destinationView('junior-school',[26.9,3.5,22],[7.7,5.8,14.4],.045),
+    destinationView('school-frontage',[-4.8,2.55,95],[3.4,1.4,85.5],.045),
     destinationView('quincentenary',[73.4,12.6,105],[86.3,2.5,132.8],.07),
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
       arrival:[3,35.5],lookAt:[37,-1]},
@@ -286,6 +289,7 @@ export function createWorld(scene,data,options={}) {
   const landscape=makeArt(scene);
   drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
+  const schoolFrontage=drawSchoolFrontage(landscape,data,terrain);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   const parking=drawSchoolCarPark(scene,data,terrain);
@@ -303,7 +307,7 @@ export function createWorld(scene,data,options={}) {
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
     .flatMap(b=>groundFootprints.get(b.id)?.(b) ?? [b.r.map(ringOf)]);
   const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...courtSeating,...sports.obstacles,
-    ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds]), river=new Footprints(water);
+    ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds,...schoolFrontage]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
