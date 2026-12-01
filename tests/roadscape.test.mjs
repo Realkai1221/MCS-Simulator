@@ -230,6 +230,10 @@ test('both Iffley Road footways follow their mapped lines and lower at the signa
     const hit=ray.intersectObject(mesh)[0];
     assert.ok(hit && Math.abs(hit.point.y-ground.heightAt(x,z))<.002,'asphalt across the Big School splay');
   }
+  for(const [x,z] of [[53.079,44.953],[53.332,44.797],[68.506,70.592],[66.191,67.293]]) {
+    ray.set(new THREE.Vector3(x,20,z),down);
+    assert.ok(ray.intersectObject(mesh).length,'the asphalt reaches the Science plinth and grass bank');
+  }
   const get=(s,d)=>{
     const [x,z]=route.at(s,d);
     ray.set(new THREE.Vector3(x,20,z),down);

@@ -12,8 +12,8 @@ export const streetPlaces=[
     id:'science-frontage',name:'Science Block Frontage',footprint:'w130878463',
     description:'See the raised planting and the laboratory rooflights from the Iffley Road pavement.',
     arrival:'Look across the street at the Science Block garden and its lower laboratory wing.',
-    x:69.32,z:48.91,yaw:1.855,pitch:-.045,
-    eye:[69.32,1.86,48.91],target:[46.2,2.94,55.7],arc:.024,
+    x:69.32,z:48.91,yaw:2.193,pitch:-.078,
+    eye:[69.32,1.86,48.91],target:[45.5,4.05,66],arc:.024,
   },
   {
     id:'iffley-road-walk',name:'Iffley Road Walk',footprint:'w130878465',

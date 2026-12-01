@@ -12,6 +12,4 @@ The dark street-facing bed and its inset corner follow the relative position of 
 
 ## Integration with the existing street planting
 
-Call `drawScienceFrontGarden(scene, data, terrain, options)` during world creation, and forward season changes to its `setSeason` method. The new courtyard meets the Big School planting near station 35.1 on `w1154991959`. End the old mixed soil bed and perennial row there, end its second shrub cluster near 34.7, and drop the third shrub cluster. Remove the separate Science soil and hedge starting at stations 51 and 51.4. Retain the Big School ironwork and lawn.
-
-On `w1393886709` the new laboratory bank ends at station 19.9. Keep the old southern planting at 19.9–25 and 39.1–64. Keep the five existing surveyed trees. The street check used the existing 8 m tree at (43.8, 56.0) with `pendulous: true`, pale bark and its extra inner crown suppressed to show the silver birch’s trailing foliage.
+The Science garden meets Big School’s paved strip and ornamental beds at the northern end. The laboratory bank joins the existing Quinn hedge towards the bus stop. The five original survey-height trees frame the two gardens. The model gives the 8 m birch pale bark and hanging branchlets, visible above and between the smaller specimens.

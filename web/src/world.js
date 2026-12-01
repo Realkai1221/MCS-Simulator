@@ -45,6 +45,8 @@ import { drawMagdalenBridge } from './magdalen-bridge.js';
 import { ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
 import { drawBigSchoolForecourt } from './big-school-forecourt.js';
+import { drawBigSchoolGarden } from './big-school-garden.js';
+import { drawScienceFrontGarden } from './science-front-garden.js';
 import { drawBigSchoolFestivalBanner } from './big-school.js';
 import { SCHOOL_HOUSE_ID, drawSchoolHouse, drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
 import { IFFLEY_MODELS, drawIffleyBuilding } from './iffley-buildings.js';
@@ -313,6 +315,8 @@ export function createWorld(scene,data,options={}) {
   const plainIsland=drawPlainIsland(landscape,data,terrain);
   const milhamRoadside=drawMilhamRoadside(scene,data,terrain,options);
   const iffleyPlanting=drawIffleySchoolPlanting(scene,data,terrain,options);
+  const hallGarden=drawBigSchoolGarden(scene,data,terrain,options);
+  const scienceGarden=drawScienceFrontGarden(scene,data,terrain,options);
   drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
   const playground=drawJuniorPlayground(scene,landscape,data,terrain);
@@ -402,6 +406,8 @@ export function createWorld(scene,data,options={}) {
       juniorFrontage?.setSeason(key);
       cowleyBorders?.setSeason(key);
       iffleyPlanting?.setSeason(key);
+      hallGarden?.setSeason(key);
+      scienceGarden.setSeason(key);
       milhamRoadside.setSeason(key);
     },setNight:value=>city.setNight(value)};
 }

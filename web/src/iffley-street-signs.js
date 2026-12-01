@@ -76,7 +76,7 @@ export function drawIffleyStreetSigns(scene,art,data,terrain) {
   // The tall board faces vehicles travelling towards The Plain. Its post
   // stands at the back of the footway beside the hedge.
   const yaw=.59;
-  const {x,z,y}=panel(walk.at(66.15,-1.08),2.96,yaw,1.02,1.98,[5,5,229,484]);
+  const {x,z,y}=panel(walk.at(66.15,-1.83),2.96,yaw,1.02,1.98,[5,5,229,484]);
   const poleX=x-.055*Math.sin(yaw),poleZ=z-.055*Math.cos(yaw);
   art.box(poleX,y-1.10,poleZ,.085,3.85,.073,'#6e7166',[0,yaw,0]);
   for(const h of [-.63,.58])

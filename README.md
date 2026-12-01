@@ -30,6 +30,8 @@ On Iffley Road, walk south from the tree-planted island at The Plain. The school
 
 ![The Plain, Iffley Road and the Milham Ford frontage in the simulator](docs/iffley-road-walk.jpg)
 
+The garden below Big School’s stained glass has silver-green planting, cream summer flowers and three blue-framed art displays. The narrow paved strip continues towards the Science Block, where glossy leaves rise from a brick bed and a grass bank runs beneath the laboratory windows. Both gardens can be viewed from the opposite pavement. [Big School Garden](https://mcs-simulator.pages.dev/#big-school-garden) · [Science Block Frontage](https://mcs-simulator.pages.dev/#science-frontage) · [Before and after](docs/iffley-school-gardens.jpg)
+
 ![Big School, the 1928 Building garden and the white houses on Cowley Place in the simulator](docs/cowley-place.jpg)
 
 - **Junior School on Cowley Place.** Three slate gables rise over the recessed stone-mullioned windows. The two chimney stacks reach about 15.2 and 14.4 m above the model foundation. Around the corner, a two-storey projecting window overlooks The Plain. Choose Junior School in the Buildings menu to highlight the shared School House footprint. [Visit the Junior School](https://mcs-simulator.pages.dev/#junior-school) · [Exterior photographs and survey notes](data/junior-school.md)

@@ -21,6 +21,12 @@ const smooth=THREE.MathUtils.smoothstep;
 
 function schoolWay(id) { return id===main || id===inbound || id===outbound; }
 
+// Street edges of the hall plinth, the raised Science bed and the laboratory
+// grass bank. The OSM sidewalk is a centreline and its setback varies here.
+const gardenBoundary={
+  line:[[41.31,23.37],[51.25,41.18],[51.25,42.40],[59.49,56.64],[63.46,63.07],
+    [87.95,103.77],[90.57,107.24]],allowance:.055,limit:7,
+};
 function measuredWidth(route,s,sign,paths) {
   const [x,z]=route.at(s), edge=route.at(s,sign);
   const nx=edge[0]-x,nz=edge[1]-z;
@@ -28,15 +34,15 @@ function measuredWidth(route,s,sign,paths) {
   // The school pavement splays out beside the mouth of the one-way arm.
   // Its mapped centre remains continuous as the road narrows at the fork.
   const maxSetback=route.road.id===inbound && s<route.stations[1] ? 5.5 : 3.5;
-  for(const path of paths) {
-    for(let i=1;i<path.length;i++) {
-      const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az;
+  for(const {line,allowance,limit=maxSetback} of paths) {
+    for(let i=1;i<line.length;i++) {
+      const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az;
       const det=nx*dz-nz*dx;
       if(Math.abs(det)<.001) continue;
       const t=((ax-x)*nz-(az-z)*nx)/det;
       const dist=((ax-x)*dz-(az-z)*dx)/det;
-      if(t>=0 && t<=1 && dist>route.half-.6 && dist<route.half+maxSetback)
-        back=Math.max(back,dist-route.half+1.1);
+      if(t>=0 && t<=1 && dist>route.half-.6 && dist<route.half+limit)
+        back=Math.max(back,dist-route.half+allowance);
     }
   }
   return back;
@@ -67,7 +73,8 @@ export function iffleyPathRemainder(road,points,mainRoad) {
 export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
   const routes=detailed.filter(r=>schoolWay(r.road.id));
   const mainRoad=routes.find(r=>r.road.id===main);
-  const paths=data.roads.filter(r=>footways.has(r.id)).map(r=>ringOf(r.p));
+  const paths=data.roads.filter(r=>footways.has(r.id)).map(r=>({line:ringOf(r.p),allowance:1.1}));
+  const schoolPaths=[...paths,gardenBoundary];
   const surface=new Map(),positions=[],colours=[];
   const joins=new Map(),pads=[],schoolFinish=schoolFootwayFinish();
   const repairs=[{a:35,b:40,sign:-1},{a:72,b:82,sign:1},{a:123,b:128,sign:-1},
@@ -83,6 +90,8 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
   function span(a,b,colour) { face(a[0],b[0],a[1],colour);face(a[1],b[0],b[1],colour); }
   for(const r of routes) {
     const isMain=r.road.id===main;
+    const widths=(s,sign)=>measuredWidth(r,s,sign,
+      (r.road.id===inbound && sign===1) || (isMain && sign===-1) ? schoolPaths : paths);
     const crossings=(r.road.street.crossings||[]).map(c=>r.stations[c.i]).filter(Number.isFinite);
     const kerbTop=s=>crossings.reduce((y,c)=>Math.min(y,.073+.103*smooth(Math.abs(s-c),1.8,3.1)),.176);
     surface.set(r,{kerbTop});
@@ -94,7 +103,7 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
         const point=(u,d)=>{
           const t=s+u,[x,z]=r.at(t,sign*(r.half+d));
           const sidewalk=r.road.street.pavements.includes(sign>0?'left':'right');
-          const width=sidewalk ? measuredWidth(r,t,sign,paths) : 1.1;
+          const width=sidewalk ? widths(t,sign) : 1.1;
           const h=sidewalk ? THREE.MathUtils.lerp(kerbTop(t),.066,(d-kerb)/(width-kerb)) : .058;
           return [x,terrain.height(x,z)+h+.004,z];
         };
@@ -112,7 +121,7 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
       if(r.road.id===inbound || (isMain && sign===-1)) {
         const arm=r.road.id===inbound;
         const point=(s,offset)=>{
-          const width=measuredWidth(r,s,sign,paths);
+          const width=widths(s,sign);
           const d=offset<0 ? width+offset : offset;
           const [x,z]=r.at(s,sign*(r.half+d));
           const rise=THREE.MathUtils.lerp(kerbTop(s),.066,(d-kerb)/(width-kerb));
@@ -126,7 +135,7 @@ export function buildIffleyPaving(detailed,data,terrain,indexPaving) {
           fixtures.filter(([s])=>s+1<r.length),arm?19413:72428);
       }
       const rows=stations.map(s=>{
-        const width=measuredWidth(r,s,sign,paths);
+        const width=widths(s,sign);
         return [kerb,kerb+.13,width*.48,width*.82,width].map(d=>{
           const [x,z]=r.at(s,sign*(r.half+d)),across=(d-kerb)/(width-kerb);
           const rise=THREE.MathUtils.lerp(kerbTop(s),.066,across);
