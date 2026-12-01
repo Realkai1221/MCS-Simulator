@@ -11,16 +11,18 @@ registerHooks({resolve(id,context,next) {
 const THREE=await import('three');
 const {streetRoute,buildRoadscape}=await import('../web/src/roadscape.js');
 const {FlatBuilder,ringOf}=await import('../web/src/geom.js');
+const {decodeTerrain,flatTerrain}=await import('../web/src/terrain.js');
+const {drawBigSchoolForecourt}=await import('../web/src/big-school-forecourt.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const byId=id=>data.roads.find(r=>r.id===id);
 
-function draw(roads) {
+function draw(roads,mapFeatures,terrain=flatTerrain) {
   const builders=new Map();
   const layer=id=>{
     if(!builders.has(id)) builders.set(id,new FlatBuilder());
     return builders.get(id);
   };
-  return {kerbs:buildRoadscape(layer,{names:data.names,roads},{height:()=>0},new THREE.MeshLambertMaterial()),layer};
+  return {kerbs:buildRoadscape(layer,{names:data.names,roads,mapFeatures},terrain,new THREE.MeshLambertMaterial()),layer};
 }
 
 test('continuous offsets share one corner before and after a road bends',()=>{
@@ -102,4 +104,51 @@ test('the circulatory carriageway stays open; only the incoming arm receives a g
   const {kerbs,layer}=draw(bridges);
   assert.equal(kerbs,null);
   for(const name of ['road','mark','pave','path']) assert.equal(layer(name).p.length,0);
+});
+
+test('frontage flags meet both schools, follow the terrain and lower to the zebra',()=>{
+  const road=byId('w89477744'), line=streetRoute(ringOf(road.p)), zebra=line.stations[1];
+  const meta=JSON.parse(readFileSync(new URL('data/oxford-terrain.json',page)));
+  const bytes=readFileSync(new URL('data/'+meta.file,page));
+  const measured=decodeTerrain(meta,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  for(const terrain of [flatTerrain,measured]) {
+    const {kerbs}=draw(data.roads,data.mapFeatures,terrain);
+    const mesh=kerbs.getObjectByName('Cowley Place frontage flags'), ray=new THREE.Raycaster();
+    assert.ok(mesh && mesh.geometry.index.count/3<2400);
+    assert.ok(mesh.renderOrder>-94 && mesh.renderOrder<-93,'carriageway and crossing markings draw above the flags');
+    const height=([x,z])=>{
+      ray.set(new THREE.Vector3(x,24,z),new THREE.Vector3(0,-1,0));
+      return ray.intersectObject(mesh)[0]?.point.y;
+    };
+    for(let s=.4;s<=53;s+=.61) {
+      for(const offset of [-5.2,-4.3,-3.53,3.53,4.3,5.2]) {
+        const p=line.at(s,offset), rise=height(p)-terrain.height(...p);
+        assert.ok(rise>.02 && rise<.20,'graded flags cover the whole public strip');
+      }
+      assert.equal(height(line.at(s,0)),undefined,'asphalt stays exposed');
+    }
+    for(const sign of [-1,1]) {
+      const atKerb=s=>line.at(s,sign*3.46);
+      const lift=p=>height(p)-terrain.height(...p);
+      assert.ok(lift(atKerb(zebra))<.085 && lift(atKerb(zebra+4))>.14,'kerb and flags drop at the crossing');
+      assert.equal(height(line.at(80,sign*4.3)),undefined,'finish stays local to the two frontages');
+    }
+    for(const t of [.1,.45,.85]) {
+      const p=[16.6-13.3*t+.08,10.5+13.3*t+.08];
+      assert.ok(Math.abs(height(p)-terrain.height(...p)-.052)<.02,'cut flags meet the Junior School elevation');
+    }
+    const court=drawBigSchoolForecourt(new THREE.Scene(),data,terrain);
+    const z=60.15, slope=(-8.1+2.7)/(113.8-57.4), x=-2.7+slope*(z-57.4)+5.45*Math.hypot(1,slope);
+    assert.ok(Math.abs(height([x,z])-court.heightAt(x,z))<.04,'street flags meet the existing forecourt grade');
+  }
+});
+
+test('adding the flags preserves paint, mapped paths and the kerbs on other roads',()=>{
+  const old=draw(data.roads), current=draw(data.roads,data.mapFeatures);
+  for(const name of ['mark','road','path']) assert.deepEqual(current.layer(name).p,old.layer(name).p);
+  const others=data.roads.filter(r=>r.id!=='w89477744');
+  const a=draw(others),b=draw(others,data.mapFeatures);
+  assert.deepEqual(b.kerbs.geometry.attributes.position.array,a.kerbs.geometry.attributes.position.array);
+  assert.deepEqual(b.layer('pave').p,a.layer('pave').p);
+  assert.equal(b.kerbs.children.length,0);
 });

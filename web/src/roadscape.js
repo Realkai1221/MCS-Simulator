@@ -1,6 +1,7 @@
 // Road widths and marking sources are recorded in data/oxford-streets.md.
 import * as THREE from 'three';
 import {rgb, ringOf} from './geom.js';
+import {buildCowleyPlacePaving} from './cowley-place-paving.js';
 
 const surfaces=['#535559','#626266','#717174','#d4cdbf','#e1dacc','#c8c1b3','#8e9095','#d8c9a4','#d3cabc'].map(c=>rgb(c));
 const pavement=rgb('#beb9ae'), island=rgb('#c8c3b5'), white=rgb('#eeeae0'), yellow=rgb('#dbbe60');
@@ -151,6 +152,7 @@ export function buildRoadscape(layer,data,terrain,material) {
   const mark=layer('mark'), kerb=[], kerbColours=[], crossingsDrawn=new Set();
   const refugeSides=refuges(layer('pave'),nodes);
   const kerbTones=['#afaaa0','#b5afa3','#a9a69e'].map(c=>rgb(c));
+  let frontageFlags;
   const gate={x:-17.5,z:147}; // survey plan: open apron at the school entrance
   const detailedWays=new Set(detailed.map(r=>r.road));
   for(const road of data.roads) {
@@ -165,9 +167,13 @@ export function buildRoadscape(layer,data,terrain,material) {
   }
   for(const r of detailed) {
     const {road,half,length}=r, info=road.street;
+    const crossings=(info.crossings||[]).filter(c=>c.i<r.stations.length).map(c=>({...c,s:r.stations[c.i]}));
+    const frontage=buildCowleyPlacePaving(r,data,terrain,crossings);
+    if(frontage) frontageFlags=frontage.mesh;
     if(info.pavements.length) for(const side of info.pavements) {
       const sign=side==='left'?1:-1;
-      ribbon(layer('pave'),r,0,length,sign*half,sign*(half+2.25),.052,pavement);
+      if(frontage) ribbon(layer('pave'),r,0,frontage.end,sign*half,sign*(half+.17),.052,pavement);
+      ribbon(layer('pave'),r,frontage?.end??0,length,sign*half,sign*(half+2.25),.052,pavement);
     }
     ribbon(layer('road'),r,0,length,half,-half,.06,surfaces[road.k]);
     for(let i=0;i<r.p.length;i++) {
@@ -175,7 +181,6 @@ export function buildRoadscape(layer,data,terrain,material) {
         layer('road').disc(...r.p[i],half,.06,surfaces[road.k],12);
       }
     }
-    const crossings=(info.crossings||[]).filter(c=>c.i<r.stations.length).map(c=>({...c,s:r.stations[c.i]}));
     const junction=s=>r.junctions.some(j=>Math.abs(j.s-s)<j.radius);
     const crossing=(s,buffer)=>crossings.some(c=>Math.abs(c.s-s)<buffer);
     const clear=s=>!junction(s)&&!crossing(s,5);
@@ -213,12 +218,19 @@ export function buildRoadscape(layer,data,terrain,material) {
         if(r.name==='Cowley Place' && sign===1 && Math.hypot(x-gate.x,z-gate.z)<6.8) continue;
         const drop=crossings.reduce((h,c)=>Math.min(h,clamp((Math.abs(c.s-mid)-1.8)/1.3,0,1)),1);
         const lower=.055, top=.073+.103*drop;
-        const a=r.at(s+.015,edge), b=r.at(end-.015,edge), c=r.at(s+.015,edge+sign*.17), d=r.at(end-.015,edge+sign*.17);
+        const flagged=frontage && mid<=frontage.end, joint=flagged ? .006 : .015;
+        const u=s+joint, v=end-joint;
+        const ha=flagged ? frontage.kerbTop(u) : top, hb=flagged ? frontage.kerbTop(v) : top;
+        const a=r.at(u,edge), b=r.at(v,edge), c=r.at(u,edge+sign*.17), d=r.at(v,edge+sign*.17);
         const vertex=(p,h)=>[p[0],terrain.height(...p)+h,p[1]];
-        const aa=vertex(a,lower),bb=vertex(b,lower),cc=vertex(c,top),dd=vertex(d,top);
-        const au=vertex(a,top-.015),bu=vertex(b,top-.015);
+        const aa=vertex(a,lower),bb=vertex(b,lower),cc=vertex(c,ha),dd=vertex(d,hb);
+        const au=vertex(a,ha-.015),bu=vertex(b,hb-.015);
         const col=kerbTones[Math.floor(s/block)%kerbTones.length];
-        for(const point of [aa,bb,bu,aa,bu,au,au,bu,dd,au,dd,cc]) {
+        const ca=flagged ? vertex(r.at(u,edge+sign*.025),ha) : au;
+        const cb=flagged ? vertex(r.at(v,edge+sign*.025),hb) : bu;
+        const points=[aa,bb,bu,aa,bu,au,ca,cb,dd,ca,dd,cc];
+        if(flagged) points.push(au,bu,cb,au,cb,ca);
+        for(const point of points) {
           kerb.push(...point); kerbColours.push(...col);
         }
       }
@@ -269,5 +281,6 @@ export function buildRoadscape(layer,data,terrain,material) {
   const m=material.clone(); m.side=THREE.DoubleSide;
   const mesh=new THREE.Mesh(geometry,m);
   mesh.name='Oxford street kerbs'; mesh.receiveShadow=true;
+  if(frontageFlags) mesh.add(frontageFlags);
   return mesh;
 }
