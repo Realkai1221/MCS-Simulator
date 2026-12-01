@@ -22,12 +22,14 @@ const checkpoints = {
   'science-block': [[59, 74, 5.6], [44.8, 79.8, 8.4], [67.1, 98.2, 8.9]],
   '1928-building': [[15.3, 75, 6], [5.5, 108.9, 8.3]],
   'colin-sanders': [[54.5, 134.3, 13.3], [63.4, 130, 9.0], [59.8, 143.3, 11.1]],
+  'richard-record': [[11.64, 162.04, 13.92], [16.78, 165.15, 14.86], [16.42, 170.72, 14.20], [34.75, 156.75, 12.96]],
+  'music-school': [[98.53, 153.74, 6.10, .2], [101.99, 151.74, 5.54, .2], [106.53, 152.59, 4.95], [103.39, 160.17, 4.32]],
 };
 
 function makeModel(record) {
   const group = new THREE.Group();
   const art = makeArt(group);
-  assert.equal(drawIffleyBuilding(art, record), true);
+  assert.equal(drawIffleyBuilding(art, record, {glass: 'glass', timber: 'timber'}), true);
   art.finish();
   group.updateMatrixWorld(true);
   return group;
@@ -42,16 +44,18 @@ function distanceToBoundary(x, z, ring) {
   }));
 }
 
-for (const [id, name] of IFFLEY_MODELS) {
-  const record = data.buildings.find(b => b.id === id);
+for (const [name, samples] of Object.entries(checkpoints)) {
+  const feature = data.mapFeatures.find(place => place.id === name);
+  const record = data.buildings.find(b => feature.osmIds.includes(b.id));
   test(name + ' follows the roof survey and leaves its mapped recesses open', () => {
+    assert.equal(IFFLEY_MODELS.get(record.id), name);
     const group = makeModel(record);
     const faces = group.children.filter(mesh => !mesh.isInstancedMesh);
     const heightAt = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, 30, z), down)
       .intersectObjects(faces, false)[0]?.point.y;
-    for (const [x, z, height] of checkpoints[name]) {
+    for (const [x, z, height, tolerance = .7] of samples) {
       const actual = heightAt(x, z);
-      assert.ok(Math.abs(actual - height) < .7, `Roof at (${x}, ${z}) was ${actual}, expected about ${height} m`);
+      assert.ok(Math.abs(actual - height) < tolerance, `Roof at (${x}, ${z}) was ${actual}, expected about ${height} m`);
     }
     const ring = ringOf(record.r[0]);
     const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
@@ -75,3 +79,22 @@ for (const [id, name] of IFFLEY_MODELS) {
     }
   });
 }
+
+test('the six Richard Record arcade bays are open in front of the recessed glazing', () => {
+  const record = data.buildings.find(b => b.id === 'w708451828');
+  const group = makeModel(record);
+  // Survey endpoints of the quad elevation, ordered from Cowley Place towards Sanders.
+  const [ax, az] = [-.7, 164.5], [bx, bz] = [30.9, 147.1];
+  const length = Math.hypot(bx - ax, bz - az);
+  const dx = (bx - ax) / length, dz = (bz - az) / length;
+  const inward = new THREE.Vector3(-dz, 0, dx);
+  function depth(u) {
+    const eye = new THREE.Vector3(ax + u * dx, 1.6, az + u * dz).addScaledVector(inward, -3);
+    return new THREE.Raycaster(eye, inward).intersectObjects(group.children, false)[0]?.distance;
+  }
+  // Probe the face of each stone pier, then the glazing behind its neighbouring bay.
+  for (const pier of [.3, 5.6, 10.9, 16.2, 21.5, 26.8]) {
+    const front = depth(pier), glazing = depth(pier + 2.65);
+    assert.ok(front < 3.2 && glazing - front > 1.6, `Arcade setback at ${pier} m`);
+  }
+});

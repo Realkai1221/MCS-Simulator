@@ -39,7 +39,7 @@ const scene=new THREE.Scene();
 const world=createWorld(scene,data,{terrain});
 scene.updateMatrixWorld(true);
 
-test('the Iffley Road arrival faces the three surveyed exterior models in the playable scene',()=>{
+test('the Iffley Road exteriors sit on their mapped foundations and the arrival faces a building',()=>{
   for(const [id,kind] of IFFLEY_MODELS) {
     const record=data.buildings.find(b=>b.id===id);
     const buildings=scene.children.filter(group=>group.name===id+' '+kind);
