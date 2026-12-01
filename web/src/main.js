@@ -12,6 +12,7 @@ import { outfits, lookFor, createPortrait } from './outfits.js';
 import { createNetwork } from './network.js';
 import { createPeers } from './peers.js';
 import { createRun } from './run.js';
+import { createHopscotch } from './hopscotch.js';
 import { paintIcons } from './icons.js';
 
 const $ = id => document.getElementById(id);
@@ -72,9 +73,16 @@ async function boot() {
   const player = new Player(world,lookFor(outfit));
   scene.add(player.object);
   const rig = new CameraRig(camera,world);
+  const hopscotch = world.hopscotch && createHopscotch(world.hopscotch, message => {
+    const hint=$('hopscotch');
+    hint.hidden=!message;
+    hint.textContent=message;
+    $('zone').hidden=!!message;
+  });
   rig.dist = 6.5;
   rig.pitch = .22;
   function place(x,z,yaw=rig.yaw,pitch=rig.pitch) {
+    hopscotch?.reset();
     player.place(x,z,world.heightAt(x,z),yaw + Math.PI);
     rig.yaw = yaw;
     rig.pitch = pitch;
@@ -372,6 +380,7 @@ async function boot() {
         player.update(dt,input,rig.yaw);
         rig.update(player);
         run.update(elapsed,player.pos);
+        hopscotch?.update(player.pos,player.onGround && player.vy===0,!player.riding && !run.active);
         hudIn-=dt;
         if (hudIn<=0) { updateHud(); hudIn=.14; }
       }

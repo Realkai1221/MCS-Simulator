@@ -48,12 +48,13 @@ assert.deepEqual(nearCottages.map(b=>b.front?.levels).sort(),[2,3],'both adjoini
 assert.ok(nearCottages.every(b=>b.roofFit?.ridge.length===4),'surveyed ridges above the street');
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
 for (const [id,name] of [['pavilion','School Field Pavilion'],['school-quad','Main School Quad'],['school-frontage','Cowley Place Frontage'],
+  ['cowley-place-walk','Cowley Place Walk'],
   ['christ-church-pavilion','Christ Church Sports Pavilion']]) {
   const stop=map.landmarks.find(p=>p.id===id);
   assert.ok(stop?.name===name && Number.isFinite(stop.yaw),name+' has its own walkable arrival');
 }
 for (const name of [
-  'Junior School', 'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
+  'Junior School', 'Junior School Playground', 'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
   'Richard Record Building', 'Quincentenary Building', 'Music School', 'Studio', 'Michael Peagram Building',
   'Sports Hall', 'Milham Ford courts', 'Christ Church Sports Ground', 'School Car Park',
   'Hall Building', 'Anniversary Building', 'Riverside Pavilion', 'South Building',

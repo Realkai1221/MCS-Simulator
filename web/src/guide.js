@@ -271,7 +271,7 @@ export function createGuide(world, onTravel, onExplore3D) {
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Highlighted campus places');
     const schoolSite = button(
-        'School site', 'Zoom to the school buildings and Milham Ford courts',
+        'School site', 'Zoom to the school buildings, playground and courts',
         () => focusPlaces('school-site'));
     schoolSite.className = 'atlas-feature-key atlas-site-view';
     schoolSite.setAttribute('aria-pressed', 'false');
@@ -443,7 +443,7 @@ export function createGuide(world, onTravel, onExplore3D) {
     const item = landmarks.find(p => p.id === id);
     if (!item) return;
     selected = item;
-    if (venues.has(id) && fullView) {
+    if (venues.has(id) && fullView && features.some(f=>f.id===id)) {
       focusPlaces(id, true);
       return;
     }

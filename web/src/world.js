@@ -250,6 +250,8 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     destinationView('magdalen-bridge',[-56,5.5,-41],[-43.5,.05,-52.8],.10),
     destinationView('big-school',[22,18,11],[25,5,47]),
     destinationView('junior-school',[26.9,3.5,22],[7.7,5.8,14.4],.045),
+    destinationView('junior-playground',[-86.8,5.2,-84.3],[-93.7,.45,-95],.055),
+    destinationView('cowley-place-walk',[16.8,2.1,32],[9.6,.95,52],.05),
     destinationView('school-frontage',[-4.8,2.55,95],[3.4,1.4,85.5],.045),
     destinationView('quincentenary',[73.4,12.6,105],[86.3,2.5,132.8],.07),
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
