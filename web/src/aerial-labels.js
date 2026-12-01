@@ -21,6 +21,11 @@ export function aerialLabelAnchors(world) {
     places.set(name,{name, point:new Vector4(x,y,z,1), priority});
   }
 
+  // This unnamed OSM building has its own field-side arrival. Anchor the
+  // pavilion name to the roof even when a player starts out on the grass.
+  const pavilion = byId.get('w130879257');
+  if (pavilion) add('Christ Church Sports Pavilion',null,pavilion,2);
+
   // Stops keep their guide names. For sports grounds and buildings, label the
   // mapped feature itself; walking arrivals may be some distance from its centre.
   for (const stop of world.landmarks) {
@@ -33,8 +38,6 @@ export function aerialLabelAnchors(world) {
     if (!isBuildingFeature(feature)) continue;
     add(feature.name,feature,feature.osmIds?.map(id=>byId.get(id)).find(Boolean),2);
   }
-  const pavilion = byId.get('w130879257');
-  if (pavilion) add('Christ Church Sports Pavilion',null,pavilion,2);
   for (const building of byName.values()) {
     if (!places.has(building.n) && inCampus(building,parcels)) add(building.n,null,building,2);
   }

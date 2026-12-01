@@ -9,6 +9,10 @@ import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
 import { drawSchoolFieldEdges, drawQuinnBeds } from './school-field-edges.js';
 import { QUINN_ID, drawQuincentenary, fitsQuinnOutline } from './quincentenary.js';
+import { PEAGRAM_ID, drawMichaelPeagram, fitsPeagram, peagramGroundPolygons } from './michael-peagram.js';
+import { drawCourtsideBench } from './courtside-bench.js';
+import { MCS_SPORTS_HALL_ID, drawMcsSportsHall } from './mcs-sports-hall.js';
+import { MCS_STUDIO_ID, drawMcsStudio, studioGroundPolygons } from './mcs-studio.js';
 import { drawSchoolCarPark } from './school-car-park.js';
 import { HILDAS_PAVILION_ID, drawHildasPavilion } from './hildas-pavilion.js';
 import { drawHildasGardens } from './hildas-gardens.js';
@@ -31,6 +35,9 @@ import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint,
 // These exteriors use the mapped world X/Z and a level local foundation.
 const mappedExteriors=new Map([
   [SCHOOL_HOUSE_ID,{kind:'school-house',draw:drawSchoolHouse}],
+  [PEAGRAM_ID,{kind:'michael-peagram',draw:drawMichaelPeagram,fits:fitsPeagram}],
+  [MCS_SPORTS_HALL_ID,{kind:'sports-hall',draw:drawMcsSportsHall}],
+  [MCS_STUDIO_ID,{kind:'studio',draw:drawMcsStudio}],
   [QUINN_ID,{kind:'quincentenary',draw:drawQuincentenary,fits:fitsQuinnOutline}],
   [CAPE_ID,{kind:'cape-of-good-hope',draw:drawCapeOfGoodHope}],
   [COWLEY_COTTAGES_ID,{kind:'cowley-cottages',draw:drawCowleyCottages}],
@@ -222,14 +229,18 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
       arrival:[3,35.5],lookAt:[37,-1]},
     destinationView('school-car-park',[-21,18,133],[9,1,145]),
+    destinationView('school-quad',[57,9.9,119],[35,.5,93],.085),
+    destinationView('michael-peagram',[1,17,144],[-18,5,167.1],.09),
     destinationView('hildas-hall',[-6,9,86],[-29,7,60],.10),
     destinationView('st-hildas',[-1,13,92],[-30,9,124],.10),
     destinationView('hildas-pavilion',[-96,10,121],[-64,4,112],.17),
     destinationView('hildas-south',[-79,14,238],[-79,6,201],.12),
     {name:'The Iffley Road buildings',id:'iffley-road',eye:point(112,42,145),target:point(science.x,5,science.z+17),
       arrival:[85,99],lookAt:[science.x,science.z]},
+    destinationView('sports-hall',[42,14,234],[6.3,4.2,220.5],.12),
     destinationView('milham-ford',[97,39,211],[52,1,178]),
     destinationView('christ-church-sports-ground',[106,80,437],[3,1,338]),
+    destinationView('christ-church-pavilion',[-16,8.0,322],[-49,2.3,303],.08),
     ...streetPlaces.map(p=>destinationView(p.id,p.eye,p.target,p.arc)),
   ].filter(Boolean);
 }
@@ -248,6 +259,7 @@ export function createWorld(scene,data,options={}) {
   const bridges=getCrossings(data,terrain);
   const landscape=makeArt(scene);
   drawBridges(landscape,bridges,terrain,scene);
+  const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   const parking=drawSchoolCarPark(scene,data,terrain);
@@ -260,9 +272,11 @@ export function createWorld(scene,data,options={}) {
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
+  const groundFootprints=new Map([[ANNIVERSARY_ID,anniversaryGroundPolygons],[PEAGRAM_ID,peagramGroundPolygons],
+    [MCS_STUDIO_ID,studioGroundPolygons]]);
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
-    .flatMap(b=>b.id===ANNIVERSARY_ID ? anniversaryGroundPolygons(b) : [b.r.map(ringOf)]);
-  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,
+    .flatMap(b=>groundFootprints.get(b.id)?.(b) ?? [b.r.map(ringOf)]);
+  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...courtSeating,...sports.obstacles,
     ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;

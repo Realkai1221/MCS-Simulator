@@ -1,6 +1,6 @@
 # Oxford streetscape plan
 
-The current route starts on the cricket square, crosses the White Bridges to School House and continues to the Quinn forecourt. A separate stop at The Plain opens on Magdalen Bridge. The new school buildings, river trees and bridge can be compared at walking height and in the aerial view. [School Field](https://mcs-simulator.pages.dev/#school-field) · [Quincentenary Building](https://mcs-simulator.pages.dev/#quincentenary) · [Magdalen Bridge](https://mcs-simulator.pages.dev/#magdalen-bridge)
+The school walk links the pavilion and White Bridges with the main quad, the Michael Peagram Building and the courtside Studio and Sports Hall. Across Milham Ford, players can visit the separate Christ Church Sports Pavilion. [School Field Pavilion](https://mcs-simulator.pages.dev/#pavilion) · [Main School Quad](https://mcs-simulator.pages.dev/#school-quad) · [Peagram](https://mcs-simulator.pages.dev/#michael-peagram) · [Christ Church Sports Pavilion](https://mcs-simulator.pages.dev/#christ-church-pavilion)
 
 ![The same view along Cowley Road before and after fitting the roofs and rebuilding the house fronts](docs/cowley-road-before-after.jpg)
 

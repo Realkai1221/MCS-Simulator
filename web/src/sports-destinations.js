@@ -3,6 +3,10 @@ import {streetPlaces} from './street-places.js';
 // World metres, east on +x and south on +z. Keep the map label at the centre
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
+  'michael-peagram': {
+    x:-21.73,z:136.06,yaw:2.800320,pitch:-.19,
+    arrival:'From Cowley Place, look towards the pale stone dining bays and green eaves of the Michael Peagram Building.',
+  },
   'quincentenary': {
     x:78.8,z:116.5,yaw:-2.665,pitch:-.165,
     arrival:'From the school forecourt, look for the two brick gables of the Quinn Building beside Colin Sanders.',
@@ -21,6 +25,10 @@ const arrivals = {
   },
   'school-car-park': {
     x:-12, z:150, yaw:-2.02, arrival:'You arrive in the entrance aisle facing the Richard Record Building and the parking rows.',
+  },
+  'sports-hall': {
+    x:34,z:224,yaw:1.222858,pitch:-.16,
+    arrival:'From the playing ground, look across to the Sports Hall and its curved roof.',
   },
   'milham-ford': {
     x:12, z:183, yaw:-1.445, arrival:'You arrive at the west end of the six courts.',

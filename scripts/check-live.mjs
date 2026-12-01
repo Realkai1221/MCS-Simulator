@@ -49,7 +49,7 @@ assert.ok(nearCottages.every(b=>b.roofFit?.ridge.length===4),'surveyed ridges ab
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
 for (const name of [
   'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
-  'Richard Record Building', 'Quincentenary Building', 'Music School', 'Studio',
+  'Richard Record Building', 'Quincentenary Building', 'Music School', 'Studio', 'Michael Peagram Building',
   'Sports Hall', 'Milham Ford courts', 'Christ Church Sports Ground', 'School Car Park',
   'Hall Building', 'Anniversary Building', 'Riverside Pavilion', 'South Building',
 ]) {
