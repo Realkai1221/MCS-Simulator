@@ -1,7 +1,7 @@
 // Smoke test the public assets and a real round-trip between two temporary players.
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 if (!process.argv[2]) throw new Error('Pass the simulator URL to check.');
 const origin = new URL(process.argv[2]).origin;
@@ -21,14 +21,16 @@ const page = await fetch(origin);
 assert.ok(page.ok,'game page');
 const html = await page.text();
 assert.ok(html.includes('MCS Simulator') && html.includes('id="flight-walk"'),'game and flyover controls');
-const modules = ['main','aerial-explorer','aerial-camera','aerial-input','aerial-labels','riverbank','shoreline-plants',
-  'christ-church-pavilion','big-school','roadscape','parking-layout','school-car-park','parked-vehicles','inner-schoolyard'];
-await Promise.all(modules.map(async name => {
-  const response = await fetch(new URL('/src/'+name+'.js',origin));
-  assert.ok(response.ok && /javascript/.test(response.headers.get('content-type')),name+' served as JavaScript');
-  const expected = await readFile(new URL('../web/src/'+name+'.js', import.meta.url));
-  assert.ok(Buffer.from(await response.arrayBuffer()).equals(expected),name+' matches the checkout');
-}));
+const sourceRoot = new URL('../web/src/',import.meta.url);
+const modules = (await readdir(sourceRoot)).filter(name=>name.endsWith('.js'));
+for (let i=0;i<modules.length;i+=8) {
+  await Promise.all(modules.slice(i,i+8).map(async name => {
+    const response = await fetch(new URL('/src/'+name,origin));
+    assert.ok(response.ok && /javascript/.test(response.headers.get('content-type')),name+' served as JavaScript');
+    const expected = await readFile(new URL(name,sourceRoot));
+    assert.ok(Buffer.from(await response.arrayBuffer()).equals(expected),name+' matches the checkout');
+  }));
+}
 const map = await (await fetch(new URL('/data/world.json',origin))).json();
 assert.ok(map.buildings.length>400 && map.roads.length>200,'Oxford geographic data');
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
