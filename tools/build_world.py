@@ -1121,6 +1121,8 @@ def main():
 
     # ------------------------------------------------------------ write
     # All destinations are outdoor viewpoints, expressed relative to the fixed map origin.
+    # Start on the quad, looking towards the Science Block's teaching wing.
+    spawn = {"x":40, "z":99, "yaw":round(math.atan2(-14,12),4), "pitch":.055}
     landmarks = [
         {"id":"school-house","name":"School House","x":24,"z":8,"description":"Arthur Blomfield’s 1894 building has coursed rubble walls, pale stone dressings, slate gables and a clock cupola."},
         {"id":"white-bridges","name":"The White Bridges","x":-58,"z":-26.9,"description":"These two white footbridges cross separate channels between School Field and the school side of the Cherwell."},
@@ -1128,6 +1130,9 @@ def main():
         {"id":"pavilion","name":"School Field Pavilion","x":-145,"z":149,"yaw":-1.454,"pitch":-.12,
          "description":"The pavilion’s clock faces the cricket square above a white timber veranda. The dark scorebox stands beside it."},
         {"id":"cherwell","name":"River Cherwell","x":-99,"z":-12,"description":"The river divides around School Field. The two channels give the white bridges their distinctive setting."},
+        {"id":"science-block","name":"Science Block",**spawn,
+         "description":"The science teaching wing faces the main school quad.",
+         "arrival":"You are on the quad facing the Science Block."},
         {"id":"school-quad","name":"Main School Quad","x":31.5,"z":133,"yaw":-1.102263,"pitch":.14,
          "arrival":"From the edge of the quad, follow the paving beside Colin Sanders past the Kingball courts.",
          "description":"Four Kingball courts sit on the school playground between the Iffley Road buildings and Cowley Place."},
@@ -1193,7 +1198,7 @@ def main():
     world = {
         "v": 1,
         "origin": [lat0, lon0],
-        "spawn": {"x":-105, "z":-9, "yaw":-0.95},
+        "spawn": spawn,
         "bounds": [rnd(bx0), rnd(bz0), rnd(bx1), rnd(bz1)],
         "facts": FACTS,
         "landmarks": landmarks,

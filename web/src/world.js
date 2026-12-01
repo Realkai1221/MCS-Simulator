@@ -222,7 +222,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
   const nx=-Math.sin(house.angle)*facing,nz=Math.cos(house.angle)*facing;
   const tx=nz,tz=-nx;
   const hx=house.x,hz=house.z;
-  // The opening orbit starts above the playing field, with the two footbridges leading
+  // The river panorama starts above the playing field, with the two footbridges leading
   // across the river towards School House. Clear every mapped roof through a full turn.
   const ox=Math.round(crossing.x-28), oz=Math.round(crossing.z+112);
   const focusX=Math.round(crossing.x+14), focusZ=Math.round(crossing.z+1);
@@ -243,6 +243,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
       lookAt};
   }
   return [
+    destinationView('science-block',[35,4.2,104],[54,3.2,87],.055),
     {name:'School House & the Cherwell',eye:[ox,height,oz],target:point(focusX,7,focusZ),fov:53},
     {name:'The White Bridges',id:'white-bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18),
       arrival:[bridgeStop.x,bridgeStop.z],lookAt:[hx,hz]},

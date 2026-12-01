@@ -43,6 +43,21 @@ const scene=new THREE.Scene();
 const world=createWorld(scene,data,{terrain});
 scene.updateMatrixWorld(true);
 
+test('the default spawn stands on the quad facing the Science Block',()=>{
+  const {x,z,yaw}=world.spawn;
+  assert.equal(world.views[0].id,'science-block');
+  assert.deepEqual(world.views[0].arrival,[x,z]);
+  assert.equal(world.placeAt(x,z),'Science Block');
+  const direction=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  for(let metres=-6.5;metres<=4;metres+=.5) {
+    assert.ok(!world.collides(x+direction.x*metres,z+direction.z*metres,.55),'room for the camera and first steps');
+  }
+  const eye=new THREE.Vector3(x,world.heightAt(x,z)+1.6,z);
+  const ray=new THREE.Raycaster(eye,direction,0,20);
+  const building=scene.getObjectByName('w130878463 science-block');
+  assert.ok(ray.intersectObject(building,true).length,'the facade is directly ahead at eye level');
+});
+
 test('walking and cycling on Cowley Place follow the graded tops of the flags',()=>{
   const mesh=scene.getObjectByName('Cowley Place frontage flags');
   assert.ok(mesh);

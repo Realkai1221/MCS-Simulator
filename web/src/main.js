@@ -90,7 +90,7 @@ async function boot() {
   }
   function atStart() {
     player.setRiding(false);
-    place(world.spawn.x,world.spawn.z,world.spawn.yaw);
+    place(world.spawn.x,world.spawn.z,world.spawn.yaw,world.spawn.pitch);
   }
   atStart();
   const peers = createPeers(scene, world);
@@ -241,6 +241,7 @@ async function boot() {
     run.stop();
     network.disconnect();
     atStart();
+    selectView(-viewIndex);
     rig.first = false;
     player.object.visible = false;
     $('enter').focus({preventScroll:true});
