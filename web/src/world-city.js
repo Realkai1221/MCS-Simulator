@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createRiver } from './river.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { surveyGround } from './terrain-mesh.js';
-import { bridgeLeafLayer, crownGeometry, crownMaterial } from './foliage.js';
+import { canopyLeafLayer, crownGeometries, crownLayout, crownMaterial, trunkGeometry } from './foliage.js';
 import { groundMaterial } from './ground-material.js';
 import { applyAerialGround } from './aerial-ground.js';
 import {
@@ -244,57 +244,55 @@ export class City {
 
   // ---------------------------------------------------------------- trees
   buildTrees(season) {
-    const T = this.data.trees;
-    const n = T.length / 4;
-    const trunkGeo = new THREE.CylinderGeometry(0.13, 0.22, 1, 6, 1, true);
-    trunkGeo.translate(0, 0.5, 0);
-    const crownGeo = crownGeometry(this.quality === 'high');
-    const blobGeo = crownGeometry(false, true);
-    const trunkMat = new THREE.MeshLambertMaterial({ color: '#6e5646' });
+    const high = this.quality==='high', geometries = crownGeometries(high);
+    const {trees,counts} = crownLayout(this.data,this.terrain,hash);
+    this.trees = trees;
+    const trunkMat = new THREE.MeshLambertMaterial({color:'#685c4c'});
     const crownMat = crownMaterial();
-    this.trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
-    this.crowns = new THREE.InstancedMesh(crownGeo, crownMat, n);
-    this.blobs = new THREE.InstancedMesh(blobGeo, crownMat, n);
-    for (const m of [this.trunks, this.crowns, this.blobs]) {
-      m.castShadow = this.quality === 'high';
-      m.receiveShadow = true;
-      this.group.add(m);
+    this.trunks = new THREE.InstancedMesh(trunkGeometry(high),trunkMat,trees.length);
+    this.trunks.name = 'Oxford tree trunks';
+    this.crowns = geometries.map((geometry,form) => {
+      const mesh = new THREE.InstancedMesh(geometry,crownMat,counts[form]);
+      mesh.name = 'Oxford broadleaf crown '+(form+1);
+      return mesh;
+    });
+    for (const mesh of [this.trunks,...this.crowns]) {
+      mesh.castShadow = high;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
     }
-    this.bridgeLeaves = bridgeLeafLayer(this.data, this.quality === 'high', this.terrain, hash, crownGeo, blobGeo);
-    if (this.bridgeLeaves) this.group.add(this.bridgeLeaves.mesh);
+    const bridge = this.data.landmarks?.find(place => place.id==='white-bridges');
+    this.canopyLeaves = canopyLeafLayer(trees,geometries,bridge,high,hash);
+    if (this.canopyLeaves) this.group.add(this.canopyLeaves.mesh);
     this.setSeason(season);
   }
 
   setSeason(name) {
-    const S = SEASONS[name] || SEASONS.summer;
     if (this.season === name) return;
     this.season = name;
-    this.bridgeLeaves?.setSeason(name, S);
-    const T = this.data.trees;
-    const n = T.length / 4;
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-    const col = new THREE.Color();
-    const Y = new THREE.Vector3(0, 1, 0);
-    for (let i = 0; i < n; i++) {
-      const x = T[i * 4], z = T[i * 4 + 1], h = T[i * 4 + 2], cr = T[i * 4 + 3] * S.scale;
-      const base = this.terrain.height(x,z);
-      const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3);
-      q.identity();
-      this.trunks.setMatrixAt(i, m.compose(p.set(x, base, z), q, s.set(1 + cr * 0.05, Math.max(1.5, h - cr * 1.2), 1 + cr * 0.05)));
-      q.setFromAxisAngle(Y, r1 * Math.PI * 2);
-      this.crowns.setMatrixAt(i, m.compose(p.set(x, base + h - cr * 0.95, z), q, s.set(cr, cr * 1.08, cr)));
-      col.set(S.crowns[Math.floor(r2 * S.crowns.length)]);
-      this.crowns.setColorAt(i, col);
-      const a = r3 * Math.PI * 2, d = cr * 0.55;
-      this.blobs.setMatrixAt(i, m.compose(p.set(x + Math.cos(a) * d, base + h - cr * 1.3, z + Math.sin(a) * d), q, s.setScalar(cr * 0.62)));
-      col.multiplyScalar(0.88);
-      this.blobs.setColorAt(i, col);
+    const season = SEASONS[name] || SEASONS.summer;
+    const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), scale = new THREE.Vector3();
+    const colour = new THREE.Color();
+    for (const tree of this.trees) {
+      const {i,x,z,ground,height,rotation} = tree;
+      const radius = tree.radius*season.scale, half = tree.halfHeight*season.scale;
+      position.set(x,ground,z);
+      const thickness = 1+tree.radius*.05;
+      scale.set(thickness,height-1.1*half,thickness);
+      this.trunks.setMatrixAt(i,matrix.compose(position,rotation,scale));
+      position.y = ground+height-half;
+      scale.set(radius,half,radius*tree.aspect);
+      const crown = this.crowns[tree.form];
+      crown.setMatrixAt(tree.slot,matrix.compose(position,rotation,scale));
+      colour.set(season.crowns[Math.floor(hash(i,2)*season.crowns.length)]);
+      crown.setColorAt(tree.slot,colour);
     }
-    for (const mesh of [this.trunks, this.crowns, this.blobs]) {
+    for (const mesh of [this.trunks,...this.crowns]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+    this.canopyLeaves?.setSeason(name,season,this.crowns);
   }
 
   // ---------------------------------------------------------------- furniture
