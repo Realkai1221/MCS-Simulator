@@ -31,6 +31,11 @@ LEISURE = {"pitch","swimming_area","garden","park","playground","track","picnic_
 AMENITIES = {"parking","bench","bicycle_parking","waste_basket","recycling","drinking_water","fountain","post_box","telephone","bicycle_rental","school","university"}
 NATURAL = {"water","wood","grassland","tree","tree_row"}
 WHITE_BRIDGES = {46710104,49588154}
+STREET_NAMES = {"Cowley Place","Iffley Road","The Plain","Cowley Road","St Clements Street"}
+STREET_TAGS = {"oneway","lanes","junction","sidewalk:left","sidewalk:right","sidewalk:both",
+               "cycleway:both","cycleway:left","cycleway:right","cycleway:left:lane","cycleway:right:lane",
+               "cycleway:left:width","cycleway:right:width","cycleway:width"}
+CROSSING_TAGS = {"crossing","crossing:markings","crossing_ref","tactile_paving"}
 
 
 def request(path):
@@ -83,7 +88,7 @@ def sanitize(elements):
                 or tags.get("level","0") not in ("0","") or tags.get("layer","0").startswith("-")):
             return {}
         if e["type"]=="node" and not (tags.get("natural")=="tree" or tags.get("amenity") in AMENITIES-{"school","university"}
-                or tags.get("highway") in ("street_lamp","bus_stop") or tags.get("tourism")=="artwork" or tags.get("leisure")=="picnic_table"):
+                or tags.get("highway") in ("street_lamp","bus_stop","crossing") or tags.get("tourism")=="artwork" or tags.get("leisure")=="picnic_table"):
             return {}
         if "highway" in tags and e["type"]=="way" and e["id"] not in WHITE_BRIDGES:
             if tags.get("access") in ("no","private","permit","customers") or tags.get("service")=="driveway":
@@ -93,6 +98,12 @@ def sanitize(elements):
                 if any(inside(pt["lon"],pt["lat"],ring) for pt in pts for ring in school_rings):
                     return {}
         cleaned={k:v for k,v in tags.items() if k in VISUAL_TAGS}
+        if e["type"]=="way" and tags.get("highway") and tags.get("name") in STREET_NAMES:
+            cleaned.update((k,tags[k]) for k in sorted(STREET_TAGS & tags.keys()))
+        if e["type"]=="way" and tags.get("footway") in ("sidewalk","crossing","traffic_island"):
+            cleaned["footway"]=tags["footway"]
+        if e["type"]=="node" and tags.get("highway")=="crossing":
+            cleaned.update((k,tags[k]) for k in sorted(CROSSING_TAGS & tags.keys()))
         if cleaned.get("amenity") not in AMENITIES:
             cleaned.pop("amenity",None)
         # Game labels use civic landmarks, public streets, fields and green space.

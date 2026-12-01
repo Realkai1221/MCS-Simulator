@@ -5,6 +5,7 @@ import { flatTerrain, foundation } from './terrain.js';
 import { surveyGround } from './terrain-mesh.js';
 import { canopyLeafLayer, crownGeometries, crownLayout, crownMaterial, trunkGeometry } from './foliage.js';
 import { groundMaterial } from './ground-material.js';
+import { buildRoadscape } from './roadscape.js';
 import { applyAerialGround } from './aerial-ground.js';
 import {
   BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
@@ -17,11 +18,7 @@ const AREA_STYLE = {
   pitch: ['#83a86f', 2], playground: ['#cba77d', 2], track: ['#b4664f', 2],
   water: ['#67999b', 3], paved: ['#d8d1c3', 4], parking: ['#aba79f', 4], construction: ['#c4b69c', 4],
 };
-// road classes from build_world.py: 0 major, 1 minor, 2 service, 3 pedestrian street, 4 footway, 5 steps, 6 cycleway, 7 gravel, 8 Exhibition Road
-const ROAD_COLOR = ['#5b5e66', '#66696f', '#74767b', '#d4cdbf', '#e1dacc', '#c8c1b3', '#8e9095', '#d8c9a4', '#d3cabc'];
 const GROUND = '#c9c2b5';
-const PAVEMENT = '#d8d1c4';
-const MARKING = '#efeee9';
 const BARRIER_STYLE = [
   { h: 1.6, t: 0.32, c: '#b8a48a' }, // wall
   { h: 1.2, t: 0.07, c: '#2a2c31' }, // fence / railings
@@ -169,15 +166,8 @@ export class City {
         this.terrain.height(...rings[0][0])+.03;
       L('area' + layer).poly(rings, y, rgb(color));
     }
-    for (const r of d.roads) {
-      if (r.bridge) continue; // Raised bridge decks are rendered from their mapped centre lines.
-      const pts = ringOf(r.p);
-      if (pts.length < 2) continue;
-      if (r.s) L('pave').ribbon(pts, r.w + 6, 0.05, rgb(PAVEMENT));
-      if (r.k <= 2 || r.k === 8) L('road').ribbon(pts, r.w, 0.06, rgb(ROAD_COLOR[r.k]));
-      else L('path').ribbon(pts, r.w, 0.08, rgb(ROAD_COLOR[r.k]));
-      if ((r.k === 0 || r.k === 1) && r.w >= 7) L('mark').dashes(pts, 0.15, 0.07, rgb(MARKING));
-    }
+    const streetDetails=buildRoadscape(L,d,this.terrain,this.propMat);
+    if(streetDetails) this.group.add(streetDetails);
     const grass = groundMaterial('grass'), path = groundMaterial('path');
     const base=groundMaterial('grass');
     applyAerialGround(base, grass);
@@ -185,7 +175,7 @@ export class City {
     base.depthWrite=true;
     const surface = {base, area1:grass, area2:groundMaterial('pitch'), area3:this.waterMat,
       hardCourts:groundMaterial('court'),area4:path, pave:path, road:groundMaterial('road'), mark:this.flatMat, path};
-    const order = ['base', 'area1', 'area2', 'area3', 'hardCourts', 'area4', 'pave', 'road', 'mark', 'path'];
+    const order = ['base', 'area1', 'area2', 'area3', 'hardCourts', 'area4', 'pave', 'road', 'path', 'mark'];
     order.forEach((name, i) => {
       if (name === 'base' && measured) this.group.add(surveyGround(measured,rgb(GROUND),surface.base,-100));
       else if (layers[name]) this.group.add(layers[name].mesh(surface[name], -100 + i));

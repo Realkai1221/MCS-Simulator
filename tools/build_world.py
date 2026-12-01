@@ -12,7 +12,7 @@ import math
 import re
 from pathlib import Path
 
-from fetch_osm import BBOX, ORIGIN
+from fetch_osm import BBOX, ORIGIN, STREET_NAMES
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "oxford.osm.json.gz"
@@ -87,6 +87,7 @@ SITE_PLAN = "https://www.mcsoxford.org/wp-content/uploads/2019/07/3D-School-Site
 SPORTS = "https://www.mcsoxford.org/junior-school/co-curricular/sport/"
 SCIENCE_PROJECT = "https://www.mcsoxford.org/wp-content/uploads/2026/02/MCS-Science-Library-Partnerships-Building_hr2.pdf"
 CITY_REPORT = "https://mycouncil.oxford.gov.uk/documents/s87805/Magdalen%20College%20School%2025.02092.FUL%20-%20Committee%20Report.pdf"
+PARKING_PLAN = "https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n371q34a42u6wi84.pdf#page=32"
 FEATURES = [
     ("big-school", "Big School", "school", "w130878465", CITY_REPORT,
      "Big School opened in 1966. Its six-sided assembly hall is built of brick and concrete."),
@@ -107,6 +108,8 @@ FEATURES = [
      "The school’s dance studio has a sprung floor."),
     ("sports-hall", "Sports Hall", "school", "w823903897", SPORTS,
      "The school uses the Sports Hall for badminton and indoor cricket."),
+    ("school-car-park", "School Car Park", "parking", "w191317937", PARKING_PLAN,
+     "The entrance quad opens off Cowley Place beside the Richard Record Sixth Form Centre. The parking bay rows follow the school’s 2025 site plan."),
     ("milham-ford", "Milham Ford courts", "court", "w926160943", SPORTS,
      "Milham Ford has all-weather courts for tennis and netball."),
     ("christ-church-sports-ground", "Christ Church Sports Ground", "sports-ground", "r12604939", SPORTS,
@@ -659,6 +662,42 @@ def main():
         cls = ROAD_CLASS[hw]
         name = t.get("name", "")
         surf = t.get("surface", "")
+        detail = {}
+        if name in STREET_NAMES and cls <= 1:
+            # Measured two-way widths: MCS Transport Statement 507.0017/TS/5,
+            # sections 3.5–3.11. Split arms use the mapped lane count.
+            one_way = t.get("oneway") == "yes" or t.get("junction") == "roundabout"
+            lanes = int(t["lanes"]) if t.get("lanes","").isdigit() else 1
+            if t.get("junction") == "roundabout":
+                width = 5.4 if lanes == 1 else 7.0
+                detail["roundabout"] = 1
+            elif one_way:
+                width = 3.8 if name == "Cowley Place" else 4.5 if lanes == 1 else 6.4
+            else:
+                width = {"Cowley Place":6.5,"Iffley Road":6.5,"St Clements Street":6.6,"Cowley Road":8.6}.get(name,width)
+            if one_way:
+                detail["oneway"] = 1
+            detail["pavements"] = [side for side in ("left","right")
+                if t.get("sidewalk:"+side,t.get("sidewalk:both",t.get("sidewalk","both"))) not in ("no","none")]
+            for side in ("left","right"):
+                if t.get("cycleway:"+side,t.get("cycleway:both")) == "lane":
+                    key = "cycleway:"+side
+                    detail[side+"Cycle"] = parse_len(t.get(key+":width",t.get("cycleway:width",""))) or 1.2
+                    if t.get(key+":lane") == "exclusive":
+                        detail[side+"Solid"] = 1
+            crossings = []
+            for index, nid in enumerate(w["nodes"]):
+                tags = nodes[nid].get("tags",{})
+                if tags.get("highway") != "crossing":
+                    continue
+                kind = "unmarked"
+                if tags.get("crossing_ref") == "zebra" or "zebra" in tags.get("crossing:markings",""):
+                    kind = "zebra"
+                elif tags.get("crossing") == "traffic_signals":
+                    kind = "signal"
+                crossings.append({"i":index,"kind":kind,"tactile":tags.get("tactile_paving")=="yes"})
+            if crossings:
+                detail["crossings"] = crossings
         if cls == 4 and surf in ("gravel", "fine_gravel", "compacted", "dirt", "ground", "unpaved"):
             cls = 7
         if t.get("width"):
@@ -668,6 +707,10 @@ def main():
         if t.get("sidewalk") in ("no", "none"):
             pave = False
         rec = {"id":source_id(w), "k": cls, "w": width, "p": flat(pts)}
+        if detail:
+            rec["street"] = detail
+        if t.get("footway") in ("sidewalk","crossing","traffic_island"):
+            rec["footway"] = t["footway"]
         if t.get("bridge") not in (None, "no"):
             rec["bridge"] = 1
         if pave:
@@ -811,6 +854,16 @@ def main():
                             add_tree(x, z, seed=kind)
                     gz += step
                 gx += step
+
+    # Small trees shown on the Cowley Place verge and in the paved quad on the
+    # 2025 site plan (PARKING_PLAN). Crown positions follow the drawing; heights are estimates.
+    for x, z, h, crown in [(-1.3, 118.9, 4, 1.25), (-2.1, 125, 4.2, 1.4),
+                           (-2, 127.4, 3.4, 1.15), (-3.3, 134.6, 4.2, 1.4),
+                           (-4.3, 138.7, 5.2, 1.7), (-7, 139.8, 4.5, 1.4),
+                           (-10.6, 146.6, 4.5, 1.5), (-0.5, 150.7, 5.5, 1.9),
+                           (26.3, 98.3, 7.5, 3.2)]:
+        if not tree_pts.any_within(x, z, 2):
+            add_tree(x, z, h, crown)
 
     # ------------------------------------------------------------ furniture
     furn = []
