@@ -47,6 +47,11 @@ const nearCottages=map.buildings.filter(b=>['w1328788558','w1328788559'].include
 assert.deepEqual(nearCottages.map(b=>b.front?.levels).sort(),[2,3],'both adjoining Cowley Road elevations');
 assert.ok(nearCottages.every(b=>b.roofFit?.ridge.length===4),'surveyed ridges above the street');
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
+for (const [id,name] of [['pavilion','School Field Pavilion'],['school-quad','Main School Quad'],
+  ['christ-church-pavilion','Christ Church Sports Pavilion']]) {
+  const stop=map.landmarks.find(p=>p.id===id);
+  assert.ok(stop?.name===name && Number.isFinite(stop.yaw),name+' has its own walkable arrival');
+}
 for (const name of [
   'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
   'Richard Record Building', 'Quincentenary Building', 'Music School', 'Studio', 'Michael Peagram Building',
@@ -57,6 +62,8 @@ for (const name of [
   assert.ok(feature?.polygons.some(([outline]) => outline.length >= 6), 'Mapped footprint for ' + name);
 }
 assert.equal(highlighted.get('Milham Ford courts').courtIds.length, 6, 'six mapped courts');
+assert.equal(new Set(['Michael Peagram Building','Studio','Sports Hall'].map(name=>highlighted.get(name).osmIds[0])).size,3,
+  'the dining and sports buildings have separate selectable outlines');
 assert.equal(map.mapFeatures.filter(f=>f.kind==='college' && f.owner==='St Hilda’s College').length,4);
 const [west,north,east,south] = map.bounds;
 for (const [outline] of highlighted.get('Christ Church Sports Ground').polygons) {

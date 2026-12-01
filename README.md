@@ -20,6 +20,8 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 
 ## Explore
 
+![The School Field pavilion, main quad, Michael Peagram Building and Christ Church Sports Pavilion in the simulator](docs/school-site-walk.jpg)
+
 - **School Field Pavilion.** The clock gable sits over a five-bay white veranda facing the cricket field. A separate dark scorebox stands nearby. The approaches to the White Bridges change from gravel to worn turf on the open field. [Start at the pavilion](https://mcs-simulator.pages.dev/#pavilion) · [Pavilion and scorebox references](data/school-field-pavilion.md)
 - **Main School Quad.** Four green Kingball courts remain on the tarmac. Paving flags follow the Colin Sanders and Science buildings, with a concrete apron beside the 1928 Building. [Walk across the quad](https://mcs-simulator.pages.dev/#school-quad) · [Site survey and paving notes](data/main-quad-paving.md)
 - **Christ Church Sports Pavilion.** Visit the field side for the clock, scoreboard and curved stairs at the ends of the balconies. The smaller red-brick building by the hard courts has its own double-pitched roof. Its precise use is unconfirmed. [Start on the field](https://mcs-simulator.pages.dev/#christ-church-pavilion) · [Courtside building references](data/christ-church-outbuilding.md)
