@@ -1,5 +1,6 @@
 import {centroidOf, obb, pointInRing, ringOf} from './geom.js';
 import {IFFLEY_MODELS} from './iffley-buildings.js';
+import {streetFurnitureLayout, streetFurnitureObstacles} from './street-furniture.js';
 
 export const MODELS = new Map([
   ...IFFLEY_MODELS,
@@ -153,7 +154,8 @@ export function namedPlaces(data,landmarks) {
 
 export function propObstacles(data) {
   // Use a small trunk footprint, leaving the tree’s broad canopy passable.
-  const shapes=[];
+  const street=streetFurnitureLayout(data);
+  const shapes=streetFurnitureObstacles(street);
   const disc=(x,z,r)=>Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),z+r*Math.sin(i*Math.PI/4)]);
   for(let i=0;i<data.trees.length;i+=4) {
     const [x,z,,crown]=data.trees.slice(i,i+4);
@@ -163,6 +165,7 @@ export function propObstacles(data) {
     postbox:[.56,.56],busstop:[3.5,1.15],bikedock:[5.9,1.05],bikerack:[.78,.12],
     statue:[1.3,1.3],picnic:[1.9,1.4],drinking:[.3,.3],fountain:[2.8,2.8]};
   for(let i=0;i<data.furniture.length;i+=4) {
+    if(street.replaced.has(i)) continue;
     const [index,x,z,angle]=data.furniture.slice(i,i+4);
     const size=sizes[data.furnitureKinds[index]];
     if(!size) continue;
