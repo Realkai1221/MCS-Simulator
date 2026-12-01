@@ -25,14 +25,33 @@ export function decodeTerrain(metadata, buffer) {
   return {height, waterLevel: waterLevelODN-datumODN, bounds:[x0,z0,x1,z1], spacing, metadata};
 }
 
-export async function loadTerrain() {
+async function readTerrain(signal) {
   const url = new URL('../data/oxford-terrain.json', import.meta.url);
-  const info = await fetch(url);
+  const info = await fetch(url, {signal});
   if (!info.ok) throw new Error('Oxford elevation metadata could not be loaded');
   const metadata = await info.json();
-  const packed = await fetch(new URL(metadata.file, url));
+  const packed = await fetch(new URL(metadata.file, url), {signal});
   if (!packed.ok) throw new Error('Oxford elevation grid could not be loaded');
   return decodeTerrain(metadata, await packed.arrayBuffer());
+}
+
+export async function loadTerrain({timeoutMs = 8000} = {}) {
+  const controller = new AbortController();
+  let timer;
+  // Both downloads and their response bodies share the same startup deadline.
+  const deadline = new Promise(resolve => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(flatTerrain);
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([readTerrain(controller.signal), deadline]);
+  } catch {
+    return flatTerrain;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function foundation(terrain, ring) {

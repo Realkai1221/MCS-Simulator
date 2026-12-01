@@ -331,7 +331,8 @@ async function boot() {
   }
   flyover(0);
   renderer.render(scene,camera);
-  $('loading').hidden=true;
+  $('loading').hidden=!!terrain.bounds;
+  if (!terrain.bounds) $('loading').textContent='Elevation data unavailable. Exploring on level ground.';
   document.querySelector('.entry-actions').hidden=false;
   $('title-time').hidden=false;
   $('join-title').hidden=false;
@@ -339,12 +340,13 @@ async function boot() {
     if (location.hash === '#map' || location.hash === '#aerial') {
       showPanel('guide');
       if (location.hash === '#aerial') guide.setAerial(true);
-    } else if (location.hash === '#white-bridges') {
+    } else {
+      const index=views.findIndex(view=>view.id && '#'+view.id===location.hash);
+      if (index<0) return;
       if (panel.open) closePanel();
-      const bridge=world.landmarks.find(p=>p.id==='white-bridges');
-      const house=world.landmarks.find(p=>p.id==='school-house');
-      place(bridge.x,bridge.z,Math.atan2(bridge.x-house.x,bridge.z-house.z));
-      if (screen === 'title') selectView(1);
+      const view=views[index], [x,z]=world.freeSpot(...view.arrival);
+      place(x,z,Math.atan2(x-view.lookAt[0],z-view.lookAt[1]));
+      if (screen === 'title') selectView(index-viewIndex);
     }
   }
   addEventListener('hashchange', openSharedView);

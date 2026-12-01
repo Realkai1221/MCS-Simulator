@@ -167,6 +167,8 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
   const house=frames['school-house'],tower=frames['tower-view'];
   const crossing=bridges.find(b=>b.white);
   const field=landmarks.find(p=>p.id==='school-field');
+  const bridgeStop=landmarks.find(p=>p.id==='white-bridges');
+  const science=centerOfRecord(buildings.find(b=>b.id==='w130878463'));
   const nx=-Math.sin(house.angle),nz=Math.cos(house.angle);
   const tx=Math.cos(house.angle),tz=Math.sin(house.angle);
   const hx=house.modelX,hz=house.modelZ;
@@ -184,8 +186,11 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
   const point=(x,y,z)=>[x,terrain.height(x,z)+y,z];
   return [
     {name:'School House & the Cherwell',eye:[ox,height,oz],target:point(focusX,7,focusZ),fov:53},
-    {name:'The White Bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18)},
+    {name:'The White Bridges',id:'white-bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18),
+      arrival:[bridgeStop.x,bridgeStop.z],lookAt:[hx,hz]},
     {name:'School Field',eye:point(field.x-57,36,field.z+65),target:point((tower.x+field.x)/2,12,(tower.z+field.z)/2)},
+    {name:'The Iffley Road buildings',id:'iffley-road',eye:point(112,42,145),target:point(science.x,5,science.z+17),
+      arrival:[85,99],lookAt:[science.x,science.z]},
   ];
 }
 
