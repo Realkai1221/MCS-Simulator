@@ -247,6 +247,12 @@ export class City {
     const crownMat = crownMaterial();
     this.trunks = new THREE.InstancedMesh(trunkGeometry(high),trunkMat,trees.length);
     this.trunks.name = 'Oxford tree trunks';
+    // Each form is lopsided. Map its actual horizontal extents to [-1,1]
+    // before fitting the surveyed axes, at each mesh resolution.
+    this.unitCrownFootprints = geometries.map(({boundingBox:{min,max}}) => {
+      const move = new THREE.Matrix4().makeTranslation(-(max.x+min.x)/2,0,-(max.z+min.z)/2);
+      return new THREE.Matrix4().makeScale(2/(max.x-min.x),1,2/(max.z-min.z)).multiply(move);
+    });
     this.crowns = geometries.map((geometry,form) => {
       const mesh = new THREE.InstancedMesh(geometry,crownMat,counts[form]);
       mesh.name = 'Oxford broadleaf crown '+(form+1);
@@ -275,12 +281,22 @@ export class City {
       position.set(x,ground,z);
       const thickness = 1+tree.radius*.05;
       scale.set(thickness,height-1.1*half,thickness);
-      this.trunks.setMatrixAt(i,matrix.compose(position,rotation,scale));
-      position.y = ground+height-half;
-      scale.set(radius,half,radius*tree.aspect);
+      matrix.compose(position,rotation,scale);
+      if (tree.surveyed) {
+        // Keep the foot at its dry stem, and carry the fork toward an overhanging crown.
+        const dx = tree.centerX-x, dz = tree.centerZ-z;
+        const reach = Math.min(1,scale.y*.3/(Math.hypot(dx,dz) || 1));
+        matrix.elements[4] += dx*reach;
+        matrix.elements[6] += dz*reach;
+      }
+      this.trunks.setMatrixAt(i,matrix);
+      position.set(tree.centerX,ground+height-half,tree.centerZ);
+      scale.set(radius,half,tree.minorRadius*season.scale);
       const crown = this.crowns[tree.form];
-      crown.setMatrixAt(tree.slot,matrix.compose(position,rotation,scale));
-      colour.set(season.crowns[Math.floor(hash(i,2)*season.crowns.length)]);
+      matrix.compose(position,rotation,scale);
+      if (tree.surveyed) matrix.multiply(this.unitCrownFootprints[tree.form]);
+      crown.setMatrixAt(tree.slot,matrix);
+      colour.set(season.crowns[Math.floor(hash(tree.seed,2)*season.crowns.length)]);
       crown.setColorAt(tree.slot,colour);
     }
     for (const mesh of [this.trunks,...this.crowns]) {

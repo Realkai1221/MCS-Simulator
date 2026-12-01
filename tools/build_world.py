@@ -5,6 +5,7 @@ Adapted from the Imperial simulator. Distances are metres, +x east and +z south.
 Unmapped colours, storey heights, vegetation and furnishings are illustrative.
 Run from any directory with python3 tools/build_world.py; no downloads are needed.
 """
+import argparse
 import gzip
 import hashlib
 import json
@@ -19,6 +20,7 @@ SRC = ROOT / "data" / "oxford.osm.json.gz"
 OUT = ROOT / "web" / "data" / "world.json"
 SURVEY_HEIGHTS = ROOT / "data" / "oxford-heights.json"
 STREET_ROOFS = ROOT / "data" / "oxford-street-roofs.json"
+TREE_SURVEY = ROOT / "data" / "cherwell-tree-survey.json"
 
 EARTH_R = 6378137.0
 
@@ -437,8 +439,50 @@ def add_street_frontages(buildings, elements, roads, names, bounds):
             rec["front"]["shop"] = True
 
 
+def apply_tree_survey(world, survey):
+    """Share fitted stems between collision, maps and rendering. Keep existing tree slots when possible."""
+    baseline = world["trees"]
+    superseded = {tuple(root) for root in survey["replaces"]}
+    fits = {tuple(crown[:2]): crown for crown in survey["crowns"]}
+    original_roots = set(zip(baseline[::4], baseline[1::4]))
+    extra = iter(crown for root, crown in fits.items() if root not in original_roots)
+    measured = set(world["heightSurvey"]["treeIndices"])
+    trees, crowns, older_heights, styles = [], [], [], []
+
+    def add_crown(row):
+        crowns.append([len(trees) // 4, *row[4:]])
+        trees.extend(row[:4])
+
+    for offset in range(0, len(baseline), 4):
+        root = tuple(baseline[offset:offset + 2])
+        if root in fits or root in superseded:
+            row = fits.get(root) or next(extra, None)
+            if row:
+                add_crown(row)
+            continue
+        old_index, index = offset // 4, len(trees) // 4
+        trees.extend(baseline[offset:offset + 4])
+        if old_index in measured:
+            older_heights.append(index)
+        if old_index != index:
+            styles.append([index, old_index])
+    for row in extra:
+        add_crown(row)
+    world["trees"] = trees
+    world["treeCrowns"] = crowns
+    world["heightSurvey"]["treeIndices"] = older_heights
+    world["vegetationSurvey"] = {k: survey[k] for k in ("source", "survey", "start", "end", "attribution", "license")}
+    if styles:
+        world["treeStyleIndices"] = styles
+
+
 # ---------------------------------------------------------------- load
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=OUT)
+    parser.add_argument("--without-vegetation-survey", action="store_true",
+                        help="build the baseline tree locations for fitting the 2023 crowns")
+    args = parser.parse_args()
     survey = json.loads(SURVEY_HEIGHTS.read_text())
     roof_survey = json.loads(STREET_ROOFS.read_text())
     with gzip.open(SRC, "rt", encoding="utf-8") as snapshot:
@@ -1141,13 +1185,15 @@ def main():
                          "buildingCount": sum(b.get("heightSource") == "lidar" for b in buildings),
                          "treeIndices": surveyed_trees},
     }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
+    if not args.without_vegetation_survey:
+        apply_tree_survey(world, json.loads(TREE_SURVEY.read_text()))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(world, separators=(",", ":"))
-    OUT.write_text(text)
-    print(f"Wrote {OUT.relative_to(ROOT)} ({len(text) / 1e6:.2f} MB)")
+    args.output.write_text(text)
+    print(f"Wrote {args.output} ({len(text) / 1e6:.2f} MB)")
     print(f"  origin {lat0:.6f}, {lon0:.6f}; bounds x {bx0:.0f}..{bx1:.0f} z {bz0:.0f}..{bz1:.0f}")
     print(f"  buildings {len(buildings)} (colliders {len(colliders)}), roads {len(roads)}, areas {len(areas)}, "
-          f"bridges {len(bridges)}, trees {len(trees) // 4}, furniture {len(furn) // 4}, labels {len(labels)}, "
+          f"bridges {len(bridges)}, trees {len(world['trees']) // 4}, furniture {len(furn) // 4}, labels {len(labels)}, "
           f"tour destinations {len(dash)}")
     print("  landmarks: " + ", ".join(place["name"] for place in landmarks))
 
