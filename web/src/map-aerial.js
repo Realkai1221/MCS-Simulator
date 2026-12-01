@@ -1,7 +1,8 @@
 const metadataUrl = new URL('../data/oxford-aerial.json', import.meta.url);
+let pendingMetadata;
 let pendingImage;
 
-async function readAerial() {
+async function readMetadata() {
   const response = await fetch(metadataUrl);
   if (!response.ok) throw new Error('Aerial metadata unavailable');
   const metadata = await response.json();
@@ -10,6 +11,20 @@ async function readAerial() {
       bounds[2] <= bounds[0] || bounds[3] <= bounds[1] || !metadata.image) {
     throw new Error('Invalid aerial bounds');
   }
+  return metadata;
+}
+
+// The atlas and the smaller 3D texture share the survey extent.
+export function loadAerialMetadata() {
+  pendingMetadata ??= readMetadata().catch(error => {
+    pendingMetadata = undefined;
+    throw error;
+  });
+  return pendingMetadata;
+}
+
+async function readAerial() {
+  const metadata = await loadAerialMetadata();
   const image = new Image();
   image.decoding = 'async';
   image.src = new URL(metadata.image, metadataUrl).href;

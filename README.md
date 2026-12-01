@@ -19,7 +19,7 @@ Open [the local simulator](http://127.0.0.1:8784). Choose **Play** to join the s
 ## Explore
 
 - **White Bridges.** Follow the 2020 LiDAR terrain across the riverbanks to School House. Near the bridges, desktop water reflects the actual trees, rails and façades. Touch devices use sky reflections to keep the scene lightweight. The six mapped Milham Ford tennis courts have painted lines and nets.
-- **Aerial photography.** Select **Aerial** on the campus map to see the Environment Agency’s 11 January 2014 photograph under the building outlines, courts and sports-ground boundary. The same view appears on the minimap. The winter photograph shows floodwater on parts of the meadow and predates later construction.
+- **Aerial photography.** Select **Aerial** on the campus map to see the Environment Agency’s 11 January 2014 photograph under the building outlines, courts and sports-ground boundary. The same view appears on the minimap. The winter photograph shows floodwater on parts of the meadow and predates later construction. In 3D, the photograph fades into view on distant ground. Flooded meadows, the redeveloped Richard Record site and mapped hard surfaces keep their present-day appearance.
 - **Campus map.** The map highlights the Iffley Road school buildings, Milham Ford courts and Christ Church Sports Ground. Zoom in to see the individual footprints. Seven discovery stops include School House, the White Bridges, School Field, the pavilion, the Cherwell, Big School and the view of Magdalen College’s Great Tower. Click a point in the playable area to travel to nearby walkable ground. The minimap rotates with the camera and shows nearby players and your run target.
 - **Landmark run.** Ride or walk through three flags in sequence. The game records your best time on this device. Fast travel ends the current run.
 - **Character and lighting.** Choose one of six outfits, including a burgundy blazer and cricket whites. Scrub the Oxford clock from sunrise to night, switch to live local time, or change the weather and season. Discoveries, outfit, lighting and personal best are saved locally.
@@ -55,6 +55,8 @@ The extract and the derived world database are available under the Open Database
 The Environment Agency survey at MCS was flown on 15 March 2020. The simulator resamples the 1 m ground survey to a 2 m grid and uses surface measurements for 332 building records and 39 individually mapped trees. To reproduce the survey assets, see the dependencies and cache options in `tools/build_terrain.py`, `tools/build_heights.py` and `tools/build_aerial.py`. Rebuilding the ordinary map uses the checked-in height measurements. The browser loads the finished assets from the game’s own origin.
 
 LiDAR and vertical aerial photography © Environment Agency copyright and/or database right 2022. All rights reserved. Licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terrain](https://www.data.gov.uk/dataset/01b3ee39-da3f-47b6-83da-dc98e73a461f/lidar-composite-dtm-2022-1m) · [Surface heights](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m) · [Aerial photography](https://www.data.gov.uk/dataset/4921f8a1-d47e-458b-873b-2a489b1c8165/vertical-aerial-photography)
+
+Run `python tools/build_aerial_ground.py` with Pillow 13.0.0 to rebuild the mobile 3D texture from the checked-in photograph and map. Its alpha channel masks the winter floodwater and present-day footprints.
 
 | Implementation | Where to look |
 | --- | --- |
