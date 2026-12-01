@@ -4,6 +4,7 @@
 // https://www.chch.ox.ac.uk/college/christ-church-boat-club-information
 // The school site map identifies this pavilion as no. 5 beside the practice nets.
 // Roof levels are from the Environment Agency's 2020 Oxford survey, 2022 LiDAR composite.
+import { drawPavilionElevations, drawPavilionEndStair } from './christ-church-pavilion-elevations.js';
 
 // The photos show permanent lettering on an unlit scoreboard. Short runs of
 // pixels draw the labels in the same surface batch as the rest of the pavilion.
@@ -52,7 +53,7 @@ export function drawChristChurchPavilion(art, ring, height, materials) {
   const brick = '#b69c77', dark = '#343f43', glass = '#617981', fascia = '#546d70';
   const paving = '#c5bbae', rail = '#53646a', timber = '#805e42';
   function wall(u0,u1, v0,v1, bottom,top) {
-    box((u0+u1)/2,(bottom+top)/2,(v0+v1)/2,u1-u0,top-bottom,v1-v0,brick,'masonry');
+    box((u0+u1)/2,(bottom+top)/2,(v0+v1)/2,u1-u0,top-bottom,v1-v0,brick,'brick');
   }
   function window(u,y,v,w,h,lights,side=-1) {
     box(u,y,v+side*.035,w+.14,h+.14,.12,dark);
@@ -70,24 +71,37 @@ export function drawChristChurchPavilion(art, ring, height, materials) {
 
   const northBay = length*.293, southBay = length*.710;
   const frontWall = .86, terraceBack = 2.75, balconyBack = 3.2, deck = 2.98, ceiling = 5.54;
+  const frame = {art, point, box, beam, length, depth, scale};
   // The terrace sits inside the roof footprint. Its level paving and the
   // balcony slabs remain visible between the recessed walls and the front piers.
   box(length/2,-.08,1.55,length,.30,3.10,paving);
-  for (const [start,end] of [[0,northBay],[southBay,length]]) {
-    box((start+end)/2,deck-.12,1.64,end-start,.24,3.35,fascia);
-    box((start+end)/2,deck+.015,1.67,end-start-.12,.045,3.18,'#a8aaa1');
+  function balcony(u0,u1,v0,v1) {
+    box((u0+u1)/2,deck-.12,(v0+v1)/2,u1-u0,.24,v1-v0,fascia);
+    box((u0+u1)/2,deck+.01,(v0+v1)/2,u1-u0-.02,.04,v1-v0-.02,'#a8aaa1');
   }
-  // Single-storey rear under the lean-to. The window rhythm away from the
-  // entrance photograph is an estimate. The short ends meet the falling eaves.
-  const rearWall = depth-1.05;
+  // Leave a well for each curved flight behind the balcony's outer corner.
+  balcony(1.55,northBay,-.035,3.315);
+  balcony(southBay,length-1.55,-.035,3.315);
+  for (const outer of [0,length-1.55]) balcony(outer,outer+1.55,-.035,1.74);
+  for (const outer of [0,length-1.64]) {
+    box(outer+.82,deck-.08,4.09,1.64,.16,1.78,'#a9a79a');
+  }
+
+  const rearWall = depth-1.60;
   wall(0,length,rearWall-.16,rearWall,0,3.27);
-  for (const end of [0,length-.15]) wall(end,end+.15,frontWall,depth,0,3);
-  for (const u of [2.4,6.3,10.5,17.1,20.1,24.7]) window(u,1.89,rearWall,1.11,1.02,1,1);
-  // Photo H shows a level threshold, metal rails and steps under the eaves.
-  box(12.8,.11,depth-.56,8.0,.30,.98,paving);
-  box(17.28,.063,depth-.56,.96,.20,.98,paving);
-  railing(8.92,depth-.10,14.8,depth-.10,.26);
-  door(13.4,rearWall,1,.26);
+  for (const end of [0,length-.15]) {
+    wall(end,end+.15,frontWall,1.68,0,3);
+    wall(end,end+.15,4.98,depth,0,3);
+  }
+  for (const end of [1.64,length-1.79]) wall(end,end+.15,1.68,4.98,0,deck-.24);
+  for (const v of [1.68,4.98]) {
+    wall(0,1.79,v-.12,v,0,deck-.24);
+    wall(length-1.79,length,v-.12,v,0,deck-.24);
+  }
+  for (const u of [2.4,6.3,9.68,20.65,24.7]) window(u,1.93,rearWall,.87,.92,1,1);
+  for (const u of [15.35,16.48,17.61]) window(u,1.95,rearWall,.74,.87,1,1);
+  door(13.4,rearWall,1,.54);
+  drawPavilionElevations(frame, rearWall, northBay, southBay);
 
   // Lower front, including the three-light north window directly beneath
   // the scoreboard end. Buff brick returns frame the recessed central glass.
@@ -97,7 +111,13 @@ export function drawChristChurchPavilion(art, ring, height, materials) {
   wall(4.35,northBay,1.64,1.82,0,deck);
   wall(4.20,4.35,frontWall,1.82,0,deck);
   window(5.03,1.57,1.64,.53,1.69,1);
-  door(6.56,1.64,-1);
+  // Photo 2 shows a pale louvred service door beside the narrow, divided sidelight.
+  box(6.56,1.15,1.60,1.04,2.27,.12,dark);
+  box(6.56,1.13,1.51,.94,2.19,.07,'#b5b6aa');
+  box(6.56,.65,1.46,.49,.76,.035,'#818980');
+  for (let i=0;i<7;i++) box(6.56,.34+i*.10,1.434,.46,.032,.04,'#a8afa3');
+  box(6.21,1.06,1.44,.13,.035,.05,dark);
+  box(5.03,1.91,1.46,.53,.072,.05,dark);
   wall(northBay-.20,northBay,1.64,terraceBack+.12,0,3.54);
   wall(northBay,southBay,terraceBack,terraceBack+.16,0,3.68);
   const span = southBay-northBay;
@@ -125,7 +145,7 @@ export function drawChristChurchPavilion(art, ring, height, materials) {
   for (const [start,end] of [[boardStart,northBay],[southBay,dialEnd]]) {
     wall(start,end,frontWall,balconyBack,deck,ceiling);
   }
-  for (const u of [1.7,length-1.7]) {
+  for (const u of [2.16,length-2.16]) {
     box(u,deck+1.12,balconyBack-.04,1.03,2.24,.12,dark);
     box(u,deck+1.10,balconyBack-.12,.91,2.16,.07,'#c0c5b8');
   }
@@ -141,9 +161,11 @@ export function drawChristChurchPavilion(art, ring, height, materials) {
   }
   for (const [outer,inner] of [[.25,boardStart],[length-.25,dialEnd]]) {
     railing(outer,.50,inner,.50,deck);
-    railing(outer,.50,outer,balconyBack,deck);
+    railing(outer,.50,outer,1.72,deck);
     box(outer,(deck+ceiling)/2,.49,.13,ceiling-deck,.13,dark);
   }
+  drawPavilionEndStair(frame, 0, 1, deck);
+  drawPavilionEndStair(frame, length, -1, deck);
 
   // The field clock hangs below three casements on the southern wing.
   const clockU = (southBay+dialEnd)/2, clockY = 3.70;
@@ -257,8 +279,8 @@ function drawRoof(art, point, {length, depth, northBay: north, southBay: south, 
   slope(-0.14,length+0.14,back,depth+0.14,rearH,2.97,rear,'slate');
   fasciaAt(-0.14,length+0.14,depth+0.14,2.85,2.97);
   for (const u of [0,length]) {
-    transverse(u,3.20,wingEdge,3,3,5.54,5.54,brick,'masonry');
-    transverse(u,wingEdge,back,3,3,wingH(wingEdge),rearH,brick,'masonry');
-    transverse(u,back,depth,3,3,rearH,3,brick,'masonry');
+    transverse(u,3.20,wingEdge,3,3,5.54,5.54,brick,'brick');
+    transverse(u,wingEdge,back,3,3,wingH(wingEdge),rearH,brick,'brick');
+    transverse(u,back,depth,3,3,rearH,3,brick,'brick');
   }
 }

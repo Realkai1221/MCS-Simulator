@@ -98,3 +98,36 @@ test('the six Richard Record arcade bays are open in front of the recessed glazi
     assert.ok(front < 3.2 && glazing - front > 1.6, `Arcade setback at ${pier} m`);
   }
 });
+
+test('the pavilion has rising end flights, a raised rear entrance and path-facing steps', () => {
+  const record = data.buildings.find(b => b.id === 'w130879257');
+  const model = makeModel(record);
+  // The north field corner and independent mapped edge vectors, in world metres.
+  const origin = new THREE.Vector3(-41.9,0,290.1);
+  const along = new THREE.Vector3(-5.5,0,26.8), across = new THREE.Vector3(-12.6,0,-2.6);
+  const length = along.length(), depth = across.length();
+  along.normalize(); across.normalize();
+  function cast(u,y,v,direction) {
+    const eye = origin.clone().addScaledVector(along,u).addScaledVector(across,v);
+    eye.y = y;
+    return new THREE.Raycaster(eye,direction).intersectObject(model,true)[0];
+  }
+  for (const end of [0,length]) {
+    const side = end===0 ? 1 : -1, heights=[];
+    // Trace the going down the middle of the flight from ground to balcony.
+    for (let i=0;i<16;i++) {
+      const angle=(i+.5)*Math.PI/16;
+      const u=end+side*(1.55-Math.sin(angle)), v=3.26+Math.cos(angle);
+      heights.push(cast(u,v>3.2 ? 2.70 : 3.12,v,down)?.point.y);
+    }
+    assert.ok(heights[0]>.10 && heights[0]<.25 && heights.at(-1)>2.9);
+    heights.slice(1).forEach((h,i)=>assert.ok(h-heights[i]>.14 && h-heights[i]<.24));
+  }
+  const steps = [.10,.35,.61,.92].map(inset => cast(16.2,1.63,depth-inset,down)?.point.y);
+  assert.ok(steps[0]>.10 && steps[0]<.18 && steps.at(-1)>.49);
+  assert.ok(steps.every((h,i)=>i===0 || h>steps[i-1]+.09));
+  const back = across.clone().negate();
+  for (const u of [13.22,15.35,16.48,17.61]) {
+    assert.equal(cast(u,1.93,depth+1,back)?.object.name,'Campus box-glass','rear entrance glazing and three casements');
+  }
+});
