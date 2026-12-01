@@ -16,12 +16,25 @@ export function christChurchPitches(data) {
   // survey. Average opposite sidelines to obtain its long axis and centre.
   const [a,b,c,d] = aerialCorners;
   const distance = (p,q) => Math.hypot(p[0]-q[0],p[1]-q[1]);
-  frames.push({
+  const southern={
     x:(a[0]+b[0]+c[0]+d[0])/4, z:(a[1]+b[1]+c[1]+d[1])/4,
     angle:Math.atan2(c[1]-b[1]+d[1]-a[1],c[0]-b[0]+d[0]-a[0]),
     length:(distance(b,c)+distance(a,d))/2, width:(distance(a,b)+distance(c,d))/2,
     source:aerialSource,
-  });
+  };
+  // The practice cage postdates the photograph and now occupies one corner
+  // of its northern penalty area. Keep the traced dimensions and leave 3 m
+  // between the modern cage and the relocated goal line.
+  const practice=data.areas.find(area=>area.id==='w940696212');
+  if (practice) {
+    const c=Math.cos(southern.angle), s=Math.sin(southern.angle);
+    const furthest=Math.max(...ringOf(practice.r[0]).map(([x,z])=>
+      (x-southern.x)*c+(z-southern.z)*s));
+    const offset=Math.max(0,furthest+3+southern.length/2);
+    southern.x+=offset*c;
+    southern.z+=offset*s;
+  }
+  frames.push(southern);
   return frames;
 }
 

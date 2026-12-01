@@ -190,6 +190,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
   const point=(x,y,z)=>[x,terrain.height(x,z)+y,z];
   function sportView(id,eye,target) {
     const stop=landmarks.find(p=>p.id===id);
+    if (!stop) return null;
     return {id,name:stop.name,eye:point(...eye),target:point(...target),arrival:[stop.x,stop.z],
       lookAt:[stop.x-Math.sin(stop.yaw)*50,stop.z-Math.cos(stop.yaw)*50]};
   }
@@ -202,7 +203,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
       arrival:[85,99],lookAt:[science.x,science.z]},
     sportView('milham-ford',[97,39,211],[52,1,178]),
     sportView('christ-church-sports-ground',[106,80,437],[3,1,338]),
-  ];
+  ].filter(Boolean);
 }
 
 export function createWorld(scene,data,options={}) {

@@ -52,6 +52,11 @@ test('Christ Church switches the playing surfaces, goals and net collisions toge
   const at=(f,u,v)=>[f.x+u*Math.cos(f.angle)-v*Math.sin(f.angle),f.z+u*Math.sin(f.angle)+v*Math.cos(f.angle)];
   const pitches=christChurchPitches(data);
   assert.equal(pitches.length,2);
+  const south=pitches[1];
+  for(const [x,z] of ringOf(data.areas.find(a=>a.id==='w940696212').r[0])) {
+    const u=(x-south.x)*Math.cos(south.angle)+(z-south.z)*Math.sin(south.angle);
+    assert.ok(u<=-south.length/2-2.99,'modern cricket cage clears the reconstructed winter pitch');
+  }
   const goalBack=at(pitches[0],pitches[0].length/2+2,0);
   const cricketPartition=at(cage,0,0), lane=at(cage,0,cage.width/8);
   for (const season of ['summer','winter','summer']) {

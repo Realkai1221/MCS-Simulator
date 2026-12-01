@@ -5,6 +5,7 @@ import {drawTennisCourts} from './courts.js';
 import {makeArt} from './world-art.js';
 import {SportsNet} from './sports-net.js';
 import {christChurchPitches, drawFootballPitches} from './football-pitches.js';
+import {drawCricketSquare} from './cricket-square.js';
 
 function pitchPoint(frame,terrain) {
   const c=Math.cos(frame.angle), s=Math.sin(frame.angle);
@@ -100,6 +101,7 @@ export function drawChristChurchSports(scene,data,terrain,season) {
   goals.finish();
   const summerArt=makeArt(summer);
   const tennisWalls=drawTennisCourts(summer,summerArt,data.areas.filter(a=>grassCourts.has(a.id)),terrain.height,'Christ Church grass',true);
+  if(frames.length) drawCricketSquare(summerArt,terrain);
   summerArt.finish();
   const art=makeArt(group), nets=new SportsNet(), obstacles=[];
   const practice=data.areas.find(a=>a.id==='w940696212');

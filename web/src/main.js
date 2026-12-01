@@ -37,7 +37,7 @@ async function boot() {
   const data = await response.json();
   const coarse = matchMedia('(pointer: coarse)').matches;
   const quality = coarse ? 'low' : 'high';
-  const season = location.hash==='#christ-church-football' ? 'winter' : read('season', 'summer');
+  const season = location.hash==='#christ-church-football' ? 'winter' : read('season','summer');
   const effectiveSeason = key => key === 'live' ? seasonFor(londonMonth()) : key;
   const renderer = new THREE.WebGLRenderer({canvas:$('scene'),antialias:!coarse,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1.15 : 1.6));
@@ -61,6 +61,8 @@ async function boot() {
   $('season').addEventListener('change', event => {
     world.setSeason(effectiveSeason(event.target.value));
     save('season',event.target.value);
+    // A seasonal net can be erected where someone was standing.
+    if (world.collides(player.pos.x,player.pos.z)) place(...world.freeSpot(player.pos.x,player.pos.z),rig.yaw);
   });
   const input = new Input($('scene'));
   input.allowLock = true;
@@ -346,7 +348,10 @@ async function boot() {
       const index=views.findIndex(view=>view.id===id);
       if (index<0) return;
       if (panel.open) closePanel();
-      if (football) { $('season').value='winter'; world.setSeason('winter'); }
+      if (football && $('season').value!=='winter') {
+        $('season').value='winter';
+        world.setSeason('winter');
+      }
       const view=views[index], [x,z]=world.freeSpot(...view.arrival);
       place(x,z,Math.atan2(x-view.lookAt[0],z-view.lookAt[1]));
       if (screen === 'title') selectView(index-viewIndex);
