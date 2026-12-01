@@ -147,7 +147,7 @@ function cycleSymbol(mark,r,s,offset,dir) {
   stroke([[.225,-.21],[.14,.49],[.22,.56]]);
 }
 
-export function buildRoadscape(layer,data,terrain,material) {
+export function buildRoadscape(layer,data,terrain,material,indexPaving) {
   const {roads,nodes,otherCarriageway}=streetNetwork(data), detailed=roads.filter(r=>r.road.street);
   const mark=layer('mark'), kerb=[], kerbColours=[], crossingsDrawn=new Set();
   const refugeSides=refuges(layer('pave'),nodes);
@@ -168,7 +168,7 @@ export function buildRoadscape(layer,data,terrain,material) {
   for(const r of detailed) {
     const {road,half,length}=r, info=road.street;
     const crossings=(info.crossings||[]).filter(c=>c.i<r.stations.length).map(c=>({...c,s:r.stations[c.i]}));
-    const frontage=buildCowleyPlacePaving(r,data,terrain,crossings);
+    const frontage=buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving);
     if(frontage) frontageFlags=frontage.mesh;
     if(info.pavements.length) for(const side of info.pavements) {
       const sign=side==='left'?1:-1;
@@ -229,7 +229,19 @@ export function buildRoadscape(layer,data,terrain,material) {
         const ca=flagged ? vertex(r.at(u,edge+sign*.025),ha) : au;
         const cb=flagged ? vertex(r.at(v,edge+sign*.025),hb) : bu;
         const points=[aa,bb,bu,aa,bu,au,ca,cb,dd,ca,dd,cc];
-        if(flagged) points.push(au,bu,cb,au,cb,ca);
+        if(flagged) {
+          points.push(au,bu,cb,au,cb,ca);
+          // Walk across joints in the kerbstones on the continuous top profile.
+          if(indexPaving) {
+            const cap=(station,offset,height)=>vertex(r.at(station,edge+sign*offset),height);
+            const first=frontage.kerbTop(s), last=frontage.kerbTop(end);
+            for(const [inner,outer,bevel] of [[0,.025,.015],[.025,.17,0]]) {
+              const a=cap(s,inner,first-bevel), b=cap(end,inner,last-bevel);
+              const c=cap(end,outer,last), d=cap(s,outer,first);
+              indexPaving(a,b,c); indexPaving(a,c,d);
+            }
+          }
+        }
         for(const point of points) {
           kerb.push(...point); kerbColours.push(...col);
         }

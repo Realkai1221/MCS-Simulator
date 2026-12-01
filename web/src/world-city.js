@@ -6,6 +6,7 @@ import { surveyGround } from './terrain-mesh.js';
 import { canopyLeafLayer, crownGeometries, crownLayout, crownMaterial, trunkGeometry } from './foliage.js';
 import { groundMaterial } from './ground-material.js';
 import { buildRoadscape } from './roadscape.js';
+import { createGroundIndex } from './walkable-ground.js';
 import { drawSpitLawn } from './school-field-paths.js';
 import { applyAerialGround } from './aerial-ground.js';
 import {buildStreetFurniture, streetFurnitureLayout} from './street-furniture.js';
@@ -170,7 +171,9 @@ export class City {
       L('area' + layer).poly(rings, y, rgb(color));
     }
     drawSpitLawn(L('area1'),d,rgb(AREA_STYLE.grass[0]));
-    const streetDetails=buildRoadscape(L,d,this.terrain,this.propMat);
+    const pavement=createGroundIndex();
+    const streetDetails=buildRoadscape(L,d,this.terrain,this.propMat,pavement.indexFace);
+    this.pavementHeightAt=pavement.heightAt;
     if(streetDetails) this.group.add(streetDetails);
     const grass = groundMaterial('grass'), path = groundMaterial('path');
     const base=groundMaterial('grass');

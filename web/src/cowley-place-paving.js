@@ -37,7 +37,7 @@ function nearestStation(route,x,z) {
   return nearest;
 }
 
-export function buildCowleyPlacePaving(r,data,terrain,crossings) {
+export function buildCowleyPlacePaving(r,data,terrain,crossings,indexPaving) {
   if(r.road.id!=='w89477744') return null;
   const junior=data.mapFeatures?.find(f=>f.id==='junior-school');
   const hall=data.mapFeatures?.find(f=>f.id==='big-school');
@@ -106,6 +106,11 @@ export function buildCowleyPlacePaving(r,data,terrain,crossings) {
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setIndex(index);
+  if(indexPaving) {
+    const vertices=geo.getAttribute('position');
+    const points=Array.from({length:vertices.count},(_,i)=>[vertices.getX(i),vertices.getY(i),vertices.getZ(i)]);
+    for(let i=0;i<index.length;i+=3) indexPaving(points[index[i]],points[index[i+1]],points[index[i+2]]);
+  }
   geo.computeVertexNormals(); geo.computeBoundingSphere();
   const mesh=new THREE.Mesh(geo,flagMaterial());
   mesh.name='Cowley Place frontage flags';

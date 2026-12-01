@@ -138,7 +138,7 @@ export function drawJuniorPlayground(scene,landscape,data,terrain) {
   }
   const surfaceHeight=(x,z)=>terrain.height(x,z)+(pointInRing(x,z,matRing)?matY:groundY);
   const furniture=drawJuniorPlayFurniture(landscape,surfaceHeight,layout);
-  return {obstacles:furniture.obstacles,heightAt(x,z) {
+  return {hopscotch:hopscotchCourse,obstacles:furniture.obstacles,heightAt(x,z) {
     if(x<matBounds[0] || z<matBounds[1] || x>matBounds[2] || z>matBounds[3])return;
     const top=furniture.heightAt(x,z);
     if(top!==undefined)return top;

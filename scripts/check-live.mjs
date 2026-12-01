@@ -21,6 +21,12 @@ const page = await fetch(origin);
 assert.ok(page.ok,'game page');
 const html = await page.text();
 assert.ok(html.includes('MCS Simulator') && html.includes('id="flight-walk"'),'game and flyover controls');
+assert.ok(html.includes('id="hopscotch"'),'playground activity readout');
+for(const name of ['style.css','map.css']) {
+  const response=await fetch(new URL('/'+name,origin));
+  const expected=await readFile(new URL('../web/'+name,import.meta.url));
+  assert.ok(response.ok && Buffer.from(await response.arrayBuffer()).equals(expected),name+' matches the checkout');
+}
 const sourceRoot = new URL('../web/src/',import.meta.url);
 const modules = (await readdir(sourceRoot)).filter(name=>name.endsWith('.js'));
 for (let i=0;i<modules.length;i+=8) {

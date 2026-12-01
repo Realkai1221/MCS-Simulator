@@ -20,6 +20,7 @@ import { MCS_SPORTS_HALL_ID, drawMcsSportsHall } from './mcs-sports-hall.js';
 import { MCS_STUDIO_ID, drawMcsStudio, studioGroundPolygons } from './mcs-studio.js';
 import { drawSchoolCarPark } from './school-car-park.js';
 import { drawSchoolFrontage } from './school-frontage.js';
+import { drawJuniorPlayground } from './junior-playground.js';
 import { HILDAS_PAVILION_ID, drawHildasPavilion } from './hildas-pavilion.js';
 import { drawHildasGardens } from './hildas-gardens.js';
 import { drawStHildasFrontage } from './st-hildas-frontage.js';
@@ -251,7 +252,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     destinationView('big-school',[22,18,11],[25,5,47]),
     destinationView('junior-school',[26.9,3.5,22],[7.7,5.8,14.4],.045),
     destinationView('junior-playground',[-86.8,5.2,-84.3],[-93.7,.45,-95],.055),
-    destinationView('cowley-place-walk',[16.8,2.1,32],[9.6,.95,52],.05),
+    destinationView('cowley-place-walk',[.76,2.55,67.45],[2.74,.58,55.52],.045),
     destinationView('school-frontage',[-4.8,2.55,95],[3.4,1.4,85.5],.045),
     destinationView('quincentenary',[73.4,12.6,105],[86.3,2.5,132.8],.07),
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
@@ -291,6 +292,7 @@ export function createWorld(scene,data,options={}) {
   const landscape=makeArt(scene);
   drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
+  const playground=drawJuniorPlayground(scene,landscape,data,terrain);
   const schoolFrontage=drawSchoolFrontage(landscape,data,terrain,options.quality);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
@@ -309,7 +311,7 @@ export function createWorld(scene,data,options={}) {
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
     .flatMap(b=>groundFootprints.get(b.id)?.(b) ?? [b.r.map(ringOf)]);
   const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...courtSeating,...sports.obstacles,
-    ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds,...schoolFrontage]), river=new Footprints(water);
+    ...parking.obstacles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds,...schoolFrontage,...playground.obstacles]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
@@ -324,6 +326,8 @@ export function createWorld(scene,data,options={}) {
   }
   function blocked(x,z) { return walls.contains(x,z) || sports.contains(x,z); }
   function heightAt(x,z) {
+    const playSurface=playground.heightAt(x,z);
+    if(playSurface!==undefined) return playSurface;
     const porch=veranda?.heightAt(x,z);
     if(porch!==undefined) return porch;
     const steps=botanic.heightAt(x,z);
@@ -331,7 +335,9 @@ export function createWorld(scene,data,options={}) {
     const garden=pavilionGrade?.(x,z);
     if(garden!==undefined) return garden;
     const paving=forecourt.heightAt(x,z);
-    if(paving!==undefined) return paving;
+    const pavement=city.pavementHeightAt(x,z);
+    if(paving!==undefined) return Math.max(paving,pavement??paving);
+    if(pavement!==undefined) return pavement;
     const crossing=getCrossingAt(bridges,x,z);
     return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z)+parking.rise(x,z)+frontage.rise(x,z);
   }
@@ -354,7 +360,7 @@ export function createWorld(scene,data,options={}) {
   const spawn={...data.spawn,x,z};
   const map={bridges,water, areas:data.areas,paths:data.roads,buildings:data.buildings,trees:data.trees};
   return {data, map, collides, heightAt, freeSpot, bounds, spawn, landmarks, ...namedPlaces(data,landmarks), views:titleViews(frames,bridges,landmarks,data.buildings,terrain),
-    terrain, waterLevel:terrain.waterLevel, river: city.river,
+    terrain, waterLevel:terrain.waterLevel, river: city.river, hopscotch:playground.hopscotch,
     setSeason(key) {
       city.setSeason(key);
       sports.setSeason(key);

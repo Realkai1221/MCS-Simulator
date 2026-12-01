@@ -5,6 +5,7 @@
 // https://mycouncil.oxford.gov.uk/mgConvert2PDF.aspx?ID=87926
 import * as THREE from 'three';
 import { makeArt } from './world-art.js';
+import { createGroundIndex } from './walkable-ground.js';
 
 const mix = (a,b,t) => a+(b-a)*t;
 const flags = ['#a19a8d','#aba399','#a69f94','#a8a195'];
@@ -29,30 +30,10 @@ function pavingMaterial() {
 }
 
 function makeGround(group,terrain) {
-  const positions=[], colors=[], uvs=[], cells=new Map();
-  let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
-  const cellKey=(x,z)=>Math.floor(x/4)+','+Math.floor(z/4);
+  const positions=[], colors=[], uvs=[];
+  const {indexFace,heightAt}=createGroundIndex();
   const blank=[[.5,.5],[.5,.5],[.5,.5],[.5,.5]];
 
-  // Index the walkable faces themselves, including the two triangles of each
-  // sloping flag. Camera and feet use the same planes that the renderer draws.
-  function indexFace(a,b,c) {
-    const dx=b[0]-a[0], dz=b[2]-a[2], ex=c[0]-a[0], ez=c[2]-a[2];
-    const det=dx*ez-dz*ex;
-    if (Math.abs(det)<1e-7) return;
-    const tri={a,dx,dz,ex,ez,det,by:b[1]-a[1],cy:c[1]-a[1]};
-    const x0=Math.min(a[0],b[0],c[0]),x1=Math.max(a[0],b[0],c[0]);
-    const z0=Math.min(a[2],b[2],c[2]),z1=Math.max(a[2],b[2],c[2]);
-    minX=Math.min(minX,x0);maxX=Math.max(maxX,x1);
-    minZ=Math.min(minZ,z0);maxZ=Math.max(maxZ,z1);
-    for(let ix=Math.floor(x0/4);ix<=Math.floor(x1/4);ix++) {
-      for(let iz=Math.floor(z0/4);iz<=Math.floor(z1/4);iz++) {
-        const key=ix+','+iz;
-        if(!cells.has(key)) cells.set(key,[]);
-        cells.get(key).push(tri);
-      }
-    }
-  }
   function quad(points,col,uv=blank,walkable=false) {
     const tint=new THREE.Color(col);
     for(const ids of [[0,1,2],[0,2,3]]) {
@@ -115,21 +96,6 @@ function makeGround(group,terrain) {
       }
     }
     quad([along(1,-half,low-.04),along(1,-half,high),along(1,half,high),along(1,half,low-.04)],'#928b80');
-  }
-  function heightAt(x,z) {
-    if(x<minX || x>maxX || z<minZ || z>maxZ) return;
-    const triangles=cells.get(cellKey(x,z));
-    if(!triangles) return;
-    let y;
-    for(const tri of triangles) {
-      const rx=x-tri.a[0],rz=z-tri.a[2];
-      const s=(rx*tri.ez-rz*tri.ex)/tri.det,t=(tri.dx*rz-tri.dz*rx)/tri.det;
-      if(s>=-1e-7 && t>=-1e-7 && s+t<=1.0000001) {
-        const h=tri.a[1]+s*tri.by+t*tri.cy;
-        y=y===undefined?h:Math.max(y,h);
-      }
-    }
-    return y;
   }
   function finish() {
     const geo=new THREE.BufferGeometry();

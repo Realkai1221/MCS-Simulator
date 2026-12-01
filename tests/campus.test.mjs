@@ -26,6 +26,23 @@ const mainURL = new URL(html.match(/<script type="module" src="([^"]+)"/)[1], pa
 const at = id => world.landmarks.find(p => p.id === id);
 const dt = 1 / 60;
 
+test('the painted playground offers ten playable squares on the main world map', () => {
+  const course = world.hopscotch;
+  assert.equal(course.tiles.length, 10);
+  assert.ok(at('junior-playground'));
+  const painted = scene.getObjectByName('Junior School playground markings');
+  assert.ok(painted);
+  const ray = new THREE.Raycaster();
+  const down = new THREE.Vector3(0,-1,0);
+  for (const {x,z} of course.tiles) {
+    assert.equal(world.collides(x,z,.4), false);
+    const foot = world.heightAt(x,z);
+    ray.set(new THREE.Vector3(x,foot+1,z),down);
+    const hit = ray.intersectObject(painted)[0];
+    assert.ok(hit && Math.abs(hit.point.y-foot)<.04, 'the playable square sits on the paint');
+  }
+});
+
 test('a low third-person view stays above the ground behind the player on a slope', () => {
   const heightAt=(x,z)=>3+z*.18;
   const camera=new THREE.PerspectiveCamera();

@@ -43,6 +43,19 @@ const scene=new THREE.Scene();
 const world=createWorld(scene,data,{terrain});
 scene.updateMatrixWorld(true);
 
+test('walking and cycling on Cowley Place follow the graded tops of the flags',()=>{
+  const mesh=scene.getObjectByName('Cowley Place frontage flags');
+  assert.ok(mesh);
+  const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0);
+  for(const [x,z] of [[16.18,15.92],[11.52,20.97],[16.31,29.22],[12.09,35.26],[5.68,46.65],[.69,68.15]]) {
+    ray.set(new THREE.Vector3(x,terrain.height(x,z)+2,z),down);
+    const flag=ray.intersectObject(mesh)[0];
+    assert.ok(flag,'a slab is visible at '+[x,z]);
+    assert.ok(!world.collides(x,z,.35));
+    assert.ok(Math.abs(flag.point.y-world.heightAt(x,z))<.007,'feet meet the rendered slab at '+[x,z]);
+  }
+});
+
 test('a flyover landing stays within its search radius even when the target is inaccessible',()=>{
   const {minX,minZ}=world.bounds;
   assert.equal(world.freeSpot(minX-50,minZ-50,12),null);
