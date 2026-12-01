@@ -189,7 +189,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     if (Math.abs(Math.hypot(x-focusX,z-focusZ)-radius)<reach+6) height=Math.max(height,foundation(terrain,ring)+b.h+4);
   }
   const point=(x,y,z)=>[x,terrain.height(x,z)+y,z];
-  function sportView(id,eye,target) {
+  function destinationView(id,eye,target) {
     const stop=landmarks.find(p=>p.id===id);
     if (!stop) return null;
     return {id,name:stop.name,eye:point(...eye),target:point(...target),arrival:[stop.x,stop.z],
@@ -200,15 +200,14 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'The White Bridges',id:'white-bridges',eye:point(crossing.x+nx*23-tx*12,10,crossing.z+nz*23-tz*12),target:point(crossing.x+(hx-crossing.x)*.18,4,crossing.z+(hz-crossing.z)*.18),
       arrival:[bridgeStop.x,bridgeStop.z],lookAt:[hx,hz]},
     {name:'School Field',eye:point(field.x-57,36,field.z+65),target:point((tower.x+field.x)/2,12,(tower.z+field.z)/2)},
-    {name:'Big School',id:'big-school',eye:point(22,18,11),target:point(25,5,47),
-      arrival:[40,17],lookAt:[30,43]},
+    destinationView('big-school',[22,18,11],[25,5,47]),
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(12,17,24),target:point(48,0,-10),
       arrival:[18.7,27.1],lookAt:[47,-9]},
-    sportView('school-car-park',[-21,18,133],[9,1,145]),
+    destinationView('school-car-park',[-21,18,133],[9,1,145]),
     {name:'The Iffley Road buildings',id:'iffley-road',eye:point(112,42,145),target:point(science.x,5,science.z+17),
       arrival:[85,99],lookAt:[science.x,science.z]},
-    sportView('milham-ford',[97,39,211],[52,1,178]),
-    sportView('christ-church-sports-ground',[106,80,437],[3,1,338]),
+    destinationView('milham-ford',[97,39,211],[52,1,178]),
+    destinationView('christ-church-sports-ground',[106,80,437],[3,1,338]),
   ].filter(Boolean);
 }
 

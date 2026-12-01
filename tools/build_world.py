@@ -953,7 +953,9 @@ def main():
         {"id":"school-field","name":"School Field","x":-184,"z":105,"description":"This island in the Cherwell is home to the school’s cricket square and playing fields."},
         {"id":"pavilion","name":"School Field Pavilion","x":-145,"z":149,"description":"The field pavilion stands beside the eastern edge of the island’s playing fields."},
         {"id":"cherwell","name":"River Cherwell","x":-99,"z":-12,"description":"The river divides around School Field. The two channels give the white bridges their distinctive setting."},
-        {"id":"big-school","name":"Big School","x":46,"z":45,"description":"Opened in 1966, this six-sided assembly hall combines brick walls with a concrete frame."},
+        {"id":"big-school","name":"Big School","x":40,"z":17,"yaw":round(math.atan2(10,-26),4),
+         "arrival":"You arrive facing the stained-glass end of the hall from Iffley Road.",
+         "description":"Opened in 1966, this six-sided assembly hall combines brick walls, a concrete frame and a folded lead roof."},
         {"id":"tower-view","name":"Magdalen Tower View","x":-72,"z":-111,"description":"Magdalen College’s 144-foot bell tower rises above the High Street. The choir sings from the top on May Morning."},
     ]
     dash = [{"n":p["name"], "x":p["x"], "z":p["z"]} for p in landmarks]
