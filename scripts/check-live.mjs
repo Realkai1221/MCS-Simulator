@@ -21,7 +21,7 @@ const page = await fetch(origin);
 assert.ok(page.ok,'game page');
 const html = await page.text();
 assert.ok(html.includes('MCS Simulator') && html.includes('id="flight-walk"'),'game and flyover controls');
-const modules = ['main','aerial-explorer','aerial-camera','aerial-input','aerial-labels','riverbank','christ-church-pavilion'];
+const modules = ['main','aerial-explorer','aerial-camera','aerial-input','aerial-labels','riverbank','shoreline-plants','christ-church-pavilion'];
 await Promise.all(modules.map(async name => {
   const response = await fetch(new URL('/src/'+name+'.js',origin));
   assert.ok(response.ok && /javascript/.test(response.headers.get('content-type')),name+' served as JavaScript');
