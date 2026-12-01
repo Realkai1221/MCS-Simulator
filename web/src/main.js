@@ -113,6 +113,7 @@ async function boot() {
   let portrait = null, photo = false;
   const best = read('oxford-route-best',null);
   const run = createRun(scene,world,toast,v => save('oxford-route-best',v),Number.isFinite(best) ? best : null);
+  const flyoverHash=/^#flyover(?:\/([a-z0-9-]+))?$/;
   let flightOrigin=null;
   const flight=createAerialExplorer(world,camera,{cancel:()=>leaveFlight(true),land:landFromFlight});
   const guide = createGuide(world,p => {
@@ -140,7 +141,7 @@ async function boot() {
     flightOrigin=null;
     flight.hide();
     flight.controller.restoreProjection(camera);
-    if(clearLink && location.hash==='#flyover') history.replaceState(history.state,'',location.pathname+location.search);
+    if(clearLink && flyoverHash.test(location.hash)) history.replaceState(history.state,'',location.pathname+location.search);
     if (origin.screen==='play') enter(false);
     else {
       screen='title';
@@ -404,9 +405,13 @@ async function boot() {
   $('title-time').hidden=false;
   $('join-title').hidden=false;
   function openSharedView() {
-    if (location.hash==='#flyover') {
-      const start=screen==='play'?player.pos:world.landmarks.find(p=>p.id==='white-bridges')||world.spawn;
-      openFlight(start);
+    const flightLink=location.hash.match(flyoverHash);
+    if (flightLink) {
+      const id=flightLink[1];
+      const destination=id && (world.data.mapFeatures?.find(p=>p.id===id) || world.landmarks.find(p=>p.id===id));
+      const start=destination || (screen==='play'?player.pos:world.landmarks.find(p=>p.id==='white-bridges')||world.spawn);
+      if (screen==='flight') flight.controller.start(start.x,start.z,0);
+      else openFlight(start);
       return;
     }
     if (screen==='flight') leaveFlight(false,false);
