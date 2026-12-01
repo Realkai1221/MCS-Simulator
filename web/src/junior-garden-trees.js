@@ -99,6 +99,8 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
 
     function leaves(centre,angle,size,depth,vertical) {
       // Reserve the measured tree top for the summer leader.
+      const spread=tree.leafSpread??1;
+      size*=spread; depth*=spread; vertical*=Math.sqrt(spread);
       centre.y=Math.min(centre.y,ground+h-vertical*1.08);
       sprays.push({centre,angle,size,depth,vertical,tilt:(random()-.5)*.42,shade:Math.floor(random()*4),vigour:.75+.25*random()});
     }
@@ -173,5 +175,5 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
     canopy.computeBoundingSphere(); canopy.computeBoundingBox();
   }
   setSeason(season);
-  return {setSeason};
+  return {canopy,setSeason};
 }
