@@ -5,7 +5,7 @@ import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
 import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.js';
 import { campusDestinations } from './sports-destinations.js';
-import { drawRiverbank } from './riverbank.js';
+import { drawCherwellShoreline } from './riverbank.js';
 import { BuildingBuilder, makeBuildingMaterial, ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
 import { drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
@@ -223,7 +223,7 @@ export function createWorld(scene,data,options={}) {
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5).map(b=>b.r.map(ringOf));
   const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles]), river=new Footprints(water);
-  drawRiverbank(scene,data,bridges,water,river,terrain,walls);
+  drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
   function collides(x,z,r=.32) {
