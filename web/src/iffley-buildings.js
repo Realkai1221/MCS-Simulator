@@ -32,12 +32,14 @@ function flatRoof(art, ring, y, color, material) {
   }
 }
 
-// The elevation survey uses the existing ridges of the three buildings. The LiDAR
+// The elevation survey captures the existing roof profiles. The LiDAR
 // value in a building record is the 85th percentile of its roof, below its peak.
 const exteriors = new Map([
   ['w130878463', { kind: 'science-block', draw: drawScience, height: 8.1, northCorner: 15 }],
   ['w130879259', { kind: '1928-building', draw: draw1928, height: 7.0, northCorner: 0 }],
   ['w130878464', { kind: 'colin-sanders', draw: drawSanders, height: 12.5, northCorner: 4 }],
+  ['w708451828', { kind: 'richard-record', draw: drawRichardRecord, height: 14.8, northCorner: 0 }],
+  ['w940696211', { kind: 'music-school', draw: drawMusicSchool, height: 6.0, northCorner: 0 }],
 ]);
 export const IFFLEY_MODELS = new Map(Array.from(exteriors, ([id, model]) => [id, model.kind]));
 
@@ -59,7 +61,7 @@ export function drawIffleyBuilding(art, record, materials = {}) {
   const height = record.heightSource === 'lidar' ? record.h : model.height;
   model.draw(art, ordered, height, materials);
 
-  // The surveyed ground along these walls falls up to 0.32 m below the foundation.
+  // The surveyed ground along these walls falls up to 0.42 m below the foundation.
   // Continue the plinth down into the terrain, keeping windows and roofs level.
   for (let i = 0; i < ordered.length; i++) {
     const [ax, az] = ordered[i], [bx, bz] = ordered[(i + 1) % ordered.length];
@@ -530,4 +532,232 @@ function drawSanders(art, ring, height, materials) {
     glazing(westReturn, westReturn.length * 0.48, 0.8 + floor * 3.12, 2.55 + floor * 3.12,
       westReturn.length * 0.40, 2, 1);
   }
+}
+
+// Richard Record Sixth Form Centre, Tim Ronalds Architects. The six-bay colonnade
+// faces the entrance quad. The court side and rooftop PV are visible on the school map.
+// https://www.timronalds.co.uk/magdalen-college-school-sixth-form-centre
+// https://mycouncil.oxford.gov.uk/documents/s24954/15-01152-FUL%20Magdalen%20College%20School.pdf#page=6
+function drawRichardRecord(art, ring, height, materials) {
+  const [party, linkRear, step, court, west, quad] = facadeEdges(art, ring);
+  const y = metres => metres * height / 14.8;
+  const stone = '#ded3b9', soffit = '#c6baa3', brick = '#cfc4ab';
+  const bronze = '#a0895f', oak = '#9b774d', glass = '#668392';
+  const zinc = '#889494', seam = '#697676', sill = '#d1c7ae';
+  // From the freestanding south-west end to the recessed link with Colin Sanders.
+  const mainLength = quad.length - linkRear.length;
+  function roofPoint(u, v, h) {
+    const front = quad.point(u * mainLength, 0);
+    const rear = court.point((1 - u) * court.length, 0);
+    return [front[0] + (rear[0] - front[0]) * v, y(h), front[2] + (rear[2] - front[2]) * v];
+  }
+  function wall(edge, a, b, bottom, top, out, tint, mat) {
+    art.surface([edge.point(a,y(bottom),out), edge.point(b,y(bottom),out),
+      edge.point(b,y(top),out), edge.point(a,y(top),out)], tint, mat);
+  }
+  // Local coordinates across the shallow roof follow the two long elevations,
+  // preserving the different bearings of the outline and the inset at the east end.
+  const ridge = 0.55;
+  const roofHeight = v => v < ridge ? 13.23 + (15.03 - 13.23) * v / ridge
+    : 15.03 + (13.68 - 15.03) * (v - ridge) / (1 - ridge);
+  for (const [v0, v1] of [[0, ridge], [ridge, 1]]) {
+    const h0 = roofHeight(v0), h1 = roofHeight(v1);
+    art.surface([roofPoint(0,v0,h0),roofPoint(1,v0,h0),roofPoint(1,v1,h1),roofPoint(0,v1,h1)], zinc);
+    for (const u of [0,1]) {
+      art.surface([roofPoint(u,v0,13.0),roofPoint(u,v1,13.0),roofPoint(u,v1,h1),roofPoint(u,v0,h0)], brick, 'masonry');
+    }
+    for (let i = 1; i < 38; i++) {
+      const u = i / 38;
+      art.beam(roofPoint(u,v0,h0+0.02),roofPoint(u,v1,h1+0.02),0.035,0.045,seam);
+    }
+  }
+  art.beam(roofPoint(0,ridge,15.04),roofPoint(1,ridge,15.04),0.14,0.10,seam);
+
+  // Five short raised lights show in the 1 m DSM, just on the quad side of the ridge.
+  // The south slope carries a row of modules towards the Sanders end and two rooflights.
+  function roofPanel(u0, u1, v0, v1, rise, coating, curb) {
+    const corners = [[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+    if (curb) {
+      for (let i = 0; i < corners.length; i++) {
+        const [u,v] = corners[i], [a,b] = corners[(i+1) % corners.length];
+        art.surface([roofPoint(u,v,roofHeight(v)),roofPoint(a,b,roofHeight(b)),roofPoint(a,b,roofHeight(b)+rise),
+          roofPoint(u,v,roofHeight(v)+rise)], seam);
+      }
+    }
+    art.surface(corners.map(([u,v]) => roofPoint(u,v,roofHeight(v)+rise)), coating);
+  }
+  for (let i = 0; i < 5; i++) {
+    const center = 0.17 + i * 0.17;
+    roofPanel(center-0.022,center+0.022,0.435,0.515,0.44,'#545f63',true);
+  }
+  for (const u of [0.62,0.84]) roofPanel(u-0.028,u+0.028,0.665,0.762,0.16,'#546870',true);
+  for (let i = 0; i < 13; i++) {
+    const u = 0.55 + i * 0.031;
+    roofPanel(u,u+0.029,0.81,0.94,0.085,'#445b72',false);
+  }
+
+  // Main courtyard front. The recessed entrance wall and the stone soffit are
+  // separate from the piers, so the six open bays read from the playground.
+  const inset = 2.10;
+  // The level stone paving has a continuous footing where the quad slopes away.
+  const lip = 0.16;
+  quad.slab(mainLength/2,-0.23,(lip-inset)/2,mainLength,0.54,inset+lip,sill);
+  for (let i=1;i<18;i++) {
+    quad.slab(mainLength*i/18,0.041,(lip-inset)/2,0.018,0.003,inset+lip,'#a69c88');
+  }
+  wall(quad,0,mainLength,0,3.05,-inset,brick,'masonry');
+  wall(quad,0,mainLength,3.02,7.27,-0.42,brick,'masonry');
+  wall(quad,0,mainLength,7.24,11.37,-0.17,brick,'masonry');
+  wall(quad,0,mainLength,11.34,13.23,-0.06,bronze);
+  quad.slab(mainLength/2,y(3.07),-inset/2,mainLength,y(0.06),inset,soffit);
+  const first = 0.30, pitch = (mainLength - 2 * first) / 6;
+  quad.slab(mainLength/2,y(3.30),-0.16,mainLength,y(0.54),0.61,stone);
+  quad.slab(mainLength/2,y(7.48),-0.15,mainLength,y(0.65),0.68,stone);
+  quad.slab(mainLength/2,y(11.38),-0.105,mainLength,y(0.16),0.38,sill);
+  quad.slab(mainLength/2,y(13.24),0.0,mainLength+0.25,y(0.15),0.66,zinc);
+  for (let i = 0; i <= 6; i++) {
+    const u = first + i * pitch;
+    quad.slab(u,y(3.61),-0.17,0.61,y(7.22),0.74,stone);
+    if (i > 0 && i < 6) quad.slab(u,y(9.49),-0.023,0.23,y(3.40),0.27,stone);
+  }
+
+  // Rectangular bronze frames, deep stone reveals and an offset opening light
+  // match the built elevation. out is the plane of the surrounding brickwork.
+  function window(edge,u,center,width,h,out,frame,lights) {
+    edge.slab(u,y(center),out+0.019,width+0.16,y(h+0.16),0.12,'#6c665b');
+    edge.slab(u,y(center),out+0.092,width,y(h),0.06,frame,frame === oak ? materials.timber : undefined);
+    edge.slab(u,y(center),out+0.132,width-0.14,y(h-0.14),0.037,glass,materials.glass);
+    for (const fraction of lights) {
+      edge.slab(u+(fraction-0.5)*width,y(center),out+0.155,0.065,y(h),0.06,frame);
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const center = first + (i+0.5)*pitch;
+    window(quad,center,1.52,pitch*0.80,2.92,-inset,oak,[0.22,0.50,0.78]);
+    window(quad,center,5.36,pitch*0.61,2.93,-0.42,bronze,[0.25]);
+    window(quad,center,9.43,pitch*0.62,1.98,-0.17,bronze,[0.25,0.75]);
+    window(quad,center,12.31,pitch-0.09,1.55,-0.06,bronze,[1/6,2/6,3/6,4/6,5/6]);
+  }
+
+  // Milham Ford elevation. The double-height stair window breaks the rhythm of
+  // the punched openings. A continuous glazed band sits directly under the eaves.
+  wall(court,0,court.length,0,13.68,0,brick,'masonry');
+  court.slab(court.length/2,y(3.51),0.025,court.length,y(0.22),0.24,stone);
+  court.slab(court.length/2,y(13.68),0.045,court.length+0.16,y(0.14),0.41,zinc);
+  const fromWest = fraction => (1 - fraction) * court.length;
+  for (const at of [0.052,0.155,0.587,0.704,0.803,0.913]) {
+    const u = fromWest(at);
+    window(court,u,5.11,1.08,2.26,0,bronze,[]);
+    window(court,u,8.92,1.15,1.55,0,bronze,[]);
+    if (at > 0.56) window(court,u,1.55,1.00,2.26,0,oak,[]);
+  }
+  window(court,fromWest(0.321),7.46,2.91,6.02,0,bronze,[1/3,2/3]);
+  for (const h of [5.95,7.46,8.97]) court.slab(fromWest(0.321),y(h),0.157,2.93,y(0.08),0.065,bronze);
+  window(court,fromWest(0.103),2.27,court.length*0.17,1.08,0,bronze,[0.33,0.67]);
+  for (let i=0;i<6;i++) {
+    const module = court.length / 6;
+    window(court,(i+0.5)*module,12.69,module-0.08,1.68,0,bronze,[0.2,0.4,0.6,0.8]);
+  }
+
+  // The free end is open through to the colonnade at ground level. Solid return
+  // walls and a lower, flat-roofed link close the junction to the taller Sanders wing.
+  wall(west,0,west.length-inset,0,3.04,0,brick,'masonry');
+  wall(west,0,west.length,3.04,13.0,0,brick,'masonry');
+  for (const at of [0.24,0.66]) for (const h of [5.14,9.0]) {
+    window(west,west.length*at,h,1.4,1.85,0,bronze,[]);
+  }
+  const frontEnd = quad.point(mainLength,0);
+  const linkPlan = [[frontEnd[0],frontEnd[2]],ring[0],ring[1],ring[2],ring[3]];
+  flatRoof(art,linkPlan,y(12.88),'#98a3a2');
+  wall(quad,mainLength,quad.length,0,12.88,0,brick,'masonry');
+  for (const edge of [linkRear,step]) wall(edge,0,edge.length,0,12.88,0,brick,'masonry');
+  wall(party,0,party.length,0,12.88,-0.025,brick,'masonry');
+  art.surface([roofPoint(1,0,12.86),roofPoint(1,1,12.86),roofPoint(1,1,13.0),roofPoint(1,0,13.0)],brick,'masonry');
+  for (const h of [1.7,5.45,9.22]) {
+    window(linkRear,linkRear.length*0.48,h,1.03,1.75,0,bronze,[]);
+    window(quad,(quad.length+mainLength)/2,h,1.38,1.96,0,bronze,[0.42]);
+  }
+}
+
+// Music School at the Milham Ford end of the Iffley Road range (MCS campus
+// illustration, no. 20). EA LiDAR shows the low roof deck and its raised
+// rooflight. The adjoining pair of higher pitched roofs belongs to the Quinn.
+function drawMusicSchool(art, ring, height, materials) {
+  const edges = facadeEdges(art, ring);
+  const scale = height / 6;
+  const eaves = 3.35 * scale, deck = 5.56 * scale, lantern = 6.19 * scale;
+  const brick = '#c6ae8b', fascia = '#656967', trim = '#a9aeaa';
+  const roofing = '#727a80', membrane = '#919798';
+  const at = (i,y) => [ring[i][0],y,ring[i][1]];
+  const lerp = (a,b,t) => a.map((n,i) => n + (b[i]-n)*t);
+
+  // Use the court-side corner as the origin of the rooflight. Its long axis
+  // runs parallel to the street, with the lantern offset towards the court.
+  const [x0,z0] = ring[5];
+  const sx = (ring[4][0]-x0)/edges[4].length, sz = (ring[4][1]-z0)/edges[4].length;
+  const roofPoint = (u,y,v) => [x0+u*sz+v*sx,y,z0-u*sx+v*sz];
+  const west = edges[4].point(2.88,deck);
+  const northeast = edges[1].point(edges[1].length-3.05,deck);
+  const across = (northeast[0]-x0)*sz - (northeast[2]-z0)*sx;
+  const southeast = [west[0]+across*sz,deck,west[2]-across*sx];
+
+  // The two grey roof aprons meet at the south-east hip. The other sides are
+  // vertical brickwork up to the membrane roof and the re-entrant corner.
+  art.surface([at(2,eaves),at(3,eaves),southeast,northeast],roofing,'slate');
+  art.surface([at(3,eaves),at(4,eaves),west,southeast],roofing,'slate');
+  art.beam(at(3,eaves+.045),southeast,.12,.11,fascia);
+  for (const edge of edges) {
+    const u=edge.length/2;
+    edge.slab(u,eaves/2,-.095,edge.length,eaves,.19,brick,'masonry');
+    edge.slab(u,.14,.012,edge.length,.28,.075,'#978a75');
+  }
+
+  function upperWall(points) {
+    art.surface(points,brick,'masonry');
+  }
+  upperWall([at(5,eaves),at(0,eaves),at(0,deck),at(5,deck)]);
+  upperWall([at(0,eaves),at(1,eaves),at(1,deck),at(0,deck)]);
+  upperWall([at(1,eaves),at(2,eaves),northeast,at(1,deck)]);
+  upperWall([at(4,eaves),at(5,eaves),at(5,deck),west]);
+  const skirt = [roofPoint(2.8,deck,1.75),roofPoint(8.35,deck,1.75),roofPoint(8.35,deck,8.12),roofPoint(2.8,deck,8.12)];
+  const crown = [roofPoint(3.35,lantern,2.25),roofPoint(7.8,lantern,2.25),roofPoint(7.8,lantern,7.62),roofPoint(3.35,lantern,7.62)];
+  const deckRing = [at(5,deck),at(0,deck),at(1,deck),northeast,southeast,west];
+  const planar = loop => loop.map(([x,,z]) => new Vector2(x,z));
+  const deckVertices = deckRing.concat(skirt);
+  for (const triangle of ShapeUtils.triangulateShape(planar(deckRing),[planar(skirt)])) {
+    art.surface(triangle.map(i=>deckVertices[i]),membrane);
+  }
+  art.surface(crown,'#9ba09c');
+  for (let i=0;i<4;i++) {
+    const j=(i+1)%4;
+    art.surface([skirt[i],skirt[j],crown[j],crown[i]],'#759096',materials.glass);
+    art.beam(skirt[i],skirt[j],.075,.075,fascia);
+    art.beam(crown[i],crown[j],.11,.1,trim);
+    const bays=i%2===0 ? 6 : 8;
+    for (let bay=0;bay<bays;bay++) {
+      const t=bay/bays;
+      art.beam(lerp(skirt[i],skirt[j],t),lerp(crown[i],crown[j],t),.07,.07,trim);
+    }
+  }
+  const profile = [at(0,deck),at(1,deck),northeast,at(2,eaves),at(3,eaves),at(4,eaves),west,at(5,deck)];
+  for (let i=0;i<profile.length;i++) art.beam(profile[i],profile[(i+1)%profile.length],.16,.15,fascia);
+
+  // Openings below the eaves are inferred where the street trees screen the
+  // wall in the campus illustration. Keep the shared Quinn wall uninterrupted.
+  function window(edge,t,width,y=1.88,h=1.38) {
+    const u=edge.length*t;
+    edge.slab(u,y,.025,width+.18,h+.2,.095,'#927e66');
+    edge.slab(u,y,.09,width+.08,h+.09,.07,trim);
+    edge.slab(u,y,.14,width,h,.043,'#627c82',materials.glass);
+    edge.slab(u,y+h*.20,.168,width,.06,.056,trim);
+    edge.slab(u,y-h/2-.105,.085,width+.24,.09,.24,'#c3bbaa');
+  }
+  for (const t of [.26,.69]) window(edges[2],t,.97);
+  for (const t of [.28,.49,.80]) window(edges[3],t,1.09);
+  for (const t of [.18,.36,.70]) window(edges[4],t,1.16);
+  const court = edges[4], door = court.length*.86;
+  court.slab(door,1.14,.035,1.31,2.28,.1,'#988874');
+  court.slab(door,1.09,.104,1.13,2.18,.074,'#5b6c6a');
+  court.slab(door-.19,1.52,.16,.24,.76,.042,'#80969a',materials.glass);
+  court.slab(door+.35,1.04,.19,.12,.038,.065,'#bdc2b9');
 }
