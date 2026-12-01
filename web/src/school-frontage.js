@@ -25,7 +25,7 @@ function flagstoneFan(art,point) {
   }
 }
 
-function plantedBorder(art,point,start,end,random) {
+function plantedBorder(art,point,start,end,random,crownShape) {
   const greens=['#556749','#64744f','#738259','#859066'];
   const rectangle=(a,b,v,w,h)=>[point(a,v,h),point(b,v,h),point(b,w,h),point(a,w,h)];
   const length=end-start, bays=Math.ceil(length/1.2);
@@ -36,7 +36,7 @@ function plantedBorder(art,point,start,end,random) {
     const u=(a+b)/2, [x,y,z]=point(u,1.03,.37);
     const tall=i%3===0;
     // Interlocking evergreen crowns cast a scalloped silhouette behind the iron.
-    art.add('crown',x,y,z,.51,tall ? .51 : .38,.55,greens[i%3],[.06,random()*Math.PI,.04],'grass');
+    art.add(crownShape,x,y,z,.51,tall ? .51 : .38,.55,greens[i%3],[.06,random()*Math.PI,.04],'grass');
     for(const side of [-1,1]) {
       const [lx,ly,lz]=point(u+(random()-.5)*.36,1.04+side*.38,.24+random()*.08);
       art.add('leaf',lx,ly,lz,.28,.23,.29,greens[1+Math.floor(random()*3)],[.1,random()*3,.08],'grass');
@@ -46,7 +46,7 @@ function plantedBorder(art,point,start,end,random) {
   return [[plan(start,.35),plan(end,.35),plan(end,1.8),plan(start,1.8)]];
 }
 
-export function drawSchoolFrontage(art,data,terrain) {
+export function drawSchoolFrontage(art,data,terrain,quality) {
   if(!data.mapFeatures?.some(f=>f.id==='1928-building')) return [];
   const point=(u,v,h)=>{
     const [x,z]=plan(u,v);
@@ -66,7 +66,7 @@ export function drawSchoolFrontage(art,data,terrain) {
     const raised={height:(x,z)=>terrain.height(x,z)+.22};
     drawGardenRailing(art,raised,plan(a),plan(b));
     obstacles.push([[plan(a,-.165),plan(b,-.165),plan(b,.165),plan(a,.165)]]);
-    obstacles.push(plantedBorder(art,point,a+.2,b-.2,random));
+    obstacles.push(plantedBorder(art,point,a+.2,b-.2,random,quality==='low' ? 'leaf' : 'crown'));
   }
   flagstoneFan(art,point);
   return obstacles;

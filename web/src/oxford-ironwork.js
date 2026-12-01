@@ -68,8 +68,8 @@ function gatePier(art,run,u,ground) {
     return [[-half,-half],[half,-half],[half,half],[-half,half]].map(([a,b])=>lift(run.at(u+a,b),ground+y));
   }
   const lower=corners(.36,1.79), upper=corners(.21,1.885);
-  for(let i=0;i<4;i++) art.surface([lower[i],lower[(i+1)%4],upper[(i+1)%4],upper[i]],capstone,'masonry');
-  art.surface(upper,capstone,'masonry');
+  for(let i=0;i<4;i++) art.surface([lower[i],lower[(i+1)%4],upper[(i+1)%4],upper[i]],capstone);
+  art.surface(upper,capstone);
   course(1.885,.085,.25,stone);
   art.add('crown',x,ground+2.09,z,.17,.17,.17,capstone,rot,'masonry');
 }

@@ -264,7 +264,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'The Iffley Road buildings',id:'iffley-road',eye:point(112,42,145),target:point(science.x,5,science.z+17),
       arrival:[85,99],lookAt:[science.x,science.z]},
     destinationView('sports-hall',[42,14,234],[6.3,4.2,220.5],.12),
-    destinationView('milham-ford',[97,39,211],[52,1,178]),
+    destinationView('milham-ford',[9.52,1.76,196.32],[14.3,1.82,190.7],.035),
     destinationView('christ-church-sports-ground',[106,80,437],[3,1,338]),
     destinationView('christ-church-pavilion',[-16,8.0,322],[-49,2.3,303],.08),
     ...streetPlaces.map(p=>destinationView(p.id,p.eye,p.target,p.arc)),
@@ -289,7 +289,7 @@ export function createWorld(scene,data,options={}) {
   const landscape=makeArt(scene);
   drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
-  const schoolFrontage=drawSchoolFrontage(landscape,data,terrain);
+  const schoolFrontage=drawSchoolFrontage(landscape,data,terrain,options.quality);
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   const parking=drawSchoolCarPark(scene,data,terrain);

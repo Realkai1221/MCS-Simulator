@@ -1128,7 +1128,7 @@ def main():
         {"id":"school-quad","name":"Main School Quad","x":31.5,"z":133,"yaw":-1.102263,"pitch":.14,
          "arrival":"From the edge of the quad, follow the paving beside Colin Sanders past the Kingball courts.",
          "description":"Four Kingball courts sit on the school playground between the Iffley Road buildings and Cowley Place."},
-        {"id":"school-frontage","name":"Cowley Place Frontage","x":.55,"z":74.8,"yaw":-2.956,"pitch":-.035,
+        {"id":"school-frontage","name":"Cowley Place Frontage","x":.55,"z":74.8,"yaw":-3.075,"pitch":-.035,
          "arrival":"Look along the railings towards the limestone piers and the 1928 Building.",
          "description":"A garden designed for the simulator pairs Oxford-style ironwork with clipped evergreens and a fan of stone setts."},
         {"id":"christ-church-pavilion","name":"Christ Church Sports Pavilion","x":-24,"z":314.8,"yaw":1.1004,"pitch":-.07,
