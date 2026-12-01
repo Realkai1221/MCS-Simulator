@@ -1,5 +1,9 @@
 // Projected metres, with east on +x and south on +z, as in world.json.
 export const featureColours = {
+  college: {
+    fill: '#72a6a5', line: '#306868', ink: '#224f50',
+    photoFill: 'rgba(53,146,145,.26)', photoLine: '#9de0dd'
+  },
   parking: {
     fill: '#a7b9c1', line: '#536a77', ink: '#374d58',
     photoFill: 'rgba(103,151,175,.24)', photoLine: '#bbd8e5'
@@ -26,6 +30,15 @@ export const featureColours = {
     photoLine: '#9edca9'
   },
 };
+
+export function isBuildingFeature(feature) {
+  return feature.kind === 'school' || feature.kind === 'college';
+}
+
+export function selectedFeatures(features, id) {
+  return features.filter(f => id === 'school-site' ? ['school','court','parking'].includes(f.kind) :
+    f.id === id || f.kind === id);
+}
 
 export function extentOf(features) {
   let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;

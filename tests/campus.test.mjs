@@ -25,6 +25,32 @@ const mainURL = new URL(html.match(/<script type="module" src="([^"]+)"/)[1], pa
 const at = id => world.landmarks.find(p => p.id === id);
 const dt = 1 / 60;
 
+test('St Hilda’s map visits and shared links use four clear exterior viewpoints', () => {
+  for (const f of data.mapFeatures.filter(feature=>feature.kind==='college')) {
+    const p=at(f.id), view=world.views.find(v=>v.id===f.id);
+    assert.deepEqual(view.arrival,[p.x,p.z]);
+    assert.equal(view.pitch,p.pitch);
+    assert.ok(view.arc>0 && view.arc<.25);
+    assert.ok(!world.collides(p.x,p.z,.65));
+    const dx=f.x-p.x, dz=f.z-p.z;
+    assert.ok((-Math.sin(p.yaw)*dx-Math.cos(p.yaw)*dz)/Math.hypot(dx,dz)>.78,
+      f.name+' is ahead of the arriving player');
+  }
+});
+
+test('the shared world keeps a continuous route under the lodge from Cowley Place to the gardens', () => {
+  const walk=[[-14,113],[-21,112.6],[-26,111.7],[-31,111.2],[-38,109.5],[-44,108],[-47.4,103]];
+  for (let i=1;i<walk.length;i++) {
+    const [ax,az]=walk[i-1], [bx,bz]=walk[i];
+    const steps=Math.ceil(Math.hypot(bx-ax,bz-az)/.25);
+    for (let j=0;j<=steps;j++) {
+      const x=ax+(bx-ax)*j/steps, z=az+(bz-az)*j/steps;
+      assert.ok(!world.collides(x,z,.4),`blocked at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+  }
+  assert.ok(world.collides(-28,120),'the occupied lodge behind the arcade is solid');
+});
+
 test('all static imports from the actual browser entry resolve before it requests its first DOM element', async () => {
   const reachedDOM = new Error('Browser module graph loaded.');
   globalThis.document = { getElementById() { throw reachedDOM; } };

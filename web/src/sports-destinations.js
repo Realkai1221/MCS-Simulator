@@ -1,6 +1,18 @@
 // World metres, east on +x and south on +z. Keep the map label at the centre
 // of each footprint and place visitors at a walkable point along its edge.
 const arrivals = {
+  'hildas-hall': {
+    x:-61, z:69, yaw:-1.222, pitch:.05, arrival:'From the garden path, look across the lawn to the Hall and its bay windows.',
+  },
+  'st-hildas': {
+    x:0, z:96, yaw:2.337, pitch:-.10, arrival:'You arrive on the pavement on Cowley Place, looking towards the lodge and the tower.',
+  },
+  'hildas-pavilion': {
+    x:-47.4, z:103, yaw:1.997, pitch:.10, arrival:'You arrive beside the planted border, looking towards the pavilion and its roof lantern.',
+  },
+  'hildas-south': {
+    x:-78, z:231, yaw:.137, pitch:.06, arrival:'You arrive on the college lawn facing the South Building’s bays and veranda.',
+  },
   'school-car-park': {
     x:-12, z:150, yaw:-2.02, arrival:'You arrive in the entrance aisle facing the Richard Record Building and the parking rows.',
   },

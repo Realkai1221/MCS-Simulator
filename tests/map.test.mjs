@@ -1,11 +1,28 @@
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import { extentOf, atlasBounds, frameFeatures, inCampus } from '../web/src/map-features.js';
+import { extentOf, atlasBounds, frameFeatures, inCampus, isBuildingFeature, selectedFeatures } from '../web/src/map-features.js';
 import { landingAt, mapView } from '../web/src/guide.js';
 import { campusDestinations } from '../web/src/sports-destinations.js';
 
 const bounds = { minX: -50, minZ: -40, maxX: 80, maxZ: 62 };
+
+test('the college menu frames four mapped buildings independently of the school site', () => {
+  const data = JSON.parse(readFileSync(new URL('../web/data/world.json',import.meta.url)));
+  const college = selectedFeatures(data.mapFeatures,'college');
+  assert.deepEqual(new Set(college.map(f=>f.id)),new Set(['st-hildas','hildas-hall','hildas-pavilion','hildas-south']));
+  const parcels = data.zones.filter(z=>z.college);
+  assert.equal(parcels.length,1);
+  for (const feature of college) {
+    assert.ok(isBuildingFeature(feature));
+    assert.equal(feature.owner,parcels[0].n);
+    assert.ok(inCampus({r:feature.r},parcels));
+    assert.equal(data.buildings.filter(b=>b.id===feature.osmIds[0]).length,1);
+    assert.deepEqual(selectedFeatures(data.mapFeatures,feature.id),[feature]);
+  }
+  const school=selectedFeatures(data.mapFeatures,'school-site');
+  assert.deepEqual(new Set(school.map(f=>f.kind)),new Set(['school','court','parking']));
+});
 
 test('sport discovery stops have distinct courtside and field-side arrivals facing their venues', () => {
   const data = JSON.parse(readFileSync(new URL('../web/data/world.json', import.meta.url),'utf8'));

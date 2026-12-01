@@ -1,6 +1,7 @@
 import {basemapSelection, drawGeoImage, loadAerial} from './map-aerial.js';
-import {atlasBounds, extentOf, featureColours, frameFeatures, inCampus} from './map-features.js';
+import {atlasBounds, extentOf, featureColours, frameFeatures, inCampus, isBuildingFeature, selectedFeatures} from './map-features.js';
 import {parkingLayout,schoolParkingId} from './parking-layout.js';
+import { gardenTerrace, entranceCourt, entranceBeds } from './hildas-garden-plan.js';
 
 // The street atlas and rotating minimap use the same local metres as the 3D world.
 const TAU = Math.PI * 2;
@@ -50,7 +51,7 @@ function atlasImage(data, bounds, features) {
   const drawFeature = feature => {
     const {fill, line} = featureColours[feature.kind];
     for (const rings of feature.polygons)
-      polygon(g, rings, fill, line, feature.kind === 'school' ? .85 : 1.6);
+      polygon(g, rings, fill, line, isBuildingFeature(feature) ? .85 : 1.6);
   };
   const scale = Math.min(2.5, 2560 / Math.max(x1 - x0, z1 - z0));
   const image = document.createElement('canvas');
@@ -61,12 +62,19 @@ function atlasImage(data, bounds, features) {
   g.fillRect(0, 0, image.width, image.height);
   g.setTransform(scale, 0, 0, scale, -x0 * scale, -z0 * scale);
   g.lineJoin = g.lineCap = 'round';
+  const hasCollege=data.zones.some(zone=>zone.college);
+  if (hasCollege) polygon(g,[gardenTerrace.flat()],'#ded4c2',null);
   for (const area of data.areas) polygon(g, area.r, AREAS[area.k] || LAND, area.k === 4 ? '#89b3bd' : null);
+  if (hasCollege) {
+    polygon(g,[entranceCourt.flat()],'#ded4c2',null);
+    for (const bed of entranceBeds) polygon(g,[bed.flat()],'#a0b297',null);
+  }
   g.setLineDash([3, 2]);
   for (const zone of parcels) polygon(g, [zone.r], 'rgba(160,77,99,.085)', 'rgba(126,65,84,.52)', .9);
+  for (const zone of data.zones.filter(z=>z.college)) polygon(g, [zone.r], 'rgba(65,132,128,.07)', 'rgba(48,104,104,.55)', .9);
   g.setLineDash([]);
   for (const f of features)
-    if (f.kind !== 'school') drawFeature(f);
+    if (!isBuildingFeature(f)) drawFeature(f);
   if (data.areas.some(a=>a.id===schoolParkingId)) {
     g.strokeStyle='#e8eef1';
     g.lineWidth=.32;
@@ -95,7 +103,7 @@ function atlasImage(data, bounds, features) {
     polygon(g, b.r, school ? '#d59da8' : '#d0bba4', school ? '#a7697b' : '#b7a28f');
   }
   for (const f of features)
-    if (f.kind === 'school') drawFeature(f);
+    if (isBuildingFeature(f)) drawFeature(f);
   return image;
 }
 
@@ -272,16 +280,24 @@ export function createGuide(world, onTravel, onExplore3D) {
     const school = document.createElement('label');
     school.className = 'atlas-feature-key key-school';
     buildingMenu = document.createElement('select');
-    buildingMenu.setAttribute('aria-label', 'Find a school building on the map');
-    buildingMenu.add(new Option('School buildings', ''));
-    buildingMenu.add(new Option('All school buildings', 'school'));
-    for (const f of features.filter(f => f.kind === 'school').sort((a, b) => a.name.localeCompare(b.name))) {
-      buildingMenu.add(new Option(f.name, f.id));
+    buildingMenu.setAttribute('aria-label', 'Find a building on the map');
+    buildingMenu.add(new Option('Buildings', ''));
+    for (const [kind,name,all] of [['school','Magdalen College School','All school buildings'],['college','St Hilda’s College','All St Hilda’s buildings']]) {
+      const group = document.createElement('optgroup');
+      group.label = name;
+      group.append(new Option(all, kind));
+      for (const f of features.filter(f=>f.kind===kind).sort((a,b)=>a.name.localeCompare(b.name))) {
+        group.append(new Option(f.name, f.id));
+      }
+      buildingMenu.append(group);
     }
-    buildingMenu.addEventListener('change', () => focusPlaces(buildingMenu.value || 'school'));
+    buildingMenu.addEventListener('change', () => {
+      if (buildingMenu.value) focusPlaces(buildingMenu.value);
+      else { resetView(); draw(); }
+    });
     school.append(buildingMenu);
     bar.append(school);
-    for (const f of features.filter(f => f.kind !== 'school')) {
+    for (const f of features.filter(f => !isBuildingFeature(f))) {
       const b = button(f.name, 'Show ' + f.name + ' on the map', () => focusPlaces(f.id));
       b.className = 'atlas-feature-key key-' + f.kind;
       b.setAttribute('aria-pressed', 'false');
@@ -395,13 +411,15 @@ export function createGuide(world, onTravel, onExplore3D) {
     zoom = 1;
     center = {...initialCenter};
     focus = [];
-    if (buildingMenu) buildingMenu.value = '';
+    if (buildingMenu) {
+      buildingMenu.value = '';
+      buildingMenu.parentElement.classList.remove('key-college');
+    }
     for (const btn of categoryButtons.values()) btn.setAttribute('aria-pressed', 'false');
     if (list.hidden) showDetails(false);
   }
   function focusPlaces(id, keepList = false) {
-    focus = features.filter(
-        f => id === 'school-site' ? f.kind !== 'sports-ground' : f.id === id || f.kind === id);
+    focus = selectedFeatures(features, id);
     if (!focus.length || !fullView) return;
     const venue = venues.get(id);
     if (venue) {
@@ -410,7 +428,8 @@ export function createGuide(world, onTravel, onExplore3D) {
     }
     showDetails(keepList, !!venue);
     for (const [key, btn] of categoryButtons) btn.setAttribute('aria-pressed', String(key === id));
-    if (!focus.every(f => f.kind === 'school')) buildingMenu.value = '';
+    buildingMenu.value = focus.every(isBuildingFeature) ? id : '';
+    buildingMenu.parentElement.classList.toggle('key-college', focus.every(f=>f.kind==='college'));
     frame(focus);
     draw();
   }
@@ -522,6 +541,8 @@ export function createGuide(world, onTravel, onExplore3D) {
       context.setLineDash([3, 3]);
       for (const parcel of parcels)
         polygon(context, [parcel.r], 'rgba(139,56,78,.05)', '#e7bccb', Math.max(.7, 1 / scale));
+      for (const parcel of data.zones.filter(z=>z.college))
+        polygon(context, [parcel.r], 'rgba(52,119,117,.05)', '#9de0dd', Math.max(.7, 1 / scale));
       context.setLineDash([]);
       for (const f of features) {
         const {photoFill, photoLine} = featureColours[f.kind];
@@ -626,8 +647,8 @@ export function createGuide(world, onTravel, onExplore3D) {
     }
     const focusedIds = new Set(focus.map(f => f.id));
     const priority = [
-      ...focus, ...features.filter(f => !focusedIds.has(f.id) && f.kind !== 'school'),
-      ...features.filter(f => !focusedIds.has(f.id) && f.kind === 'school')
+      ...focus, ...features.filter(f => !focusedIds.has(f.id) && !isBuildingFeature(f)),
+      ...features.filter(f => !focusedIds.has(f.id) && isBuildingFeature(f))
     ];
     for (const f of priority) {
       const [px, py] = screen(f.x, f.z);

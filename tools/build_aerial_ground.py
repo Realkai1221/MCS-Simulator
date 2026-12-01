@@ -30,6 +30,10 @@ FLOODED_AREAS = {
 # The 2014 car park extends north-west of the 2018 Richard Record building.
 # Protect that former yard in addition to the present-day buildings and paving.
 RECORD_YARD = [-17, 146, 1, 128, 23, 127, 34, 149, 36, 162, 4, 183, -12, 173]
+# The 2014 photograph shows the former Milham Ford building and asphalt
+# service yard. The Anniversary Building, pavilion and garden opened in 2021.
+HILDAS_REDEVELOPMENT = [-14, 97, -17, 130, -57, 156, -70, 155, -78, 143,
+                        -76, 118, -70, 99, -49, 100, -40, 94, -24, 97]
 
 # Southern Christ Church football markings traced from the 2014 orthophoto.
 # OSM covers the northern pitch. Both are drawn by football-pitches.js in season.
@@ -78,6 +82,7 @@ def confidence_mask(world, size):
             for polygon in feature["polygons"]:
                 protect(polygon)
     protect([RECORD_YARD])
+    protect([HILDAS_REDEVELOPMENT])
     protect([SOUTHERN_FOOTBALL_PITCH])
     for road in world["roads"]:
         # Use the same total width (including sidewalks) as City.buildGround.

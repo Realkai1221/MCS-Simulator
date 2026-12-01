@@ -74,9 +74,10 @@ async function boot() {
   const rig = new CameraRig(camera,world);
   rig.dist = 6.5;
   rig.pitch = .22;
-  function place(x,z,yaw=rig.yaw) {
+  function place(x,z,yaw=rig.yaw,pitch=rig.pitch) {
     player.place(x,z,world.heightAt(x,z),yaw + Math.PI);
     rig.yaw = yaw;
+    rig.pitch = pitch;
     rig.update(player);
   }
   function atStart() {
@@ -119,7 +120,7 @@ async function boot() {
   const guide = createGuide(world,p => {
     run.stop();
     enter(false);
-    place(p.x,p.z,p.yaw);
+    place(p.x,p.z,p.yaw,p.pitch);
     updateHud();
     toast(p.name);
   },p=>openFlight(p,true));
@@ -332,7 +333,9 @@ async function boot() {
     if (!reduced.matches && !panel.open) orbit += dt*.045;
     eye.fromArray(view.eye);
     target.fromArray(view.target);
-    const angle = orbit, dx=eye.x-target.x, dz=eye.z-target.z;
+    // Narrow streets and the riverbank have a clear arc for viewing the facade.
+    const angle = view.arc===undefined ? orbit : view.arc*Math.sin(orbit);
+    const dx=eye.x-target.x, dz=eye.z-target.z;
     eye.x = target.x+dx*Math.cos(angle)+dz*Math.sin(angle);
     eye.z = target.z+dz*Math.cos(angle)-dx*Math.sin(angle);
     camera.position.copy(eye);
@@ -429,7 +432,7 @@ async function boot() {
         world.setSeason('winter');
       }
       const view=views[index], [x,z]=world.freeSpot(...view.arrival);
-      place(x,z,Math.atan2(x-view.lookAt[0],z-view.lookAt[1]));
+      place(x,z,Math.atan2(x-view.lookAt[0],z-view.lookAt[1]),view.pitch);
       if (screen === 'title') selectView(index-viewIndex);
     }
   }

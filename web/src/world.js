@@ -4,6 +4,12 @@ import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
 import { drawMilhamFord } from './courts.js';
 import { drawSchoolCarPark } from './school-car-park.js';
+import { HILDAS_PAVILION_ID, drawHildasPavilion } from './hildas-pavilion.js';
+import { drawHildasGardens } from './hildas-gardens.js';
+import { drawStHildasFrontage } from './st-hildas-frontage.js';
+import { drawStHildasSouth } from './st-hildas-south.js';
+import { HILDAS_HALL_ID, drawHildasHall } from './st-hildas-hall.js';
+import { ANNIVERSARY_ID, anniversaryGroundPolygons, drawAnniversaryBuilding } from './st-hildas-anniversary.js';
 import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.js';
 import { campusDestinations } from './sports-destinations.js';
 import { drawCherwellShoreline } from './riverbank.js';
@@ -14,20 +20,29 @@ import { drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
 import { IFFLEY_MODELS, drawIffleyBuilding } from './iffley-buildings.js';
 import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, crossingHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
 
+// These exteriors use the mapped world X/Z and a level local foundation.
+const collegeExteriors=new Map([
+  [HILDAS_HALL_ID,{kind:'hildas-hall',draw:drawHildasHall}],
+  [ANNIVERSARY_ID,{kind:'st-hildas',draw:drawAnniversaryBuilding}],
+  ['r12604937',{kind:'hildas-south',draw:drawStHildasSouth}],
+]);
+
 function drawLandmarks(scene, data, terrain) {
   const field = data.areas.find(a => a.id === 'w3662793');
   const meadow = field ? centerOfRecord(field) : data.landmarks.find(p => p.id === 'school-field');
   const frames = {};
   for (const record of data.buildings) {
-    const kind=MODELS.get(record.id);
+    const college=collegeExteriors.get(record.id);
+    const kind=college?.kind ?? MODELS.get(record.id);
     if (!kind) continue;
     const ring=ringOf(record.r[0]), frame=frameOf(ring);
     const base=foundation(terrain,ring);
-    if (kind==='big-school' || IFFLEY_MODELS.has(record.id)) {
+    if (college || kind==='big-school' || IFFLEY_MODELS.has(record.id)) {
       const building=new THREE.Group();
       building.name=record.id+' '+kind;
       const art=makeArt(building);
-      if (kind==='big-school') drawAssemblyHall(art,ring,centerOfRecord(record));
+      if (college) college.draw(art,record);
+      else if (kind==='big-school') drawAssemblyHall(art,ring,centerOfRecord(record));
       else drawIffleyBuilding(art,record,{glass:'glass',timber:'timber'});
       art.finish();
       building.position.y=base;
@@ -190,10 +205,10 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     if (Math.abs(Math.hypot(x-focusX,z-focusZ)-radius)<reach+6) height=Math.max(height,foundation(terrain,ring)+b.h+4);
   }
   const point=(x,y,z)=>[x,terrain.height(x,z)+y,z];
-  function destinationView(id,eye,target) {
+  function destinationView(id,eye,target,arc) {
     const stop=landmarks.find(p=>p.id===id);
     if (!stop) return null;
-    return {id,name:stop.name,eye:point(...eye),target:point(...target),arrival:[stop.x,stop.z],
+    return {id,name:stop.name,eye:point(...eye),target:point(...target),arc,pitch:stop.pitch,arrival:[stop.x,stop.z],
       lookAt:[stop.x-Math.sin(stop.yaw)*50,stop.z-Math.cos(stop.yaw)*50]};
   }
   return [
@@ -205,6 +220,10 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     {name:'The Plain and Cowley Place',id:'the-plain',eye:point(7,7.2,40),target:point(35,.1,-1),
       arrival:[3,35.5],lookAt:[37,-1]},
     destinationView('school-car-park',[-21,18,133],[9,1,145]),
+    destinationView('hildas-hall',[-6,9,86],[-29,7,60],.10),
+    destinationView('st-hildas',[-1,13,92],[-30,9,124],.10),
+    destinationView('hildas-pavilion',[-96,10,121],[-64,4,112],.17),
+    destinationView('hildas-south',[-79,14,238],[-79,6,201],.12),
     {name:'The Iffley Road buildings',id:'iffley-road',eye:point(112,42,145),target:point(science.x,5,science.z+17),
       arrival:[85,99],lookAt:[science.x,science.z]},
     destinationView('milham-ford',[97,39,211],[52,1,178]),
@@ -213,11 +232,14 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
 }
 
 export function createWorld(scene,data,options={}) {
-  const selected=data.buildings.filter(b=>!MODELS.has(b.id));
+  const selected=data.buildings.filter(b=>!MODELS.has(b.id) && !collegeExteriors.has(b.id) && b.id!==HILDAS_PAVILION_ID);
   const city=new City({...data,buildings:selected,areas:data.areas.filter(a=>!isSeasonalPitch(a))},options);
   scene.add(city.group);
   const terrain=options.terrain ?? flatTerrain;
   const frames=drawLandmarks(scene,data,terrain);
+  const pavilion=drawHildasPavilion(scene,data,terrain);
+  const pavilionGrade=pavilion?.userData.groundHeightAt;
+  drawHildasGardens(scene,data,terrain,pavilionGrade,options.quality);
   const forecourt=drawBigSchoolForecourt(scene,data,terrain);
   const bridges=getCrossings(data,terrain);
   const landscape=makeArt(scene);
@@ -225,12 +247,14 @@ export function createWorld(scene,data,options={}) {
   const courtNets=drawMilhamFord(scene,landscape,data,terrain.height);
   const sports=drawChristChurchSports(scene,data,terrain,options.season||'summer');
   const parking=drawSchoolCarPark(scene,data,terrain);
+  const frontage=drawStHildasFrontage(scene,data,terrain);
   dressField(landscape,data,terrain);
   landscape.finish();
 
   const water=data.areas.filter(a=>a.k===4).map(a=>a.r.map(ringOf));
-  const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5).map(b=>b.r.map(ringOf));
-  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,...parking.obstacles]), river=new Footprints(water);
+  const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5)
+    .flatMap(b=>b.id===ANNIVERSARY_ID ? anniversaryGroundPolygons(b) : [b.r.map(ringOf)]);
+  const walls=new Footprints([...buildings,...propObstacles(data),...courtNets,...sports.obstacles,...parking.obstacles,...frontage.obstacles]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
@@ -244,10 +268,12 @@ export function createWorld(scene,data,options={}) {
   }
   function blocked(x,z) { return walls.contains(x,z) || sports.contains(x,z); }
   function heightAt(x,z) {
+    const garden=pavilionGrade?.(x,z);
+    if(garden!==undefined) return garden;
     const paving=forecourt.heightAt(x,z);
     if(paving!==undefined) return paving;
     const crossing=getCrossingAt(bridges,x,z);
-    return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z)+parking.rise(x,z);
+    return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z)+parking.rise(x,z)+frontage.rise(x,z);
   }
   function freeSpot(x,z,maxRadius) {
     if (!collides(x,z,.55)) return [x,z];

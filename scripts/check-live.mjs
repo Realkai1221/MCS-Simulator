@@ -31,18 +31,22 @@ for (let i=0;i<modules.length;i+=8) {
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(expected),name+' matches the checkout');
   }));
 }
-const map = await (await fetch(new URL('/data/world.json',origin))).json();
+const packedMap=Buffer.from(await (await fetch(new URL('/data/world.json',origin))).arrayBuffer());
+assert.ok(packedMap.equals(await readFile(new URL('../web/data/world.json',import.meta.url))),'published map matches the checkout');
+const map = JSON.parse(packedMap);
 assert.ok(map.buildings.length>400 && map.roads.length>200,'Oxford geographic data');
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
 for (const name of [
   'Big School', '1928 Building', 'Science Block', 'Colin Sanders Building',
   'Richard Record Building', 'Quincentenary Building', 'Music School', 'Studio',
   'Sports Hall', 'Milham Ford courts', 'Christ Church Sports Ground', 'School Car Park',
+  'Hall Building', 'Anniversary Building', 'Riverside Pavilion', 'South Building',
 ]) {
   const feature = highlighted.get(name);
   assert.ok(feature?.polygons.some(([outline]) => outline.length >= 6), 'Mapped footprint for ' + name);
 }
 assert.equal(highlighted.get('Milham Ford courts').courtIds.length, 6, 'six mapped courts');
+assert.equal(map.mapFeatures.filter(f=>f.kind==='college' && f.owner==='St Hilda’s College').length,4);
 const [west,north,east,south] = map.bounds;
 for (const [outline] of highlighted.get('Christ Church Sports Ground').polygons) {
   for(let i=0;i<outline.length;i+=2) {
@@ -65,6 +69,8 @@ const [photograph, flyoverPhoto, grid] = await Promise.all([aerial.image,'oxford
 }));
 assert.equal(photograph.toString('ascii',8,12),'WEBP','aerial photograph');
 assert.equal(flyoverPhoto.toString('ascii',8,12),'WEBP','masked aerial ground texture');
+assert.ok(flyoverPhoto.equals(await readFile(new URL('../web/data/oxford-aerial-ground.webp',import.meta.url))),
+  'published ground imagery uses the current college gardens');
 assert.ok(flyoverPhoto.length < photograph.length,'the flyover uses the compact photograph');
 assert.equal(grid.length,terrain.width*terrain.height*2,'16-bit elevation grid');
 assert.equal(createHash('sha256').update(grid).digest('hex'),terrain.sha256,'survey checksum');

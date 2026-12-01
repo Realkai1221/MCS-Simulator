@@ -1,6 +1,6 @@
 import {Matrix4, Vector4} from 'three';
 import {centerOfRecord} from './world-data.js';
-import {inCampus} from './map-features.js';
+import {inCampus, isBuildingFeature} from './map-features.js';
 
 const overviewStops = new Set(['school-house', 'school-field', 'white-bridges', 'christ-church-sports-ground', 'milham-ford']);
 
@@ -28,7 +28,7 @@ export function aerialLabelAnchors(world) {
     add(stop.name,feature || stop,building,overviewStops.has(stop.id) ? 0 : 1);
   }
   for (const feature of features.values()) {
-    if (feature.kind !== 'school') continue;
+    if (!isBuildingFeature(feature)) continue;
     add(feature.name,feature,feature.osmIds?.map(id=>byId.get(id)).find(Boolean),2);
   }
   const pavilion = byId.get('w130879257');

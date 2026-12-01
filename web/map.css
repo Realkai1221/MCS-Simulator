@@ -110,6 +110,7 @@
   background: var(--area-fill); border: 1px solid var(--area-edge); border-radius: 2px;
 }
 .key-school { --area-fill: #ba7784; --area-edge: #e5a6b2; }
+.key-college { --area-fill: #72a6a5; --area-edge: #9de0dd; }
 .key-court { --area-fill: #e8be69; --area-edge: #f8d596; }
 .key-parking { --area-fill: #a7b9c1; --area-edge: #c4d8e2; }
 .key-sports-ground { --area-fill: #659b70; --area-edge: #9ec9a6; }

@@ -88,6 +88,8 @@ SPORTS = "https://www.mcsoxford.org/junior-school/co-curricular/sport/"
 SCIENCE_PROJECT = "https://www.mcsoxford.org/wp-content/uploads/2026/02/MCS-Science-Library-Partnerships-Building_hr2.pdf"
 CITY_REPORT = "https://mycouncil.oxford.gov.uk/documents/s87805/Magdalen%20College%20School%2025.02092.FUL%20-%20Committee%20Report.pdf"
 PARKING_PLAN = "https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n371q34a42u6wi84.pdf#page=32"
+HILDAS_HISTORY = "https://www.st-hildas.ox.ac.uk/about-us/our-buildings"
+HILDAS_PROJECT = "https://gortscott.com/projects/st-hildas-college"
 FEATURES = [
     ("big-school", "Big School", "school", "w130878465", CITY_REPORT,
      "Big School opened in 1966. Its six-sided assembly hall is built of brick and concrete."),
@@ -114,6 +116,14 @@ FEATURES = [
      "Milham Ford has all-weather courts for tennis and netball."),
     ("christ-church-sports-ground", "Christ Church Sports Ground", "sports-ground", "r12604939", SPORTS,
      "Christ Church’s playing fields are used by MCS for cricket, rugby, football and grass tennis."),
+    ("hildas-hall", "Hall Building", "college", "r12605133", HILDAS_HISTORY,
+     "St Hilda’s grew around Cowley House, now part of the Hall Building. Its library wing runs along Cowley Place."),
+    ("st-hildas", "Anniversary Building", "college", "r12605131", HILDAS_PROJECT,
+     "Gort Scott’s Anniversary Building follows the bend in Cowley Place. The lodge opens towards the gardens and the tower rises above the roof terrace."),
+    ("hildas-pavilion", "Riverside Pavilion", "college", "w932829500", HILDAS_PROJECT,
+     "This five-sided garden pavilion stands apart from the Anniversary Building. Its glazed river face looks across the Cherwell."),
+    ("hildas-south", "South Building", "college", "r12604937", HILDAS_HISTORY,
+     "St Hilda’s South Building faces the college lawn. Look for the gables and projecting bays of the Victorian villa."),
 ]
 
 
@@ -454,6 +464,9 @@ def main():
         t = e["tags"]
         if t.get("amenity") == "school" and t.get("name") == "Magdalen College School":
             campus += polys_of(e)
+        if t.get("amenity") == "university" and t.get("name") == "St Hilda's College":
+            for p in polys_of(e):
+                zones.append({"n": "St Hilda’s College", "r": flat(p[0]), "college": 1})
         if t.get("leisure") == "park" and t.get("name"):
             for p in polys_of(e):
                 zones.append({"n": t["name"], "r": flat(p[0], 0)})
@@ -865,6 +878,12 @@ def main():
         if not tree_pts.any_within(x, z, 2):
             add_tree(x, z, h, crown)
 
+    # Two retained lawn trees shown in the completed St Hilda’s garden plan.
+    # The plan supplies location and crown spread. Heights are illustrative.
+    for x, z, height, crown in [(-55.3,90.1,13,8.0), (-74.5,140.5,10,6.0)]:
+        if not tree_pts.any_within(x,z,4):
+            add_tree(x,z,height,crown)
+
     # ------------------------------------------------------------ furniture
     furn = []
 
@@ -993,6 +1012,8 @@ def main():
                     feature["courtIds"].append(court["id"])
         if key == "christ-church-sports-ground":
             feature["owner"] = "Christ Church"
+        if kind == "college":
+            feature["owner"] = "St Hilda’s College"
         highlights.append(feature)
 
     world = {
