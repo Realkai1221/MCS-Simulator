@@ -16,6 +16,8 @@ export function groundMaterial(surface) {
       diffuseColor.rgb *= 1.+.12*(patchNoise(p*.25)-.5) + .28*(aggregate-.5)*nearDetail;`,
     path: `float grit = patchNoise(p*14.);
       diffuseColor.rgb *= 1.+.16*(patchNoise(p*1.1)-.5) + .22*(grit-.5)*nearDetail;`,
+    court: `diffuseColor.rgb *= 1.+.05*(patchNoise(p*.35)-.5)
+                  + .08*(patchNoise(p*24.)-.5)*nearDetail;`,
   };
   material.customProgramCacheKey = () => 'oxford-ground-' + surface;
   material.onBeforeCompile = shader => {

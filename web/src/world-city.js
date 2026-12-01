@@ -156,6 +156,11 @@ export class City {
     if (!measured) L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], 0, rgb(GROUND));
     for (const a of d.areas) {
       const kind = AREA_KINDS[a.k];
+      if (a.id==='w926160943') {
+        // The six marked Milham Ford courts share a single all-weather apron.
+        L('hardCourts').poly(a.r.map(ringOf),.035,rgb('#78a18e'));
+        continue;
+      }
       if (!AREA_STYLE[kind]) continue;
       const [color, layer] = AREA_STYLE[kind];
       const rings=a.r.map(ringOf);
@@ -179,8 +184,8 @@ export class City {
     base.depthTest=true;
     base.depthWrite=true;
     const surface = {base, area1:grass, area2:groundMaterial('pitch'), area3:this.waterMat,
-      area4:path, pave:path, road:groundMaterial('road'), mark:this.flatMat, path};
-    const order = ['base', 'area1', 'area2', 'area3', 'area4', 'pave', 'road', 'mark', 'path'];
+      hardCourts:groundMaterial('court'),area4:path, pave:path, road:groundMaterial('road'), mark:this.flatMat, path};
+    const order = ['base', 'area1', 'area2', 'area3', 'hardCourts', 'area4', 'pave', 'road', 'mark', 'path'];
     order.forEach((name, i) => {
       if (name === 'base' && measured) this.group.add(surveyGround(measured,rgb(GROUND),surface.base,-100));
       else if (layers[name]) this.group.add(layers[name].mesh(surface[name], -100 + i));
