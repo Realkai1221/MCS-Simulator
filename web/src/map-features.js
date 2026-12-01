@@ -1,8 +1,26 @@
 // Projected metres, with east on +x and south on +z, as in world.json.
 export const featureColours = {
-  school: {fill: '#ba7784', line: '#782c43', ink: '#67263d'},
-  court: {fill: '#e8be69', line: '#916121', ink: '#724d14'},
-  'sports-ground': {fill: 'rgba(87, 152, 93, .30)', line: '#477952', ink: '#315c3c'},
+  school: {
+    fill: '#ba7784',
+    line: '#782c43',
+    ink: '#67263d',
+    photoFill: 'rgba(167,53,88,.28)',
+    photoLine: '#f4aec1'
+  },
+  court: {
+    fill: '#e8be69',
+    line: '#916121',
+    ink: '#724d14',
+    photoFill: 'rgba(223,166,45,.27)',
+    photoLine: '#ffd278'
+  },
+  'sports-ground': {
+    fill: 'rgba(87, 152, 93, .30)',
+    line: '#477952',
+    ink: '#315c3c',
+    photoFill: 'rgba(59,128,71,.15)',
+    photoLine: '#9edca9'
+  },
 };
 
 export function extentOf(features) {

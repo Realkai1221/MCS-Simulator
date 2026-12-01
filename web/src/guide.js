@@ -1,3 +1,4 @@
+import {basemapSelection, drawGeoImage, loadAerial} from './map-aerial.js';
 import {atlasBounds, featureColours, frameFeatures, inCampus} from './map-features.js';
 
 // The street atlas and rotating minimap use the same local metres as the 3D world.
@@ -203,6 +204,10 @@ export function createGuide(world, onTravel) {
   const data = world.data, features = data.mapFeatures || [];
   const bounds = atlasBounds(data.bounds, features), [x0, z0, x1, z1] = bounds;
   const image = atlasImage(data, bounds, features), streets = roadLabels(data);
+  let aerial = null;
+  const parcels = data.zones.filter(z => z.campus);
+  const courtIds = new Set(features.flatMap(f => f.courtIds || []));
+  const courts = data.areas.filter(area => courtIds.has(area.id));
   let focus = [], buildingMenu, firstOpen = true;
   const categoryButtons = new Map();
   const landmarks = world.landmarks;
@@ -278,15 +283,67 @@ export function createGuide(world, onTravel) {
   }
   const hint = document.createElement('div');
   hint.className = 'atlas-hint';
+  hint.setAttribute('role', 'status');
   hint.textContent = 'Tap to travel · Drag to pan';
   wrap.append(hint);
-  const credit = document.createElement('a');
+  function link(text, url) {
+    const a = document.createElement('a');
+    a.textContent = text;
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    return a;
+  }
+  const credit = document.createElement('div');
   credit.className = 'atlas-credit';
-  credit.href = 'https://www.openstreetmap.org/copyright';
-  credit.textContent = '© OpenStreetMap contributors';
-  credit.target = '_blank';
-  credit.rel = 'noopener';
+  credit.append(link('© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'));
+  const photoCredit = document.createElement('div');
+  photoCredit.className = 'atlas-photo-credit';
+  credit.append(photoCredit);
   wrap.append(credit);
+  const miniCredit = document.createElement('span');
+  miniCredit.className = 'atlas-mini-credit';
+  miniCredit.hidden = true;
+  mini.closest('.mm-wrap').append(miniCredit);
+  const modes = document.createElement('div');
+  modes.className = 'atlas-modes';
+  modes.setAttribute('role', 'group');
+  modes.setAttribute('aria-label', 'Map background');
+  const drawnMap = button('Map', 'Illustrated map', () => chooseBasemap('map'));
+  const aerialMap = button('Aerial', 'Aerial photograph', () => chooseBasemap('aerial'));
+  drawnMap.setAttribute('aria-pressed', 'true');
+  aerialMap.setAttribute('aria-pressed', 'false');
+  modes.append(drawnMap, aerialMap);
+  const closeButton = byId('panel').querySelector('.panel-head .close');
+  closeButton.before(modes);
+  const chooseBasemap = basemapSelection(loadAerial, (state, loaded) => {
+    aerial = loaded;
+    drawnMap.setAttribute('aria-pressed', String(!aerial));
+    aerialMap.setAttribute('aria-pressed', String(!!aerial));
+    aerialMap.setAttribute('aria-busy', String(state === 'loading'));
+    hint.textContent = state === 'loading' ? 'Loading aerial photograph…' :
+        state === 'error'                  ? 'The aerial photograph could not load. Select Aerial to retry.' :
+                                             'Tap to travel · Drag to pan';
+    photoCredit.replaceChildren();
+    miniCredit.replaceChildren();
+    miniCredit.hidden = !aerial;
+    if (aerial) {
+      const m = aerial.metadata;
+      const date = new Date(m.captureDate + 'T12:00:00Z')
+                       .toLocaleDateString(
+                           'en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+      const source = link('Aerial photograph · ' + date, m.sourceUrl);
+      if (m.surveyNote) source.title = m.surveyNote;
+      photoCredit.append(
+          source, ' · ', link(m.licence, m.licenceUrl),
+          document.createElement('br'), m.attribution);
+      const small = link('Aerial © EA · ' + date.slice(-4), m.sourceUrl);
+      small.title = m.attribution + ' ' + m.licence;
+      miniCredit.append(small);
+    }
+    draw();
+    if (position) drawMini(position, yaw, cameraYaw, waypoint, others);
+  });
   const scaleBar = document.createElement('div');
   scaleBar.className = 'atlas-scale';
   wrap.append(scaleBar);
@@ -404,6 +461,34 @@ export function createGuide(world, onTravel) {
     restrict();
     draw();
   }
+  function paintBasemap(context, left, top, scale) {
+    context.save();
+    context.translate(left, top);
+    context.scale(scale, scale);
+    context.translate(-x0, -z0);
+    drawGeoImage(context, image, bounds);
+    if (aerial) {
+      const [west, north, east, south] = aerial.metadata.bounds;
+      context.beginPath();
+      context.rect(west, north, east - west, south - north);
+      context.clip();
+      drawGeoImage(context, aerial.image, aerial.metadata.bounds);
+      // Leave the ground photograph visible through each highlighted footprint.
+      context.lineJoin = 'round';
+      context.setLineDash([3, 3]);
+      for (const parcel of parcels)
+        polygon(context, [parcel.r], 'rgba(139,56,78,.05)', '#e7bccb', Math.max(.7, 1 / scale));
+      context.setLineDash([]);
+      for (const f of features) {
+        const {photoFill, photoLine} = featureColours[f.kind];
+        for (const rings of f.polygons)
+          polygon(context, rings, photoFill, photoLine, Math.max(1, 1.4 / scale));
+      }
+      for (const area of courts)
+        polygon(context, area.r, 'transparent', '#ffe09d', Math.max(.45, .6 / scale));
+    }
+    context.restore();
+  }
   function draw() {
     const rect = wrap.getBoundingClientRect();
     if (rect.width < 3 || rect.height < 3) return;
@@ -426,7 +511,7 @@ export function createGuide(world, onTravel) {
     fullView = mapView(bounds, w, h, zoom, center);
     const {screen, scale} = fullView;
     const [left, top] = screen(x0, z0), mapWidth = (x1 - x0) * scale, mapHeight = (z1 - z0) * scale;
-    g.drawImage(image, left, top, mapWidth, mapHeight);
+    paintBasemap(g, left, top, scale);
     g.strokeStyle = '#b6b7a5';
     g.lineWidth = 1;
     g.strokeRect(left, top, mapWidth, mapHeight);
@@ -451,7 +536,7 @@ export function createGuide(world, onTravel) {
       g.textAlign = align;
       g.textBaseline = 'middle';
       g.strokeStyle = '#fff9e9';
-      g.lineWidth = 3;
+      g.lineWidth = aerial ? 4 : 3;
       g.lineJoin = 'round';
       g.strokeText(name, 0, 0);
       g.fillStyle = colour;
@@ -596,7 +681,7 @@ export function createGuide(world, onTravel) {
     mg.fillRect(0, 0, diameter, diameter);
     mg.translate(r, r);
     mg.rotate(rotation);
-    mg.drawImage(image, (x0 - pos.x) * k, (z0 - pos.z) * k, (x1 - x0) * k, (z1 - z0) * k);
+    paintBasemap(mg, (x0 - pos.x) * k, (z0 - pos.z) * k, k);
     for (const peer of others) dot(mg, (peer.x - pos.x) * k, (peer.z - pos.z) * k, 3, '#396779');
     if (waypoint) {
       const dx = (waypoint.x - pos.x) * k, dz = (waypoint.z - pos.z) * k,
@@ -692,5 +777,8 @@ export function createGuide(world, onTravel) {
   canvas.addEventListener('blur', draw);
   new ResizeObserver(draw).observe(wrap);
   syncPlaces();
-  return {refresh, drawMini, select, toggleNorth};
+  function setAerial(enabled) {
+    return chooseBasemap(enabled ? 'aerial' : 'map');
+  }
+  return {refresh, drawMini, select, toggleNorth, setAerial};
 }

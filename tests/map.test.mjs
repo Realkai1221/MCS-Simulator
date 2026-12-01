@@ -70,3 +70,67 @@ test('the opening map frames the real school footprints and full sports ground a
     assert.ok(school.zoom > zoom, 'School site opens a closer view of the buildings and courts');
   }
 });
+
+test('aerial selection keeps Map available during download, caches success and supports retry', async () => {
+  const {basemapSelection} = await import('../web/src/map-aerial.js');
+  let attempts = 0, finish;
+  const states = [];
+  const load = () => { attempts++; return new Promise((resolve,reject) => { finish = {resolve,reject}; }); };
+  const choose = basemapSelection(load,(mode,asset) => states.push({mode,asset}));
+  assert.equal(attempts,0);
+  const abandoned = choose('aerial');
+  assert.equal(states.at(-1).mode,'loading');
+  await choose('map');
+  finish.reject(new Error('network'));
+  await abandoned;
+  assert.deepEqual(states.at(-1),{mode:'map',asset:null});
+  const failed = choose('aerial');
+  finish.reject(new Error('bad image'));
+  await failed;
+  assert.equal(states.at(-1).mode,'error');
+  const retry = choose('aerial');
+  const asset = {metadata:{},image:{}};
+  finish.resolve(asset);
+  await retry;
+  assert.deepEqual(states.at(-1),{mode:'aerial',asset});
+  await choose('map');
+  await choose('aerial');
+  assert.equal(attempts,3);
+  assert.deepEqual(states.at(-1),{mode:'aerial',asset});
+});
+
+test('north-up aerial pixels align to the photographed footprint on the extended campus sheet', async () => {
+  const {drawGeoImage} = await import('../web/src/map-aerial.js');
+  const drawn = [];
+  const context = {drawImage(...args) { drawn.push(args); }};
+  const sheet = [-585.8,-400.8,275.7,503.7];
+  const imageBounds = [-585.8,-400.8,275.7,478.7];
+  drawGeoImage(context,'illustration',sheet);
+  drawGeoImage(context,'photograph',imageBounds);
+  assert.deepEqual(drawn,[['illustration',-585.8,-400.8,861.5,904.5],['photograph',-585.8,-400.8,861.5,879.5]]);
+  // A point in the sports ground beyond the southern edge retains the illustrated locator.
+  const south = drawn[1][2] + drawn[1][4];
+  assert.ok(490 > south && 490 < sheet[3]);
+});
+
+test('the map and terrain can share one on-demand decode using the capture metadata', async t => {
+  const {loadAerial} = await import('../web/src/map-aerial.js?loader-test');
+  let reads=0, decodes=0, requested=null;
+  const metadata={image:'orthophoto.webp',bounds:[-10,-20,30,40],width:2000,height:1200};
+  t.mock.method(globalThis,'fetch',async url=>{
+    reads++;
+    assert.ok(String(url).endsWith('/web/data/oxford-aerial.json'));
+    return Response.json(metadata);
+  });
+  const original = Object.getOwnPropertyDescriptor(globalThis,'Image');
+  globalThis.Image = class {
+    naturalWidth=1000; naturalHeight=600;
+    async decode() { decodes++; requested=this.src; }
+  };
+  t.after(()=> { if (original) Object.defineProperty(globalThis,'Image',original); else delete globalThis.Image; });
+  assert.equal(reads,0);
+  const [atlas,terrain] = await Promise.all([loadAerial(),loadAerial()]);
+  assert.equal(reads,1); assert.equal(decodes,1); assert.equal(atlas,terrain);
+  assert.ok(requested.endsWith('/web/data/orthophoto.webp'));
+  assert.deepEqual(atlas.metadata.bounds,metadata.bounds);
+});

@@ -1,0 +1,33 @@
+{
+  "image": "oxford-aerial.webp",
+  "bounds": [
+    -585.8,
+    -400.8,
+    275.7,
+    478.7
+  ],
+  "origin": [
+    51.75,
+    -1.2448
+  ],
+  "width": 4012,
+  "height": 4096,
+  "captureDate": "2014-01-11",
+  "source": "Environment Agency vertical aerial photography, incident-response RGB",
+  "sourceUrl": "https://www.data.gov.uk/dataset/4921f8a1-d47e-458b-873b-2a489b1c8165/vertical-aerial-photography",
+  "archiveUrl": "https://environment.data.gov.uk/tiles/collections/survey/vertical_aerial_photography_tiles_irrgb/2014/0.2/SP5005",
+  "sourcePixelMetres": 0.2,
+  "sourceTiles": [
+    "SP5105",
+    "SP5106",
+    "SP5205",
+    "SP5206"
+  ],
+  "sourceCrs": "EPSG:27700",
+  "northUp": true,
+  "processing": "North-up reprojection, shared RGB contrast stretch and 1.4× saturation.",
+  "surveyNote": "Winter incident-response photograph. Floodwater is visible on parts of the floodplain.",
+  "attribution": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+  "licence": "Open Government Licence v3.0",
+  "licenceUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+}
