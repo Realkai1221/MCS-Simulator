@@ -8,6 +8,7 @@ import { IFFLEY_BUS_STOP_TERRACE_ID, drawIffleyBusStopTerrace, fitsIffleyBusStop
 import { NORTH_IFFLEY_TERRACE_ID, drawNorthIffleyTerrace } from './north-iffley-terrace.js';
 import { BOTANIC_GATEWAY_ID, drawBotanicFrontage } from './botanic-frontage.js';
 import { drawIffleySchoolPlanting } from './iffley-school-planting.js';
+import { drawMilhamRoadside } from './milham-roadside.js';
 import { drawPlainIsland } from './plain-island.js';
 import { City } from './world-city.js';
 import { flatTerrain, foundation } from './terrain.js';
@@ -306,6 +307,7 @@ export function createWorld(scene,data,options={}) {
   const fieldPaths=drawSchoolFieldPaths(scene,data,bridges,terrain,season);
   const landscape=makeArt(scene);
   const plainIsland=drawPlainIsland(landscape,data,terrain);
+  const milhamRoadside=drawMilhamRoadside(scene,data,terrain,options);
   const iffleyPlanting=drawIffleySchoolPlanting(scene,data,terrain,options);
   drawBridges(landscape,bridges,terrain,scene,fieldPaths?.ramps);
   const courtSeating=drawCourtsideBench(scene,landscape,data,terrain);
@@ -395,5 +397,6 @@ export function createWorld(scene,data,options={}) {
       juniorFrontage?.setSeason(key);
       cowleyBorders?.setSeason(key);
       iffleyPlanting?.setSeason(key);
+      milhamRoadside.setSeason(key);
     },setNight:value=>city.setNight(value)};
 }

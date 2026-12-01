@@ -12,8 +12,8 @@ export const streetPlaces=[
     id:'music-school',name:'Music School',footprint:'w940696211',
     description:'The low school roofs and the tree canopy mark the Milham Ford end of the Iffley Road walk.',
     arrival:'Look across Iffley Road towards the Music School and the trees beside Milham Ford.',
-    x:129.8,z:149.3,yaw:1.71,pitch:-.045,
-    eye:[131.6,2.0,150.0],target:[104.5,3.1,153.6],arc:.025,
+    x:136.1,z:160.5,yaw:1.348,pitch:-.07,
+    eye:[136.1,1.85,160.5],target:[103,4,153],arc:.025,
   },
   {
     id:'cape-of-good-hope',name:'Cape of Good Hope',footprint:'w130877942',
