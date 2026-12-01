@@ -9,6 +9,7 @@ import { campusDestinations } from './sports-destinations.js';
 import { drawCherwellShoreline } from './riverbank.js';
 import { BuildingBuilder, makeBuildingMaterial, ringOf } from './geom.js';
 import { makeArt } from './world-art.js';
+import { drawBigSchoolForecourt } from './big-school-forecourt.js';
 import { drawBuildingModel, drawAssemblyHall } from './world-buildings.js';
 import { IFFLEY_MODELS, drawIffleyBuilding } from './iffley-buildings.js';
 import { MODELS, Footprints, frameOf, centerOfRecord, getCrossings, bridgePoint, crossingHeight, getCrossingAt, namedPlaces, propObstacles } from './world-data.js';
@@ -217,6 +218,7 @@ export function createWorld(scene,data,options={}) {
   scene.add(city.group);
   const terrain=options.terrain ?? flatTerrain;
   const frames=drawLandmarks(scene,data,terrain);
+  const forecourt=drawBigSchoolForecourt(scene,data,terrain);
   const bridges=getCrossings(data,terrain);
   const landscape=makeArt(scene);
   drawBridges(landscape,bridges,terrain);
@@ -233,6 +235,7 @@ export function createWorld(scene,data,options={}) {
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};
   function collides(x,z,r=.32) {
+    if (forecourt.blocksRail(x,z,r)) return true;
     if (x<minX+r || x>maxX-r || z<minZ+r || z>maxZ-r) return true;
     if(blocked(x,z) || blocked(x+r,z) || blocked(x-r,z) || blocked(x,z+r) || blocked(x,z-r)) return true;
     const crossing=getCrossingAt(bridges,x,z);
@@ -241,6 +244,8 @@ export function createWorld(scene,data,options={}) {
   }
   function blocked(x,z) { return walls.contains(x,z) || sports.contains(x,z); }
   function heightAt(x,z) {
+    const paving=forecourt.heightAt(x,z);
+    if(paving!==undefined) return paving;
     const crossing=getCrossingAt(bridges,x,z);
     return crossing ? crossingHeight(crossing.b,crossing.u,crossing.v,terrain) : terrain.height(x,z)+parking.rise(x,z);
   }
