@@ -5,6 +5,7 @@ import { flatTerrain, foundation } from './terrain.js';
 import { surveyGround } from './terrain-mesh.js';
 import { bridgeLeafLayer, crownGeometry, crownMaterial } from './foliage.js';
 import { groundMaterial } from './ground-material.js';
+import { applyAerialGround } from './aerial-ground.js';
 import {
   BuildingBuilder, FlatBuilder, makeBuildingMaterial, buildingUniforms, ringOf, ringArea, rgb, part, mergeParts,
   BOX, CYL,
@@ -174,6 +175,7 @@ export class City {
     }
     const grass = groundMaterial('grass'), path = groundMaterial('path');
     const base=groundMaterial('grass');
+    applyAerialGround(base, grass);
     base.depthTest=true;
     base.depthWrite=true;
     const surface = {base, area1:grass, area2:groundMaterial('pitch'), area3:this.waterMat,
