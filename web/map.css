@@ -141,6 +141,7 @@
 .atlas-mini-credit { font: 600 9px/1.3 'DM Sans', sans-serif; color: white; text-shadow: 0 1px 3px #000; }
 @media (max-width: 560px) {
   .atlas-credit { max-width: min(63%,325px); font-size: 8px; }
+  .atlas-hint { max-width: calc(37% - 24px); box-sizing: border-box; }
   .atlas-modes button { min-height: 29px; }
 }
 @media (max-height: 430px) and (orientation: landscape) {
