@@ -12,6 +12,8 @@
 // below the 1 m survey resolution are simplified.
 import * as THREE from 'three';
 import {ringOf} from './geom.js';
+import {drawJuniorSchoolStreet} from './junior-school.js';
+import {drawJuniorSchoolOriel} from './junior-school-oriel.js';
 
 export const SCHOOL_HOUSE_ID='w130878031';
 // U runs SE, from School Field toward Cowley Place. V runs NE along the river.
@@ -39,7 +41,7 @@ function clip(poly,k,n,sign) {
 // Cut a roof range to the mapped outline, so returns and angled ends retain
 // their real footprint. Only the outside edges of the clipped triangles become
 // walls; their internal triangulation never produces spurious dividing walls.
-function range(art,triangles,[u0,u1,v0,v1],k,ridge,top,slope) {
+function range(art,triangles,[u0,u1,v0,v1],k,ridge,top,slope,openWall) {
   const walls=new Map(),height=p=>top-Math.abs(p[k]-ridge)*slope;
   const id=p=>p.map(n=>Math.round(n*1000)).join(',');
   for(const tri of triangles) {
@@ -57,6 +59,7 @@ function range(art,triangles,[u0,u1,v0,v1],k,ridge,top,slope) {
     }
   }
   for(const [a,b] of walls.values()) {
+    if(openWall && openWall(a) && openWall(b))continue;
     const edge=[b];if((a[k]-ridge)*(b[k]-ridge)<0) {
       const t=(ridge-b[k])/(a[k]-b[k]);edge.push([b[0]+(a[0]-b[0])*t,b[1]+(a[1]-b[1])*t]);
     }
@@ -69,7 +72,7 @@ function range(art,triangles,[u0,u1,v0,v1],k,ridge,top,slope) {
 function elevation(art,u,v,du,dv,nu,nv) {
   const angle=-Math.atan2(uz*du-ux*dv,ux*du+uz*dv);
   const point=(s,y,n=0)=>pos(u+du*s+nu*n,y,v+dv*s+nv*n);
-  const box=(s,y,n,w,h,d,c,mat)=>art.box(...point(s,y,n),w,h,d,c,[0,angle,0],mat);
+  const box=(s,y,n,w,h,d,c,mat,yawOffset=0)=>art.box(...point(s,y,n),w,h,d,c,[0,angle+yawOffset,0],mat);
   const face=(pts,c,mat)=>art.surface(pts.map(p=>point(...p)),c,mat);
   const beam=(a,b,w,c)=>art.beam(point(...a),point(...b),w,w,c);
   return {point,box,face,beam};
@@ -149,17 +152,21 @@ export function drawSchoolHouse(art,record) {
   const ring=ringOf(record.r[0]).map(local);
   const triangles=THREE.ShapeUtils.triangulateShape(ring.map(([u,v])=>new THREE.Vector2(u,v)),[])
     .map(indices=>indices.map(i=>ring[i]));
+  const nearest=(u,v)=>ring.reduce((a,b)=>Math.hypot(b[0]-u,b[1]-v)<Math.hypot(a[0]-u,a[1]-v)?b:a);
+  const southCorner=nearest(35.4,3.4), northCorner=nearest(35.8,22.2);
+  const du=northCorner[0]-southCorner[0], dv=northCorner[1]-southCorner[1];
+  const onStreet=p=>Math.abs((p[0]-southCorner[0])*dv-(p[1]-southCorner[1])*du)<.001;
   range(art,triangles,[-1,17.97,-.3,6.66],1,3.65,13.03,.86); // projecting river gable
-  range(art,triangles,[17.75,36.1,1.55,9.68],1,6.18,13.12,.83);
+  range(art,triangles,[17.75,32.87,1.55,9.68],1,6.18,13.12,.83);
   range(art,triangles,[10.56,19.88,4.15,30.0],0,15.65,13.81,.80); // dormered river range
   range(art,triangles,[3.87,25.66,26.5,33.0],1,29.43,13.40,.93);
   range(art,triangles,[19.63,25.57,19.14,29.5],0,22.67,12.6,.90);
-  range(art,triangles,[29.06,36.0,5.0,22.37],0,32.87,12.39,.88); // Cowley Place
+  // The perforated street wall and three cross-gables are drawn on this exact edge below.
+  range(art,triangles,[29.06,36.0,3.25,22.37],0,32.87,12.39,1.07,onStreet);
   range(art,triangles,[18.35,24.25,9.65,19.43],0,21.00,4.13,.13);
-  range(art,triangles,[24.15,30.10,17.80,19.65],1,18.86,5.28,.22);
+  range(art,triangles,[24.15,30.10,17.80,19.65],1,18.88,6.47,.78);
   range(art,triangles,[3.72,8.84,6.48,10.22],0,6.32,10.32,.11); // stair turret
 
-  const nearest=(u,v)=>ring.reduce((a,b)=>Math.hypot(b[0]-u,b[1]-v)<Math.hypot(a[0]-u,a[1]-v)?b:a);
   const river=wallFace(art,nearest(10.6,6.6),nearest(10.6,26.6),-1);
   for(let k=0;k<5;k++) {
     const s=2.15+3.83*k;
@@ -173,26 +180,16 @@ export function drawSchoolHouse(art,record) {
   const endBay=wallFace(art,nearest(4.3,26.6),nearest(4.0,32.7),-1);
   for(const y of [2.22,5.94,9.45])windows(endBay,3.10,y,2.36,1.86,3);
 
-
-  const street=wallFace(art,nearest(35.4,3.4),nearest(35.8,22.2));
-  for(const s of [3.1,9.19,15.23]) {
-    const a=s-3.04,b=s+3.04,top=12.47;
-    street.face([[a,9.34,0],[b,9.34,0],[s,top,0]],stone,'rubble');
-    for(const side of [-1,1]) {
-      const x=s+3.04*side;
-      street.face([[x,9.34,.07],[s,top,.07],[s,top,-3.55],[x,9.34,-3.55]],slate,'slate');
-      street.beam([x,9.34,.08],[s,top,.08],.14,trim);
-    }
-    for(const y of [2.06,5.61,9.06])windows(street,s,y,2.85,1.91,4);
-  }
-  for(const s of [6.17,12.20]) {
-    street.box(s,4.69,.105,.081,9.27,.11,iron);
-    for(const y of [1.28,4.39,7.98])street.box(s,y,.119,.145,.063,.14,shade);
-  }
+  const street=wallFace(art,southCorner,northCorner);
+  const gableEnd=wallFace(art,northCorner,nearest(29.1,22.3));
+  const setBackWing=wallFace(art,nearest(25,19.3),nearest(25.5,32));
+  const length=Math.hypot(du,dv);
+  const ridgeDistance=s=>(southCorner[0]+du*s/length-32.87)*length/dv;
+  drawJuniorSchoolStreet(street,gableEnd,setBackWing,length,ridgeDistance);
   const south=wallFace(art,nearest(0,0),nearest(17.8,0)),north=wallFace(art,nearest(4,32.7),nearest(25.5,32),-1);
-  for(const f of [south,north])for(const s of [2.13,6.20,10.25,14.30]) {
-    for(const y of [2.2,5.9,9.10])windows(f,s,y,1.82,1.91,3,y===2.2);
-  }
+  for(const s of [2.13,6.20,10.25,14.30])for(const y of [2.2,5.9,9.10])windows(south,s,y,1.82,1.91,3,y===2.2);
+  for(const s of [2.13,6.20,9.90])for(const y of [2.2,5.9])windows(north,s,y,1.82,1.91,3,y===2.2);
+  drawJuniorSchoolOriel(north);
   const step=wallFace(art,nearest(17.9,2.3),nearest(31.6,1.7));
   for(const s of [2.12,6.07,10.12])for(const y of [2.19,6.15,9.36])windows(step,s,y,1.67,1.73,3);
 
