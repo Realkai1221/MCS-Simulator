@@ -19,7 +19,8 @@ const { createRun } = await import('../web/src/run.js');
 const { createGuide } = await import('../web/src/guide.js');
 
 const scene = new THREE.Scene();
-const world = createWorld(scene);
+const data = JSON.parse(readFileSync(new URL('../web/data/world.json', import.meta.url), 'utf8'));
+const world = createWorld(scene,data);
 const mainURL = new URL(html.match(/<script type="module" src="([^"]+)"/)[1], page);
 const at = id => world.landmarks.find(p => p.id === id);
 const dt = 1 / 60;
@@ -70,37 +71,40 @@ function newPlayer() {
   return p;
 }
 
-test('keyboard movement crosses the raised bridge, jumps, and stops at the opposite riverbank away from a bridge', t => {
+test('keyboard movement crosses both mapped White Bridges, with water beside each deck', t => {
   const {input, window, send} = controls(t, false);
   const p = newPlayer();
-  send(window, 'keydown', {code: 'KeyW'});
-  send(window, 'keydown', {code: 'ShiftLeft'});
-  let highPoint = 0;
-  for (let frame = 0; frame < 450; frame++) {
-    p.update(dt,input,0);
-    highPoint = Math.max(highPoint, p.pos.y);
+  const bridges = world.map.bridges.filter(b => b.white);
+  assert.equal(bridges.length, 2);
+  send(window, 'keydown', {code:'KeyW'});
+  send(window, 'keydown', {code:'ShiftLeft'});
+  for (const b of bridges) {
+    const yaw = Math.atan2(-b.c,-b.s);
+    const start = b.length/2 + .6;
+    p.place(b.x-b.c*start,b.z-b.s*start,0,yaw+Math.PI);
+    let peak = 0;
+    for (let frame=0; frame<Math.ceil((b.length+4)/6.8/dt)+20; frame++) {
+      p.update(dt,input,yaw);
+      peak = Math.max(peak,p.pos.y);
+    }
+    assert.ok(peak > .85, 'walk up the arched deck');
+    assert.ok((p.pos.x-b.x)*b.c + (p.pos.z-b.z)*b.s > b.length/2, b.id+' carries the player to the opposite bank');
+    assert.ok(world.collides(b.x-b.s*(b.width/2+2),b.z+b.c*(b.width/2+2)), 'water beside the bridge blocks walking');
   }
-  assert.ok(highPoint > 1 && p.pos.z < -20, 'the bridge carries the player over the river');
-  send(window, 'keyup', {code: 'KeyW'});
-  send(window, 'keydown', {code: 'Space'});
+  send(window,'keyup',{code:'KeyW'});
+  p.place(world.spawn.x,world.spawn.z);
+  send(window,'keydown',{code:'Space'});
   p.update(dt,input,0);
-  assert.ok(p.vy > 0);
-  for (let i = 0; i < 120; i++) p.update(dt,input,0);
+  assert.ok(p.vy>0);
+  for (let i=0; i<120; i++) p.update(dt,input,0);
   assert.ok(p.onGround);
-  assert.equal(p.pos.y, world.heightAt(p.pos.x,p.pos.z));
-
-  p.place(0,12,0,Math.PI);
-  send(window, 'keydown', {code: 'KeyW'});
-  for (let i = 0; i < 200; i++) p.update(dt,input,0);
-  const stopped = p.pos.z;
-  for (let i = 0; i < 120; i++) p.update(dt,input,0);
-  assert.ok(p.pos.z < 12 && p.pos.z > -5);
-  assert.equal(p.pos.z, stopped);
 });
 
 test('touch supports simultaneous steering, looking, sprinting, jumping and riding', t => {
   const {input, window, send, finger} = controls(t, true);
   const p = newPlayer();
+  const field = at('school-field');
+  p.place(field.x,field.z);
   input.onAction = action => { if (action === 'act') p.setRiding(!p.riding); };
   finger('stick', 'touchstart', 54, -20);
   finger('scene', 'touchstart', 200, 90, 2);
@@ -110,7 +114,7 @@ test('touch supports simultaneous steering, looking, sprinting, jumping and ridi
   finger('t-run','touchstart',0,0,3);
   finger('t-act','touchstart',0,0,4);
   for (let i = 0; i < 120; i++) p.update(dt,input,0);
-  assert.ok(p.bike.visible && p.speed > 7 && p.pos.z < world.spawn.z - 8);
+  assert.ok(p.bike.visible && p.speed > 7 && p.pos.z < field.z - 8);
   finger('t-jump','touchstart',0,0,5);
   p.update(dt,input,0);
   assert.ok(p.vy > 0);
@@ -147,7 +151,8 @@ test('every outfit builds an animated avatar and both camera modes follow the re
 });
 
 test('all fast-travel destinations are walkable and connected to spawn on the collision map', () => {
-  const {minX,maxX,minZ,maxZ} = world.bounds;
+  const minX=Math.ceil(world.bounds.minX),maxX=Math.floor(world.bounds.maxX);
+  const minZ=Math.ceil(world.bounds.minZ),maxZ=Math.floor(world.bounds.maxZ);
   const width = maxX - minX + 1, height = maxZ - minZ + 1;
   const seen = new Uint8Array(width * height);
   const index = (x,z) => (z-minZ)*width + x-minX;

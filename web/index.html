@@ -4,63 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta property="og:title" content="Magdalen College School Simulator">
-  <meta property="og:description" content="Walk or cycle through an illustrated Oxford campus, solo or with friends.">
+  <meta property="og:description" content="Walk or cycle around Oxford’s mapped streets and campus, solo or with friends.">
   <meta property="og:image" content="./assets/campus-view.jpg">
   <meta name="theme-color" content="#25352d">
-  <meta name="description" content="Explore Magdalen College School, Oxford in a hand-built 3D campus simulator. Cross the White Bridges, cycle around School Field and meet other explorers.">
+  <meta name="description" content="Explore Magdalen College School, Oxford in a 3D world built from OpenStreetMap. Cross the White Bridges, cycle around School Field and meet other explorers.">
   <title>Magdalen College School · Campus Simulator</title>
   <link rel="icon" href="./assets/lily.svg" type="image/svg+xml">
-  <link rel="preload" href="./assets/gloock.ttf" as="font" type="font/ttf" crossorigin>
+
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./map.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
 </head>
 <body>
   <canvas id="scene" aria-label="Three-dimensional campus view"></canvas>
   <div id="landing">
-    <div class="shade"></div>
-    <header class="mast">
-      <div class="brand"><img src="./assets/lily.svg" alt=""><b>MCS</b><span></span>Campus Simulator</div>
-      <nav aria-label="Campus options"><button class="glass" id="join-title"><i data-icon="users"></i> Multiplayer</button><button class="glass guide-open"><i data-icon="book"></i> Field guide</button></nav>
-    </header>
-    <main class="intro">
-      <p class="overline location"><i data-icon="pin"></i> Oxford, England</p>
-      <h1>Magdalen<br>College School</h1>
-      <p class="lede">Cross the White Bridges, cycle beside the Cherwell and explore School Field in 3D.</p>
-      <div class="entry-actions">
-        <button id="enter" class="primary" disabled><i data-icon="play"></i> <span>Enter campus</span></button>
-        <button class="glass character-open"><i data-icon="person"></i> Character</button>
+    <main class="title-inner">
+      <h1>MCS Simulator</h1>
+      <p class="subtitle">Magdalen College School · Oxford</p>
+      <p id="loading" role="status">Loading the Oxford map…</p>
+      <div class="entry-actions" hidden>
+        <button id="enter" class="pill primary">Play</button>
+        <button class="pill character-open">Customise character</button>
+        <button class="pill guide-open">Campus map</button>
       </div>
-      <p id="loading" role="status">Preparing the campus…</p>
+      <button id="title-time" class="time-link" hidden><span id="title-time-text"></span> · <u>Change</u></button>
+      <button id="join-title" class="time-link" hidden>Join multiplayer</button>
     </main>
-    <footer class="landing-foot">
-      <div class="view-caption"><span class="view-count" id="view-count">01 / 03</span><div><small>Campus view</small><strong id="view-name">School Field</strong></div></div>
-      <div class="arrows"><button id="previous" class="circle" aria-label="Previous campus view"><i data-icon="left"></i></button><button id="next" class="circle" aria-label="Next campus view"><i data-icon="right"></i></button></div>
-    </footer>
+    <div class="view-caption"><button id="previous" aria-label="Previous flyover view">‹</button><span id="view-name">School Field</span><button id="next" aria-label="Next flyover view">›</button></div>
+    <div class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></div>
   </div>
   <div id="hud" hidden>
-    <button class="hud-location guide-open" title="Open field guide (M)"><canvas id="minimap" width="172" height="172" aria-hidden="true"></canvas><span><small>Oxford · MCS</small><b id="place">School Field</b></span><i data-icon="book"></i></button>
-    <div class="hud-top"><button id="session" class="hud-pill"><span class="dot"></span><span id="session-label">Solo</span></button><button class="hud-icon" id="settings-button" title="Pause and settings (Esc)" aria-label="Pause and settings"><i data-icon="menu"></i></button></div>
+    <div class="mm-wrap"><button class="hud-location guide-open" aria-label="Open campus map (M)"><canvas id="minimap" width="264" height="264" aria-hidden="true"></canvas></button><span id="mm-location"></span><button id="session" class="online-control"><span class="dot"></span><span id="session-label">Solo</span></button></div>
+    <button class="clock" id="clock" aria-label="Change time of day"><b id="time-value"></b><span id="weather-value">Oxford</span></button>
+    <div class="place-banner"><b id="place"></b><span id="zone"></span></div>
+    <button class="hud-icon" id="settings-button" title="Pause and settings (Esc)" aria-label="Pause and settings"><i data-icon="menu"></i></button>
     <div id="race" hidden><small>Landmark run</small><b id="race-place"></b><span id="race-info"></span></div>
-    <div class="key-strip"><span><kbd>WASD</kbd> Move</span><span><kbd>B</kbd> Bike</span><span><kbd>M</kbd> Guide</span><span><kbd>R</kbd> Run</span><span><kbd>P</kbd> Photo</span></div>
-    <div id="touch" hidden><div class="stick" id="stick" aria-label="Movement joystick"><i id="stick-knob"></i></div><div class="touch-actions"><button id="t-jump">Jump</button><button id="t-act">Bike</button><button id="t-run">Sprint</button></div></div>
+    <div class="key-strip"><span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Bike</span><span><kbd>M</kbd> Map</span><span><kbd>L</kbd> Landmark run</span><span><kbd>P</kbd> Photo</span><span><kbd>T</kbd> Time</span></div>
+    <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></div>
+    <div id="touch" hidden><div class="stick" id="stick" aria-label="Movement joystick"><i id="stick-knob"></i></div><div class="touch-actions"><button id="t-jump">Jump</button><button id="t-act">Bike</button><button id="t-run">Sprint</button><button class="guide-open" aria-label="Open campus map">Map</button></div></div>
   </div>
   <div id="toast" role="status"></div>
   <dialog id="panel">
     <div class="panel-head"><div class="panel-mark"><img src="./assets/lily.svg" alt=""> MCS <span>/</span> Oxford</div><button class="close" aria-label="Close panel" title="Close"><i data-icon="close"></i></button></div>
     <section id="guide-section" hidden>
-      <h2>Field guide</h2><p class="sub" id="guide-progress">Discover the landmarks on foot or by bike.</p>
-      <div class="guide-grid"><div class="map-wrap"><canvas id="map" width="620" height="550" aria-label="Illustrated map of the game. Select a landmark using the list."></canvas><span class="map-key"><i></i> Your position</span></div><div class="guide-side"><div id="landmark-list" aria-label="Landmarks"></div><article class="landmark"><h3 id="landmark-title"></h3><p id="landmark-text"></p><button id="visit" class="ink">Visit landmark <i data-icon="right"></i></button></article></div></div>
+      <h2>Campus map</h2><p class="sub" id="guide-progress">Discover the landmarks on foot or by bike.</p>
+      <div class="guide-grid"><div class="map-wrap"><canvas id="map" width="620" height="550" aria-label="Map of Oxford. Click a street to travel or select a named landmark from the list."></canvas><span class="map-key"><i></i> Your position</span></div><div class="guide-side"><div id="landmark-list" aria-label="Landmarks"></div><article class="landmark"><h3 id="landmark-title"></h3><p id="landmark-text"></p><button id="visit" class="ink">Visit landmark <i data-icon="right"></i></button></article></div></div>
     </section>
     <section id="character-section" hidden>
       <h2>Character</h2><p class="sub">Choose a look for your walk around campus.</p>
       <div class="character-grid"><div class="portrait"><canvas id="avatar-canvas" aria-label="Character preview"></canvas></div><div><h3>Outfit</h3><div id="outfits" class="outfits"></div></div></div>
       <div class="panel-foot"><button class="ink close">Done <i data-icon="check"></i></button></div>
     </section>
+    <section id="time-section" hidden>
+      <h2>Time of day</h2>
+      <div class="setting"><div class="segments"><button id="live-time">Live Oxford time</button><button id="choose-time">Choose a time</button></div></div>
+      <div class="time-readout"><output id="clock-readout">13:00</output><span id="daylight"></span></div>
+      <input id="hour-slider" type="range" min="0" max="1435" step="5" value="780" aria-label="Time in Oxford">
+      <div class="scale" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      <div class="segments" id="presets"><button data-preset="sunrise">Sunrise</button><button data-preset="noon">Midday</button><button data-preset="sunset">Sunset</button><button data-preset="night">Night</button></div>
+      <div class="panel-foot"><button class="ink close">Done</button></div>
+    </section>
     <section id="settings-section" hidden>
       <h2>Campus menu</h2>
-      <div class="setting"><h3>Light</h3><div id="times" class="segments"><button data-time="morning">Morning</button><button data-time="day">Afternoon</button><button data-time="evening">Golden hour</button></div></div>
+      <div class="display-options">
+        <label>Time of day<button id="settings-time"></button></label>
+        <label>Weather<select id="weather"><option value="clear">Clear</option><option value="live">Live Oxford weather</option><option value="cloudy">Overcast</option><option value="rain">Rain</option></select></label>
+        <label>Season<select id="season"><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option><option value="spring">Spring</option><option value="live">Current season</option></select></label>
+      </div>
       <div class="setting"><h3>Play mode</h3><div class="segments"><button id="solo">Solo</button><button id="shared">Multiplayer</button></div><p class="sub" id="room-status" aria-live="polite"></p></div>
-      <div class="setting"><h3>Controls</h3><div class="controls-info">WASD or arrows to move · Shift to sprint · Space to jump · B to cycle · Drag or use Q and E to look · V for first person · M for the field guide · P for a photo.</div></div>
+      <div class="setting"><h3>Controls</h3><div class="controls-info">WASD or arrows to move · Shift to sprint · Space to jump · E or B to cycle · Drag to look · V for first person · M for the map · Y for north-up · L for a landmark run · T for time · P for a photo.</div></div>
       <div class="menu-links"><button class="character-open"><i data-icon="person"></i> Character</button><button id="start-run"><i data-icon="flag"></i> Landmark run</button><button id="save-photo"><i data-icon="camera"></i> Take photo</button><button id="return-title"><i data-icon="home"></i> Title screen</button></div>
       <div class="panel-foot"><button class="ink close">Resume <i data-icon="play"></i></button></div>
     </section>

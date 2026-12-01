@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
-import { createAtmosphere } from './atmosphere.js';
+import { Env, londonMonth, seasonFor } from './env.js';
+import { createTimeControls } from './time-controls.js';
 import { Player, CameraRig } from './player.js';
 import { Input } from './input.js';
 import { createGuide } from './guide.js';
@@ -14,11 +15,6 @@ const $ = id => document.getElementById(id);
 const bind = (id, fn) => $(id).addEventListener('click', fn);
 const all = q => [...document.querySelectorAll(q)];
 const panel = $('panel');
-const views = [
-  {name:'School Field', eye:[37,18,37], target:[-23,8,-33]},
-  {name:'The White Bridges', eye:[46,12,25], target:[-16,3,-15]},
-  {name:'School House', eye:[19,9,-14], target:[-17,8,-46]},
-];
 function read(key, fallback) {
   try { return JSON.parse(localStorage.getItem('mcs-campus-v1-' + key)) ?? fallback; }
   catch { return fallback; }
@@ -33,26 +29,47 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'),3200);
 }
-function boot() {
-  const scene = new THREE.Scene();
-  const world = createWorld(scene);
-  const renderer = new THREE.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'});
+async function boot() {
+  const response = await fetch('./data/world.json');
+  if (!response.ok) throw new Error('Could not load the Oxford map (' + response.status + '). Reload to retry.');
+  const data = await response.json();
   const coarse = matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1.25 : 1.65));
+  const quality = coarse ? 'low' : 'high';
+  const season = read('season', 'summer');
+  const effectiveSeason = key => key === 'live' ? seasonFor(londonMonth()) : key;
+  const renderer = new THREE.WebGLRenderer({canvas:$('scene'),antialias:!coarse,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1.15 : 1.6));
   renderer.shadowMap.enabled = !coarse;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const camera = new THREE.PerspectiveCamera(47,1,.11,1100);
-  const atmosphere = createAtmosphere(scene,renderer);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  const world = createWorld(scene, data, {quality, season:effectiveSeason(season)});
+  const views = world.views;
+  const camera = new THREE.PerspectiveCamera(53,1,.18,3200);
+  const env = new Env(scene,renderer,{quality});
+  env.weatherMode = read('weather','clear');
+  const clock = createTimeControls(env,read,save);
+  $('weather').value = env.weatherMode;
+  $('weather').addEventListener('change', event => {
+    env.weatherMode = event.target.value;
+    save('weather',env.weatherMode);
+    clock.refresh();
+  });
+  $('season').value = season;
+  $('season').addEventListener('change', event => {
+    world.setSeason(effectiveSeason(event.target.value));
+    save('season',event.target.value);
+  });
   const input = new Input($('scene'));
-  input.allowLock = false;
+  input.allowLock = true;
   const initialOutfit = read('outfit',0);
   let outfit = Number.isInteger(initialOutfit) && outfits[initialOutfit] ? initialOutfit : 0;
   const player = new Player(world,lookFor(outfit));
   scene.add(player.object);
   const rig = new CameraRig(camera,world);
-  rig.dist = 5.1;
+  rig.dist = 6.5;
   rig.pitch = .22;
-  function place(x,z,yaw) {
+  function place(x,z,yaw=rig.yaw) {
     player.place(x,z,world.heightAt(x,z),yaw + Math.PI);
     rig.yaw = yaw;
     rig.update(player);
@@ -64,7 +81,8 @@ function boot() {
   atStart();
   const peers = createPeers(scene, world);
   let room = {state:'offline',count:0};
-  let joining = false;
+  let joining = false, remotePlayers = [];
+  let preferOnline = read('online',true) !== false;
   const network = createNetwork({
     onStatus(info) { room=info; joining = info.state === 'connecting' || info.state === 'reconnecting'; updateRoom(); },
     onPlayers(list) {
@@ -79,6 +97,7 @@ function boot() {
           break;
         }
       }
+      remotePlayers = list;
       peers.set(list);
     },
   });
@@ -86,14 +105,13 @@ function boot() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const storedVisits = read('visited',[]);
   const visited = new Set(Array.isArray(storedVisits) ? storedVisits : []);
-  let portrait = null, light = 'day', photo = false;
-  const best = read('best',null);
-  const run = createRun(scene,world,toast,v => save('best',v),Number.isFinite(best) ? best : null);
+  let portrait = null, photo = false;
+  const best = read('oxford-route-best',null);
+  const run = createRun(scene,world,toast,v => save('oxford-route-best',v),Number.isFinite(best) ? best : null);
   const guide = createGuide(world,p => {
     run.stop();
     enter(false);
-    const yaw = p.id === 'pavilion' ? Math.PI : 0;
-    place(p.x,p.z,yaw);
+    place(p.x,p.z,p.yaw);
     updateHud();
     toast(p.name);
   });
@@ -110,25 +128,20 @@ function boot() {
     $('room-status').textContent = message[room.state];
     if (room.state === 'unavailable' || room.state === 'full') toast(message[room.state]);
   }
-  function setLight(key) {
-    light = ['morning','day','evening'].includes(key) ? key : 'day';
-    atmosphere.setTime(light);
-    all('[data-time]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.time === light)));
-    save('light',light);
-  }
   function adjustInput() {
     input.enabled = screen === 'play' && !panel.open;
     input.reset();
+    if (!input.enabled) input.releaseLock();
     $('touch').hidden = !(coarse && input.enabled);
   }
   function closePanel() { if (panel.open) panel.close(); openSection = null; adjustInput(); }
   function showPanel(section) {
     openSection = section;
-    for (const s of ['guide','character','settings']) $(s+'-section').hidden = s !== section;
+    for (const s of ['guide','character','settings','time']) $(s+'-section').hidden = s !== section;
     panel.classList.toggle('wide',section === 'guide');
     if (!panel.open) panel.showModal();
     adjustInput();
-    if (section === 'guide') guide.refresh(screen === 'play' ? player.pos : null, player.yaw, visited);
+    if (section === 'guide') guide.refresh(screen === 'play' ? player.pos : null, player.yaw, visited,rig.yaw,run.target,remotePlayers);
     if (section === 'character') {
       portrait ||= createPortrait($('avatar-canvas'));
       portrait(outfit);
@@ -139,8 +152,15 @@ function boot() {
       $('start-run').title = run.best === null ? 'Visit three checkpoints' : 'Personal best ' + (run.best/1000).toFixed(1) + ' s';
     }
   }
+  let mouseCaptured = false;
+  document.addEventListener('pointerlockchange', () => {
+    const wasCaptured = mouseCaptured;
+    mouseCaptured = document.pointerLockElement === $('scene');
+    if (wasCaptured && !mouseCaptured && screen === 'play' && !panel.open) showPanel('settings');
+  });
   function enter(shared) {
     screen = 'play';
+    camera.fov=60; camera.updateProjectionMatrix();
     closePanel();
     $('landing').hidden = true;
     $('hud').hidden = false;
@@ -151,6 +171,7 @@ function boot() {
   }
   function title() {
     screen = 'title';
+    camera.fov=53; camera.updateProjectionMatrix();
     closePanel();
     $('hud').hidden = true;
     $('landing').hidden = false;
@@ -165,7 +186,7 @@ function boot() {
     viewIndex = (viewIndex + delta + views.length) % views.length;
     orbit = 0;
     $('view-name').textContent = views[viewIndex].name;
-    $('view-count').textContent = '0'+(viewIndex+1)+' / 0'+views.length;
+
   }
   function nextOutfit(id) {
     outfit = id;
@@ -188,6 +209,8 @@ function boot() {
     switch(a) {
       case 'menu': showPanel('settings'); break;
       case 'map': showPanel('guide'); break;
+      case 'north': guide.toggleNorth(); break;
+      case 'time': showPanel('time'); break;
       case 'act': case 'bike': player.setRiding(!player.riding); toast(player.riding?'On your bike':'Back on foot'); break;
       case 'view': rig.first = !rig.first; break;
       case 'photo': photo = true; break;
@@ -195,10 +218,10 @@ function boot() {
     }
   }
   input.onAction = action;
-  bind('enter',() => enter(false));
-  bind('join-title',() => enter(true));
-  bind('solo',() => network.disconnect());
-  bind('shared',() => { broadcast(); network.connect(); });
+  bind('enter',() => enter(preferOnline));
+  bind('join-title',() => {preferOnline=true; save('online',true); enter(true);});
+  bind('solo',() => {preferOnline=false; save('online',false); network.disconnect();});
+  bind('shared',() => { preferOnline=true; save('online',true); broadcast(); network.connect(); });
   bind('next',() => selectView(1));
   bind('previous',() => selectView(-1));
   bind('session',() => showPanel('settings'));
@@ -209,26 +232,31 @@ function boot() {
   all('.guide-open').forEach(b => b.addEventListener('click',() => showPanel('guide')));
   all('.character-open').forEach(b => b.addEventListener('click',() => showPanel('character')));
   all('.close').forEach(b => b.addEventListener('click',closePanel));
-  all('[data-time]').forEach(b => b.addEventListener('click',() => setLight(b.dataset.time)));
+  for (const id of ['clock','title-time','settings-time']) bind(id,() => showPanel('time'));
   panel.addEventListener('close',() => {openSection=null;adjustInput();});
   panel.addEventListener('click',e => {
     if (e.target !== panel) return;
     const r = panel.getBoundingClientRect();
     if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) closePanel();
   });
-  addEventListener('keydown',e => { if (!e.defaultPrevented && !e.repeat && panel.open && e.code === 'KeyM' && openSection === 'guide') { e.preventDefault(); closePanel(); } });
+  addEventListener('keydown',e => { if (!e.defaultPrevented && !e.repeat && panel.open && ((e.code === 'KeyM' && openSection === 'guide') || (e.code === 'KeyT' && openSection === 'time'))) { e.preventDefault(); closePanel(); } });
   function updateHud() {
     let nearest = world.landmarks[0], distance = Infinity;
     for (const p of world.landmarks) {
       const d = Math.hypot(p.x-player.pos.x,p.z-player.pos.z);
       if (d < distance) { nearest=p; distance=d; }
     }
-    $('place').textContent = nearest.name;
+    const location = world.placeAt?.(player.pos.x, player.pos.z);
+    const area = world.zoneAt?.(player.pos.x, player.pos.z);
+    const name = distance < 16 ? nearest.name : location || area || 'Oxford';
+    $('place').textContent = name;
+    $('mm-location').textContent = name;
+    $('zone').textContent = area && area !== name ? area : 'Oxford';
     if (distance < 5.5 && !visited.has(nearest.id)) {
       visited.add(nearest.id); save('visited',[...visited]);
       toast('Discovered · ' + nearest.name);
     }
-    guide.drawMini(player.pos,player.yaw);
+    guide.drawMini(player.pos,player.yaw,rig.yaw,run.target,remotePlayers);
   }
   function broadcast() {
     network.update({x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,moving:input.enabled && player.speed>.15,bike:player.riding,avatar:outfit});
@@ -246,10 +274,10 @@ function boot() {
   const eye = new THREE.Vector3(), target = new THREE.Vector3();
   function flyover(dt) {
     const view=views[viewIndex];
-    if (!reduced.matches && !panel.open) orbit += dt*.055;
+    if (!reduced.matches && !panel.open) orbit += dt*.045;
     eye.fromArray(view.eye);
     target.fromArray(view.target);
-    const angle = Math.sin(orbit)*.10, dx=eye.x-target.x, dz=eye.z-target.z;
+    const angle = orbit, dx=eye.x-target.x, dz=eye.z-target.z;
     eye.x = target.x+dx*Math.cos(angle)+dz*Math.sin(angle);
     eye.z = target.z+dz*Math.cos(angle)-dx*Math.sin(angle);
     camera.position.copy(eye);
@@ -262,10 +290,10 @@ function boot() {
   }
   resize();
   addEventListener('resize',resize);
-  setLight(read('light','day'));
+  selectView(0);
   updateRoom();
   player.object.visible=false;
-  let last=performance.now(), hudIn=0;
+  let last=performance.now(), hudIn=0, clockIn=0;
   function frame(now) {
     const elapsed = Math.max(0,(now-last)/1000), dt=Math.min(.06,elapsed);
     last=now;
@@ -274,7 +302,7 @@ function boot() {
       if (!panel.open) {
         const [dx,dy]=input.takeLook();
         rig.look(dx,dy,false);
-        rig.yaw += (Number(input.keys.has('KeyQ'))-Number(input.keys.has('KeyE')))*1.8*dt;
+        rig.yaw += (Number(input.keys.has('KeyQ'))-Number(input.keys.has('KeyF')))*1.8*dt;
         const zoom=input.takeWheel(); if(zoom) rig.zoom(zoom);
         player.update(dt,input,rig.yaw);
         rig.update(player);
@@ -285,22 +313,31 @@ function boot() {
       broadcast();
       peers.update(dt,player.pos);
     }
-    atmosphere.update(dt,screen==='title'?target:player.pos);
+    env.update(dt,screen==='title'?target:player.pos,camera);
+    world.setNight(env.night);
+    clockIn -= elapsed;
+    if (clockIn <= 0) {
+      clock.refresh();
+      if (openSection === 'guide') guide.refresh(screen === 'play' ? player.pos : null, player.yaw,visited,rig.yaw,run.target,remotePlayers);
+      clockIn = 1;
+    }
     renderer.render(scene,camera);
     if (photo) snapshot();
     requestAnimationFrame(frame);
   }
   flyover(0);
   renderer.render(scene,camera);
-  $('enter').disabled=false;
-  $('loading').textContent='';
+  $('loading').hidden=true;
+  document.querySelector('.entry-actions').hidden=false;
+  $('title-time').hidden=false;
+  $('join-title').hidden=false;
   requestAnimationFrame(frame);
 }
 paintIcons();
-try { boot(); }
-catch (error) {
+boot().catch(error => {
   console.error(error);
-  $('loading').textContent='The 3D view needs WebGL 2. Enable hardware acceleration or open the simulator in a WebGL-capable browser.';
+  $('loading').hidden=false;
+  $('loading').textContent=error.message.includes('WebGL') ? 'WebGL 2 is required. Enable hardware acceleration or try another browser.' : 'The Oxford world could not start. ' + error.message;
   $('enter').disabled=true;
   for (const b of all('#landing button')) b.disabled=true;
-}
+});

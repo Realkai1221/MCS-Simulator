@@ -1,6 +1,7 @@
 // Keyboard, mouse (with pointer lock) and touch controls.
 const KEYMAP = {
-  Space: 'jump', KeyB: 'bike', KeyV: 'view', KeyM: 'map', KeyR: 'run',
+  Space: 'jump', KeyE: 'bike', KeyB: 'bike', KeyV: 'view', KeyM: 'map',
+  KeyR: 'run', KeyL: 'run', KeyY: 'north', KeyT: 'time',
   Escape: 'menu', KeyP: 'photo',
 };
 
@@ -27,7 +28,7 @@ export class Input {
       this.keys.add(e.code);
       if (e.repeat) return;
       const a = KEYMAP[e.code];
-      if (a === 'map' || a === 'menu') e.preventDefault();
+      if (a === 'map' || a === 'menu' || a === 'time') e.preventDefault();
       if (a === 'jump') this.queue.add('jump');
       if (a && this.onAction) this.onAction(a);
     });

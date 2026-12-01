@@ -58,5 +58,5 @@ export function createRun(scene, world, notify, save, best) {
     }
   }
   stop();
-  return {start,stop,update,get active(){return step >= 0;},get best(){return best;}};
+  return {start,stop,update,get active(){return step >= 0;},get target(){return stages[step] ?? null;},get best(){return best;}};
 }

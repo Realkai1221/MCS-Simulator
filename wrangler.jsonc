@@ -1,5 +1,6 @@
 {
   "name": "mcs-simulator",
+  "workers_dev": true,
   "main": "server/worker.mjs",
   "compatibility_date": "2025-09-01",
   "assets": {

@@ -1,31 +1,156 @@
-// This is an illustrated outdoor landscape. Coordinates are in game metres.
-export const bounds = { minX: -112, maxX: 112, minZ: -90, maxZ: 95 };
-export const spawn = { x: 8, z: 28, yaw: 0 };
-export const landmarks = [
-  { id: 'school-house', name: 'School House', x: -11, z: -28, description: 'Look up for the clock cupola above the slate gables. Sir Arthur Blomfield designed School House, which was completed in 1894.' },
-  { id: 'white-bridges', name: 'The White Bridges', x: 8, z: -6.2, description: 'The school’s white footbridges connect its playing field with the opposite bank. Pause at the crest for a view along the water.' },
-  { id: 'school-field', name: 'School Field', x: -36, z: 48, description: 'The cricket square is the heart of School Field. Look for the cream crease markings and three wooden stumps at each end.' },
-  { id: 'pavilion', name: 'School Field Pavilion', x: 59, z: 37, description: 'A sheltered spot beside School Field. From the veranda, look back across the pitch towards the skyline.' },
-  { id: 'cherwell', name: 'River Cherwell', x: -59, z: 2.5, description: 'Willows shade this stretch of the Cherwell. Follow the bank to the second white bridge.' },
-  { id: 'big-school', name: 'Big School', x: 49, z: -33, description: 'The six-sided assembly hall opened in 1966. Its brick walls and concrete frame give it a different silhouette from School House.' },
-  { id: 'tower-view', name: 'Magdalen Tower View', x: -83, z: -22, description: 'Beyond the trees stands the Great Tower of Magdalen College. On May Morning the choir sings from its top.' },
-];
+import {centroidOf, obb, pointInRing, ringOf} from './geom.js';
 
-export const riverCenter = x => -7 + 3.1 * Math.sin(x / 31) + 1.9 * (1 - Math.cos(x / 17));
-export const riverHalfWidth = x => 6.4 + .65 * Math.sin(x / 25);
-export const bridges = [{ x: 8, width: 4.4, length: 23 }, { x: -80, width: 3.7, length: 23.5 }];
-export const buildings = [
-  { id: 'school-house', x: -10, z: -47, w: 54, d: 15 },
-  { id: 'big-school', x: 51, z: -49, radius: 13.2 },
-  { id: 'pavilion', x: 60, z: 49, w: 24, d: 11 },
-  { id: 'range', x: -11, z: -76, w: 48, d: 10 },
-  { id: 'courtside', x: 84, z: -59, w: 12, d: 33 },
-];
-export const paths = [
-  { width: 4.7, points: [[8,94],[8,22],[8,-21],[8,-28],[-10,-32],[-11,-36]] },
-  { width: 3.5, points: [[-108,19],[-79,15],[-46,15],[-18,19],[8,22],[35,25],[59,37],[72,40],[99,43],[110,48]] },
-  { width: 3.1, points: [[-80,15],[-80,-21],[-79,-29],[-50,-29],[-33,-27],[-10,-32],[15,-29],[36,-30],[49,-33],[67,-32],[94,-34],[110,-32]] },
-  { width: 3.5, points: [[-49,-29],[-45,-41],[-45,-62],[-32,-65],[18,-64],[31,-59],[36,-45],[36,-30]] },
-  { width: 2.8, points: [[60,37],[73,36],[80,45],[83,73],[80,94]] },
-];
-export const pitch = { x: -36, z: 48, rx: 32, rz: 28 };
+export const MODELS = new Map([
+  ['w130878031', 'school-house'], ['w130878465', 'big-school'],
+  ['w191317781', 'pavilion'], ['w77881357', 'tower-view'],
+]);
+export const WHITE_FOOTBRIDGES = new Set(['w46710104', 'w49588154']);
+
+export function frameOf(ring) {
+  const {L: length, W: width, ang: angle} = obb(ring);
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const u = ring.map(([x,z]) => x*c + z*s), v = ring.map(([x,z]) => -x*s + z*c);
+  const midU = (Math.min(...u) + Math.max(...u)) / 2, midV = (Math.min(...v) + Math.max(...v)) / 2;
+  return {x: midU*c - midV*s, z: midU*s + midV*c, angle, length, width};
+}
+
+function extent(ring) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x,z] of ring) {
+    x0 = Math.min(x0,x); x1 = Math.max(x1,x);
+    z0 = Math.min(z0,z); z1 = Math.max(z1,z);
+  }
+  return {x0,x1,z0,z1};
+}
+
+// Each map polygon retains its interior rings, so islands and courtyards are walkable.
+export class Footprints {
+  constructor(polygons) {
+    this.grid = new Map();
+    for (const rings of polygons) {
+      if (!rings[0] || rings[0].length < 3) continue;
+      const shape = {...extent(rings[0]), rings};
+      for (let x=Math.floor(shape.x0/24); x<=Math.floor(shape.x1/24); x++) {
+        for (let z=Math.floor(shape.z0/24); z<=Math.floor(shape.z1/24); z++) {
+          const key=(x+4096)*8192+z;
+          if (!this.grid.has(key)) this.grid.set(key,[]);
+          this.grid.get(key).push(shape);
+        }
+      }
+    }
+  }
+  contains(x,z) {
+    const cell = this.grid.get((Math.floor(x/24)+4096)*8192+Math.floor(z/24));
+    if (!cell) return false;
+    return cell.some(p => x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 &&
+      pointInRing(x,z,p.rings[0]) && !p.rings.some((hole,i) => i > 0 && pointInRing(x,z,hole)));
+  }
+}
+
+export function getCrossings(data) {
+  const deckPolys = data.bridges.map(row => ({id:row.id, rings:row.r.map(ringOf)}));
+  const bridges = [];
+  for (const road of data.roads.filter(r => r.bridge)) {
+    const pts = ringOf(road.p);
+    if (pts.length < 2) continue;
+    const [x0,z0] = pts[0], [x1,z1] = pts.at(-1);
+    const x=(x0+x1)/2, z=(z0+z1)/2, length=Math.hypot(x1-x0,z1-z0);
+    if (length < 1) continue;
+    const polygon = deckPolys.find(p => pointInRing(x,z,p.rings[0]));
+    const width = polygon ? frameOf(polygon.rings[0]).width : road.w;
+    const white=WHITE_FOOTBRIDGES.has(road.id);
+    // Several pavement lines may share a single bridge deck.
+    if (polygon && bridges.some(b => b.id === polygon.id)) continue;
+    bridges.push({id:polygon?.id ?? road.id, roadId:road.id, x,z, width, length, c:(x1-x0)/length, s:(z1-z0)/length,
+      rings:polygon?.rings, white, highway:road.k < 3, rise:white ? .95 : (road.k < 3 ? 1.7 : .42)});
+  }
+  for (const poly of deckPolys) {
+    if (bridges.some(b => b.id === poly.id)) continue;
+    const frame=frameOf(poly.rings[0]);
+    bridges.push({...frame,id:poly.id,c:Math.cos(frame.angle),s:Math.sin(frame.angle),rings:poly.rings,white:false,highway:false,rise:.42});
+  }
+  return bridges;
+}
+
+export function bridgePoint(b,u,v) {
+  return [b.x+u*b.c-v*b.s, b.z+u*b.s+v*b.c];
+}
+export function bridgeHeight(b,u) {
+  const t = Math.min(1,Math.abs(u)/(b.length/2));
+  return .12 + b.rise*(1-t*t);
+}
+export function getCrossingAt(bridges,x,z) {
+  for (const b of bridges) {
+    const dx=x-b.x, dz=z-b.z, u=dx*b.c+dz*b.s, v=-dx*b.s+dz*b.c;
+    if (Math.abs(u)>b.length/2+1.2 || Math.abs(v)>b.width/2+1) continue;
+    if (Math.abs(v)<=b.width*.42 || b.rings && pointInRing(x,z,b.rings[0])) return {b,u,v};
+  }
+  return null;
+}
+
+export function centerOfRecord(record) {
+  const [x,z]=centroidOf(ringOf(record.r[0]));
+  return {x,z};
+}
+
+export function namedPlaces(data,landmarks) {
+  const zones=data.zones.map(z=>({...z,ring:ringOf(z.r)}));
+  const streets=data.roads.filter(r=>r.n!=null).map(r=>({name:data.names[r.n], width:r.w, points:ringOf(r.p)}));
+  const field=data.areas.find(a=>a.id==='w3662793');
+  const fieldRing=field && ringOf(field.r[0]);
+  function zoneAt(x,z) {
+    const match=zones.find(zone=>pointInRing(x,z,zone.ring));
+    return match?.n || 'Oxford';
+  }
+  function placeAt(x,z) {
+    let best=Infinity, name='';
+    for (const p of landmarks) {
+      const distance=Math.hypot(x-p.x,z-p.z);
+      if(distance<14 && distance<best){best=distance;name=p.name;}
+    }
+    if(name) return name;
+    best=Infinity;
+    for(const road of streets) {
+      const pts=road.points;
+      for(let i=1;i<pts.length;i++){
+        const [ax,az]=pts[i-1],[bx,bz]=pts[i], dx=bx-ax,dz=bz-az;
+        const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
+        const d=Math.hypot(x-ax-t*dx,z-az-t*dz)-road.width/2;
+        if(d<4 && d<best){best=d;name=road.name;}
+      }
+    }
+    if(name) return name;
+    if(fieldRing && pointInRing(x,z,fieldRing)) return 'School Field';
+    for (const label of data.labels) {
+      const d=Math.hypot(label.x-x,label.z-z)-Math.min(label.r,50)*.6;
+      if(d<14 && d<best){best=d;name=label.n;}
+    }
+    return name || zoneAt(x,z);
+  }
+  return {placeAt,zoneAt};
+}
+
+export function propObstacles(data) {
+  // Use a small trunk footprint, leaving the tree’s broad canopy passable.
+  const shapes=[];
+  const disc=(x,z,r)=>Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),z+r*Math.sin(i*Math.PI/4)]);
+  for(let i=0;i<data.trees.length;i+=4) {
+    const [x,z,,crown]=data.trees.slice(i,i+4);
+    shapes.push([disc(x,z,.18*(1+crown*.05))]);
+  }
+  const sizes={bench:[1.7,.45],bin:[.49,.49],lamp:[.22,.22],phonebox:[.96,.96],
+    postbox:[.56,.56],busstop:[3.5,1.15],bikedock:[5.9,1.05],bikerack:[.78,.12],
+    statue:[1.3,1.3],picnic:[1.9,1.4],drinking:[.3,.3],fountain:[2.8,2.8]};
+  for(let i=0;i<data.furniture.length;i+=4) {
+    const [index,x,z,angle]=data.furniture.slice(i,i+4);
+    const size=sizes[data.furnitureKinds[index]];
+    if(!size) continue;
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
+      u*=size[0]/2;v*=size[1]/2;
+      return [x+u*c+v*s,z-u*s+v*c];
+    });
+    shapes.push([corners]);
+  }
+  return shapes;
+}
