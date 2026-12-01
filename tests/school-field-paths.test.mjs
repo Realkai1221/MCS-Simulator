@@ -8,10 +8,10 @@ const aliases=JSON.parse(readFileSync(page,'utf8').match(/<script type="importma
 registerHooks({resolve(specifier,ctx,next) {
   return next(aliases[specifier]?new URL(aliases[specifier],page).href:specifier,ctx);
 }});
-const {Scene}=await import('three');
-const {drawSchoolFieldPaths,spitLawnRing}=await import('../web/src/school-field-paths.js');
+const {Scene,Raycaster,Vector3,MeshLambertMaterial}=await import('three');
+const {drawSchoolFieldPaths,drawSpitLawn,spitLawnRing}=await import('../web/src/school-field-paths.js');
 const {Footprints,getCrossings,getCrossingAt,bridgePoint,crossingHeight,centerOfRecord}=await import('../web/src/world-data.js');
-const {ringOf,pointInRing}=await import('../web/src/geom.js');
+const {FlatBuilder,ringOf,pointInRing}=await import('../web/src/geom.js');
 const {decodeTerrain,flatTerrain}=await import('../web/src/terrain.js');
 const read=name=>readFileSync(new URL('../web/data/'+name,import.meta.url));
 const world=JSON.parse(read('world.json')), meta=JSON.parse(read('oxford-terrain.json')), bytes=read(meta.file);
@@ -102,6 +102,13 @@ test('the missing lawn covers the dry gap across the Spit and ends at the mapped
     assert.ok(!river.contains(x,z) && !neighbours.some(r=>pointInRing(x,z,r)));
   }
   assert.ok(metres>110 && metres<125);
+  const grass=new FlatBuilder(measured);
+  drawSpitLawn(grass,world,[1,1,1]);
+  const mesh=grass.mesh(new MeshLambertMaterial(),0);
+  assert.ok(mesh.geometry.attributes.position.count/3<350);
+  // At walking height the base was visible through a split internal edge.
+  const ray=new Raycaster(new Vector3(-62.3,3.61152,-28.05),new Vector3(-.88936,-.24449,-.38634).normalize());
+  assert.ok(ray.intersectObject(mesh).length);
 });
 
 test('a map without the School Field or both crossings gains no disconnected path',()=>{
