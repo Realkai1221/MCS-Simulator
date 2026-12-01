@@ -105,9 +105,12 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
     const arms=9;
     for(let j=0;j<arms;j++) {
       const tier=j/(arms-1), a=yaw+j*2.39996+(random()-.5)*.55;
-      const origin=axisAt(.22+.58*tier+.025*random());
+      const origin=axisAt(.20+.60*tier+.025*random());
       const span=r*(.71-.27*tier+.10*random());
-      const rise=Math.min(h*(.28-.12*tier+.04*random()),ground+h*.87-origin.y);
+      // The lowest scaffolds reach across the lawn. Higher forks climb
+      // towards the leader and leave sky between their upper spray tips.
+      const incline=.125+.13*THREE.MathUtils.smoothstep(tier,0,.5)-.07*tier;
+      const rise=Math.min(h*(incline+.035*random()),ground+h*.87-origin.y);
       const bow=(random()-.5)*.38*span;
       const arm=[origin,offset(origin,a,span*.19,rise*.39,bow*.25),offset(origin,a,span*.43,rise*.77,bow),
         offset(origin,a,span*.72,rise*.95,bow*.65),offset(origin,a,span,rise*(.88+.12*random()),bow*.4)];
@@ -155,7 +158,7 @@ export function drawJuniorGardenTrees(parent,placements,terrain,quality='high',s
     if(!canopy.visible) return;
     const palette=leafColours[name]||leafColours.summer;
     sprays.forEach((s,i)=>{
-      const growth=name==='spring' ? .55*s.vigour : name==='autumn' ? .88*s.vigour : 1;
+      const growth=name==='spring' ? .43*s.vigour : name==='autumn' ? .88*s.vigour : 1;
       q.setFromEuler(rotation.set(s.tilt*.36,-s.angle,s.tilt));
       scale.set(s.size*growth,s.vertical*growth,s.depth*growth);
       canopy.setMatrixAt(i,matrix.compose(s.centre,q,scale));

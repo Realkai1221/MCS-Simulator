@@ -5,7 +5,7 @@ import {drawJuniorGardenTrees} from './junior-garden-trees.js';
 // Game-space composition looking southwest from The Plain. The back tree
 // grows in the mapped triangular lawn, short of the thin flower border.
 const trees=[
-  {x:3.7,z:-30.5,height:13.8,radius:4.4,yaw:.24},
+  {x:3.7,z:-30.5,height:13.8,radius:4.4,yaw:-.76},
   {x:.3,z:-33.9,height:15.5,radius:4.9,yaw:2.07},
   {x:-25.4,z:-29.4,height:10.9,radius:4.7,yaw:-.62},
 ];
