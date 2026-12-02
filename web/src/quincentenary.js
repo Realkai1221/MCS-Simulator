@@ -15,6 +15,50 @@ const roadHeight=v=>roadPeak-(v<roadCrest ? .79 : .72)*Math.abs(v-roadCrest);
 const courtHeight=v=>courtPeak-.767*Math.abs(v-courtCrest);
 const valley=(roadPeak+.72*roadCrest-courtPeak+.767*courtCrest)/(.72+.767);
 
+// Plate 8 shows a narrow soldier head and a pitched brick sill around each
+// two-light sash. Their upright bed joints differ from the running brickwork.
+function brickCasement(face,panel,L,R,B,T) {
+  const mortar='#93806c', seal='#493536', frame='#8a4c4e';
+  const palette=['#9e7e5f','#a38667','#987b60','#aa8d6d','#9f8368'];
+  const count=Math.round((R-L+.06)/.077), pitch=(R-L+.06)/count;
+  panel(L-.03,R+.03,T,T+.207,.007,mortar);
+  panel(L-.03,R+.03,B-.15,B-.028,.072,mortar);
+  face([[L-.03,B-.028,.072],[R+.03,B-.028,.072],[R+.03,B+.014,-.09],[L-.03,B+.014,-.09]],mortar);
+  for(let j=0;j<count;j++) {
+    const a=L-.03+j*pitch+.0035,b=a+pitch-.007;
+    panel(a,b,T+.008,T+.203,.010,palette[(j*7+1)%palette.length]);
+    const colour=palette[(j*3+Math.floor(j/5))%palette.length];
+    panel(a,b,B-.144,B-.033,.075,colour);
+    face([[a,B-.025,.075],[b,B-.025,.075],[b,B+.017,-.09],[a,B+.017,-.09]],colour);
+  }
+  const mid=(L+R)/2;
+  panel(L,R,B,T,-.11,seal);
+  for(const [a,b,leftRail,rightRail,tint] of [[L,mid,.066,.033,glass],[mid,R,.033,.066,'#6d8793']]) {
+    panel(a+leftRail+.010,b-rightRail-.010,B+.113,T-.091,-.097,tint,'glass');
+    panel(a,b,B+.012,B+.10,-.077,frame);
+    panel(a,b,T-.078,T-.010,-.077,frame);
+    panel(a,a+leftRail,B+.10,T-.078,-.077,frame);
+    panel(b-rightRail,b,B+.10,T-.078,-.077,frame);
+  }
+  panel(mid-.034,mid+.034,B+.021,T-.019,-.069,frame);
+  panel(L+.012,R-.012,T-.057,T-.020,-.067,'#895456');
+}
+
+function ridgeTiles(art,pt,start,end,crest,y) {
+  const length=end-start, count=Math.round(length/.45);
+  const tile=['#73675b','#786a5e','#6e6358','#73665c'];
+  for(let i=0;i<count;i++) {
+    const a=start+length*i/count,b=a+length/count-.007;
+    const hood=u=>[[-.145,-.072],[-.086,.047],[0,.083],[.086,.047],[.145,-.072]]
+      .map(([v,h])=>pt(u,y+h,crest+v));
+    const p=hood(a),q=hood(b);
+    for(let j=1;j<p.length;j++)
+      art.surface([p[j-1],q[j-1],q[j],p[j]],tile[i%tile.length]);
+    if(i===0)art.surface(p,'#554f48');
+    if(i===count-1)art.surface(q,'#554f48');
+  }
+}
+
 function splitFace(face,cut,sign) {
   const clipped=[];
   for(let i=0;i<face.length;i++) {
@@ -81,12 +125,13 @@ export function drawQuincentenary(art,record) {
   for(const u of [1.36,2.50,4.81,5.95,9.48,15.61,18.64,19.83,22.52,23.75])
     rooflight(u,3.34,1.00,.90,roadHeight);
   rooflight(10.05,14.36,.88,.87,courtHeight);
-  for(const [p,q,v,y] of [[streetNorth[0],streetSouth[0],roadCrest,roadPeak],
-    [wingNorth[0],wingSouth[0],courtCrest,courtPeak]])
-    art.beam(pt(p,y+.02,v),pt(q,y+.02,v),.12,.12,'#6f6357');
+  ridgeTiles(art,pt,streetNorth[0]-.11,streetSouth[0]+.05,roadCrest,roadPeak);
+  ridgeTiles(art,pt,wingNorth[0]-.11,wingSouth[0]+.05,courtCrest,courtPeak);
   art.beam(pt(northValley[0],roadHeight(valley),valley),pt(southValley[0],roadHeight(valley),valley),.10,.17,gutter);
 
-  function elevation(start,end,height,crest,windows,eaveBays) {
+  function elevation(n,height,crest,windows) {
+    const start=local[n],end=local[(n+1)%local.length];
+    const eaveBays=n===0 || n===4, gable=n===11 || n===9;
     const du=end[0]-start[0], dv=end[1]-start[1], len=Math.hypot(du,dv);
     const tu=du/len, tv=dv/len;
     const setback=eaveBays ? .22 : 0;
@@ -108,13 +153,17 @@ export function drawQuincentenary(art,record) {
         low=o.head;
       }
       art.surface([on(left,low),on(right,low),on(right,top(right)),on(left,top(left))],brick,'brick');
-      if(!eaveBays)art.beam(on(left,top(left),.06),on(right,top(right),.06),.135,.14,gutter);
+      if(!eaveBays && !gable && n!==8)art.beam(on(left,top(left),.06),on(right,top(right),.06),.135,.14,gutter);
     }
     for(const {left:L,right:R,sill:B,head:T} of openings) {
       const D=-.11;
       face([[L,B,0],[L,T,0],[L,T,D],[L,B,D]],reveal,'brick');
       face([[R,B,D],[R,T,D],[R,T,0],[R,B,0]],reveal,'brick');
       face([[L,T,D],[L,T,0],[R,T,0],[R,T,D]],reveal);
+      if(gable || n===8) {
+        brickCasement(face,panel,L,R,B,T);
+        continue;
+      }
       panel(L,R,B,T,D,joinery);
       panel(L+.06,R-.06,B+.09,T-.075,D+.013,glass,'glass');
       const mid=(L+R)/2;
@@ -140,15 +189,46 @@ export function drawQuincentenary(art,record) {
       }
       for(const y of [.73,.83])art.beam(on(0,y,.05),on(len,y,.05),.08,.055,'#a39786');
     }
+    if(gable) {
+      // The small lip turns the slate finish over the end wall; the head of
+      // each ridge tile remains visible from the forecourt.
+      for(const [a,b] of [[0,summit],[summit,len]]) {
+        face([[a,top(a),0],[b,top(b),0],[b,top(b),.115],[a,top(a),.115]],roof);
+        face([[a,top(a),.115],[b,top(b),.115],[b,top(b)-.065,.115],[a,top(a)-.065,.115]],'#544f4a');
+      }
+    }
+    if(n===8) {
+      // On the long court elevation the slate projects past the upper
+      // casements, casting a deep narrow shadow on the brick below.
+      const out=.275, drop=.767*out;
+      face([[0,top(0),0],[len,top(len),0],[len,top(len)-drop,out],[0,top(0)-drop,out]],roof);
+      face([[0,top(0)-drop-.086,out],[len,top(len)-drop-.086,out],
+        [len,top(len)-drop-.086,0],[0,top(0)-drop-.086,0]],'#746957');
+      face([[0,top(0)-drop,out],[len,top(len)-drop,out],
+        [len,top(len)-drop-.09,out],[0,top(0)-drop-.09,out]],'#46403b');
+      art.beam(on(0,top(0)-drop-.042,out+.031),on(len,top(len)-drop-.042,out+.031),.094,.091,'#3b3b39');
+    }
+    // PD-0020 identifies rainwater pipes at the re-entrant forecourt corner,
+    // the street recess, and twice on the southern stretch of the street eave.
+    const drains=n===10?[.15]:n===2?[.16]:n===4?[len*.335,len*.704]:[];
+    for(const s of drains) {
+      const topY=top(s)-.14, depth=n===4 ? setback+.04 : .11;
+      const colour='#464541';
+      art.beam(on(s,topY,depth),on(s,topY-.19,.076),.085,.085,colour);
+      const [x,,z]=on(s,0,.076);
+      art.add('round',x,(topY-.19-.16)/2,z,.043,topY-.19+.16,.043,colour);
+      for(let y=.38;y<topY-.2;y+=1.46)art.add('round',x,y,z,.05,.052,.05,'#655f55');
+    }
   }
 
   // The northwest drawing gives the offset ground-floor window and the
   // crest-centred upper window. The shorter gable has a vertically stacked pair.
-  const roadWindows=len=>[[len-3.10,.90,3.17,1.85],[len-roadCrest,4.05,3.17,1.64]];
-  const courtGable=[[3.38,.90,3.08,1.85],[3.38,4.05,3.08,1.64]];
+  const roadWindows=len=>[[len-3.50,1.22,2.96,1.47],[len-roadCrest,4.13,2.96,1.28]];
+  const courtWindow=gardenNorth[1]-courtCrest;
+  const courtGable=[[courtWindow,1.22,2.96,1.47],[courtWindow,4.13,2.96,1.28]];
   const courtyard=[];
   for(const s of [2.1,6.33,10.65,14.78]) {
-    courtyard.push([s,3.64,2.84,1.50],[s,1.02,2.78,1.56]);
+    courtyard.push([s,3.69,2.84,1.45],[s,1.08,2.78,1.50]);
   }
   const panels=[
     [[5.47,1.24,3.35,1.31]],[],[[1.73,3.58,2.86,1.80]],[],
@@ -158,7 +238,7 @@ export function drawQuincentenary(art,record) {
   ];
   for(let n=0;n<local.length;n++) {
     const rear=n===7 || n===8 || n===9;
-    elevation(local[n],local[(n+1)%local.length],rear?courtHeight:roadHeight,rear?courtCrest:roadCrest,panels[n],n===0 || n===4);
+    elevation(n,rear?courtHeight:roadHeight,rear?courtCrest:roadCrest,panels[n]);
   }
   // Where the shorter gables project past the valley, only their upper cheek
   // shows above the neighbouring roof. The outer walls continue to grade.
