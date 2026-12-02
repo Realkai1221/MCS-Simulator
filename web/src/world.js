@@ -27,6 +27,7 @@ import { MCS_SPORTS_HALL_ID, drawMcsSportsHall } from './mcs-sports-hall.js';
 import { MCS_STUDIO_ID, drawMcsStudio, studioGroundPolygons } from './mcs-studio.js';
 import { drawSchoolCarPark } from './school-car-park.js';
 import { drawQuadCycleShelter } from './quad-cycle-shelter.js';
+import { drawMusicSchoolGrounds } from './music-school-grounds.js';
 import { drawSchoolFrontage } from './school-frontage.js';
 import { drawJuniorPlayground } from './junior-playground.js';
 import { drawJuniorGarden, juniorGardenFrontOutline } from './junior-garden.js';
@@ -330,6 +331,7 @@ export function createWorld(scene,data,options={}) {
   const sports=drawChristChurchSports(scene,data,terrain,season);
   const parking=drawSchoolCarPark(scene,data,terrain);
   const quadCycles=drawQuadCycleShelter(scene,landscape,data,terrain);
+  const quinnCycles=drawMusicSchoolGrounds(scene,landscape,data,terrain);
   const frontage=drawStHildasFrontage(scene,data,terrain);
   const cottageFront=drawCowleyCottageFrontage(scene,data,terrain);
   const botanic=drawBotanicFrontage(scene,data,terrain,bridges);
@@ -344,7 +346,7 @@ export function createWorld(scene,data,options={}) {
   const buildings=data.buildings.filter(b=>(b.m||0)<1.6 && b.h>.5 && b.id!==BOTANIC_GATEWAY_ID)
     .flatMap(b=>groundFootprints.get(b.id)?.(b) ?? [b.r.map(ringOf)]);
   const walls=new Footprints([...buildings,...propObstacles(data),...streetSignFeet,...courtNets,...courtSeating,...sports.obstacles,
-    ...parking.obstacles,...quadCycles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds,...schoolFrontage,...playground.obstacles]), river=new Footprints(water);
+    ...parking.obstacles,...quadCycles,...quinnCycles,...frontage.obstacles,...cottageFront.obstacles,...botanic.obstacles,...quinnBeds,...schoolFrontage,...playground.obstacles]), river=new Footprints(water);
   drawCherwellShoreline(scene,data,bridges,water,river,terrain,walls,options.quality);
   const [minX,minZ,maxX,maxZ]=data.bounds;
   const bounds={minX,minZ,maxX,maxZ};

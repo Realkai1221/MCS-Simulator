@@ -747,8 +747,8 @@ function drawMusicSchool(art, ring, height, materials) {
   drawMusicFrontage(art,edges,at,eaves,deck,northeast,southeast,west,materials.glass);
   for (const [i,edge] of edges.entries()) {
     const u=edge.length/2;
-    if(i===1 || i===4 || i===5)edge.slab(u,eaves/2,-.095,edge.length,eaves,.19,brick,'brick');
-    edge.slab(u,.14,.012,edge.length,.28,.075,'#978a75');
+    if(i===1 || i===5)edge.slab(u,eaves/2,-.095,edge.length,eaves,.19,brick,'brick');
+    if(i!==4)edge.slab(u,.14,.012,edge.length,.28,.075,'#978a75');
   }
 
   function upperWall(points) {
@@ -778,22 +778,6 @@ function drawMusicSchool(art, ring, height, materials) {
     }
   }
   const profile = [at(0,deck),at(1,deck),northeast,at(2,eaves),at(3,eaves),at(4,eaves),west,at(5,deck)];
-  for (let i=0;i<profile.length;i++) art.beam(profile[i],profile[(i+1)%profile.length],.16,.15,fascia);
-
-  // Keep the campus illustration's approximate court elevation alongside
-  // the more closely documented elevations on the public-road corner.
-  function window(edge,t,width,y=1.88,h=1.38) {
-    const u=edge.length*t;
-    edge.slab(u,y,.025,width+.18,h+.2,.095,'#927e66');
-    edge.slab(u,y,.09,width+.08,h+.09,.07,trim);
-    edge.slab(u,y,.14,width,h,.043,'#627c82',materials.glass);
-    edge.slab(u,y+h*.20,.168,width,.06,.056,trim);
-    edge.slab(u,y-h/2-.105,.085,width+.24,.09,.24,'#c3bbaa');
-  }
-  for (const t of [.18,.36,.70]) window(edges[4],t,1.16);
-  const court = edges[4], door = court.length*.86;
-  court.slab(door,1.14,.035,1.31,2.28,.1,'#988874');
-  court.slab(door,1.09,.104,1.13,2.18,.074,'#5b6c6a');
-  court.slab(door-.19,1.52,.16,.24,.76,.042,'#80969a',materials.glass);
-  court.slab(door+.35,1.04,.19,.12,.038,.065,'#bdc2b9');
+  // The folded court-side verge in drawMusicFrontage covers spans 5 and 6.
+  for (const i of [0,1,2,3,4,7]) art.beam(profile[i],profile[(i+1)%profile.length],.16,.15,fascia);
 }

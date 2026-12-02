@@ -59,6 +59,26 @@ test('the inset casements and brick reveals follow the northwest gable after an 
   }
 });
 
+test('the forecourt sash has two recessed lights and a projecting brick sill, and the court eave shelters the wall',()=>{
+  const glass=m.getObjectByName('Campus glass surfaces');
+  function north(v,y) {
+    const [x,z]=pt(-2,v);
+    return new THREE.Raycaster(new THREE.Vector3(x,y,z),new THREE.Vector3(dx,0,dz))
+      .intersectObjects(m.children,true)[0];
+  }
+  for(const v of [6.20,7.60])assert.equal(north(v,5.22).object,glass,'clear upper pane');
+  assert.equal(north(6.92,5.22).object.name,'Campus plain surfaces','painted meeting stile');
+  const jamb=north(4.75,4.045),sill=north(6.20,4.045);
+  assert.equal(jamb.object.name,'Campus brick surfaces');
+  assert.ok(jamb.distance-sill.distance>.06 && jamb.distance-sill.distance<.09,'sill stands forward of brick');
+  function edge(v) {
+    const [x,z]=pt(14,v);
+    return new THREE.Raycaster(new THREE.Vector3(x,20,z),down).intersectObjects(m.children,true)[0];
+  }
+  assert.ok(edge(17.025).point.y>5.30 && edge(17.025).point.y<5.55,'court eave projects beyond footprint');
+  assert.equal(edge(17.36),undefined,'court-side clearance beyond gutter');
+});
+
 test('the Iffley Road elevation has paired rooflights, a recessed upper casement and a single broad lower sash',()=>{
   const glass=m.getObjectByName('Campus glass surfaces');
   function roofGlass(u,v) {

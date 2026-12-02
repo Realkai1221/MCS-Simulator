@@ -49,3 +49,26 @@ test('the lane-side glazing sits inside the red-framed brick reveals',()=>{
   assert.equal(jamb.object.name,'Campus box-plain');
   assert.ok(glass.distance>jamb.distance+.05 && jamb.distance>brick.distance+.02);
 });
+
+test('the Milham-facing windows sit back from the wall and the door meets the surveyed ramp',()=>{
+  // Look squarely into the facade from the north-west end of the court path.
+  const corner=new THREE.Vector3(91.7,0,151.9);
+  const along=new THREE.Vector3(7.2,0,12.5),length=along.length();
+  along.normalize();
+  const inward=new THREE.Vector3(along.z,0,-along.x);
+  function hit(u,y) {
+    const from=corner.clone().addScaledVector(along,u).addScaledVector(inward,-.75);
+    from.y=y;
+    return new THREE.Raycaster(from,inward,0,1.1).intersectObject(group,true)[0];
+  }
+  const bay=.30*length;
+  const glass=hit(bay+.25,1.72),brick=hit(bay+.85,1.72),mullion=hit(bay,1.72);
+  assert.equal(brick?.object.name,'Campus box-brick');
+  assert.equal(glass?.object.name,'Campus box-glass');
+  assert.ok(glass.distance-mullion.distance>.06 && mullion.distance-brick.distance>.02);
+  const sill=hit(bay+.25,1.08);
+  assert.ok(brick.distance-sill.distance>.16,'sill projects out past the brickwork');
+  // A plinth across the opening would visibly cut off the leaf over the ramp.
+  const door=hit(.95,.53),kickPlate=hit(.95,.14),plinth=hit(1.77,.14);
+  assert.ok(door.distance>brick.distance+.10 && kickPlate.distance>plinth.distance+.12);
+});
