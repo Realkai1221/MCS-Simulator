@@ -10,7 +10,7 @@ export function drawChristChurchCourtFixtures(scene,art,courts,terrain) {
   if(!platforms.length) return [];
   const screens=new SportsNet(), lenses=[], obstacles=[];
   const steel='#355441', wire='#446648', zinc='#777e78';
-  for(const {frame,halfLength,halfWidth} of platforms) {
+  for(const {frame,halfLength,halfWidth,masts} of platforms) {
     const c=Math.cos(frame.angle), s=Math.sin(frame.angle), yaw=[0,-frame.angle,0];
     const plan=(u,v)=>[frame.x+u*c-v*s,frame.z+u*s+v*c];
     function at(u,v,height) {
@@ -36,14 +36,8 @@ export function drawChristChurchCourtFixtures(scene,art,courts,terrain) {
       footprint(u-.05,-span-.05,u+.05,span+.05);
     }
 
-    // Put the masts on the two outer sidelines, leaving the strip between the
-    // platforms open. The standalone eastern fast court faces west into play.
-    const other=platforms.find(p=>p.frame!==frame);
-    const outside=other ? Math.sign(-(frame.x-other.frame.x)*s+(frame.z-other.frame.z)*c) :
-      (frame.id==='w925232319'?1:-1)*Math.sign(-s);
-    const v=(outside||1)*(halfWidth+.36);
-    for(const end of [-1,1]) {
-      const u=end*halfLength*.66, [x,ground,z]=at(u,v,0), height=7.25;
+    for(const {u,v} of masts) {
+      const [x,ground,z]=at(u,v,0), height=7.25;
       function mastPoint(du,dv,h) {
         const [px,pz]=plan(u+du,v+dv);
         return [px,ground+h,pz];

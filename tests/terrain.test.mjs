@@ -125,7 +125,7 @@ test('Christ Church switches the playing surfaces, goals and net collisions toge
     assert.ok(world.collides(...cricketPartition));
     assert.equal(world.collides(...lane),false);
   }
-  for (const id of ['milham-ford','christ-church-sports-ground']) {
+  for (const id of ['milham-ford','music-courtside','christ-church-sports-ground']) {
     const stop=world.landmarks.find(p=>p.id===id);
     const view=world.views.find(v=>v.id===id);
     assert.deepEqual(view.arrival,[stop.x,stop.z]);

@@ -9,7 +9,7 @@ registerHooks({resolve(specifier,ctx,next) {
   return next(aliases[specifier] ? new URL(aliases[specifier],page).href : specifier,ctx);
 }});
 const {Scene,Vector3,Raycaster}=await import('three');
-const {courtPlatforms,hardCourtIds}=await import('../web/src/christ-church-courts.js');
+const {courtPlatforms,drawCourtFinishes,grassCourtIds,hardCourtIds}=await import('../web/src/christ-church-courts.js');
 const {drawChristChurchCourtFixtures}=await import('../web/src/christ-church-court-fixtures.js');
 const {Footprints,propObstacles}=await import('../web/src/world-data.js');
 const {makeArt}=await import('../web/src/world-art.js');
@@ -97,4 +97,36 @@ test('fixtures follow the supplied pitch records and leave an absent venue empty
   assert.equal(empty.scene.children.length,0);
   const east=build(flatTerrain,hard.filter(row=>row.id==='w925232319'));
   assert.equal(east.shapes.length,4,'the standalone court can render independently');
+});
+
+test('only hard courts, their paint and their run-offs receive the four inward light pools',()=>{
+  const scene=new Scene();
+  drawCourtFinishes(scene,hard,measured,{netball:data.areas.find(r=>r.id==='w925232320')});
+  drawCourtFinishes(scene,data.areas.filter(r=>grassCourtIds.has(r.id)),measured,{grass:true});
+  const materials=scene.children.map(mesh=>{
+    const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <emissivemap_fragment>'};
+    mesh.material.onBeforeCompile(shader);
+    return {name:mesh.name,shader,key:mesh.material.customProgramCacheKey()};
+  });
+  const leds=materials.filter(m=>m.shader.uniforms.uCourtNight);
+  assert.deepEqual(leds.map(m=>m.name),['Christ Church all-weather run-offs','Christ Church all-weather surfaces',
+    'Christ Church all-weather court markings']);
+  const platforms=courtPlatforms(hard);
+  for(const {shader,key} of leds) {
+    assert.match(key,/court-led-4$/);
+    assert.strictEqual(shader.uniforms.uCourtNight,buildingUniforms.uNight);
+    assert.match(shader.fragmentShader,/if\(uCourtNight>0\.\)/);
+    const spots=shader.uniforms.uCourtSpots.value;
+    assert.equal(spots.length,4);
+    for(const [index,{aim}] of platforms.flatMap(p=>p.masts).entries()) {
+      assert.deepEqual([spots[index].x,spots[index].y],aim);
+      assert.ok(spots[index].z>0,'each beam attenuates away from its individual target');
+    }
+  }
+  for(const {frame,halfLength,halfWidth,masts} of platforms) for(const {u,v,aim} of masts) {
+    const c=Math.cos(frame.angle),s=Math.sin(frame.angle);
+    const dx=aim[0]-frame.x,dz=aim[1]-frame.z;
+    assert.ok(Math.abs(dx*c+dz*s)<Math.abs(u) && Math.abs(u)<halfLength);
+    assert.ok(Math.abs(-dx*s+dz*c)<halfWidth && halfWidth<Math.abs(v),'light lands on court from the outer mast');
+  }
 });

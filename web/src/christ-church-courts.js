@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {FlatBuilder, rgb, ringOf} from './geom.js';
+import {buildingUniforms, FlatBuilder, rgb, ringOf} from './geom.js';
 import {frameOf} from './world-data.js';
 import {groundMaterial} from './ground-material.js';
 import {turfMaterial} from './playing-turf.js';
@@ -72,7 +72,7 @@ function grassFinish() {
 export function courtPlatforms(courts) {
   const frames=courts.map(record=>({id:record.id,...frameOf(ringOf(record.r[0]))}));
   const platforms=[frames.filter(f=>f.id!=='w925232319'),frames.filter(f=>f.id==='w925232319')];
-  return platforms.filter(p=>p.length).map(platform=>{
+  const surfaces=platforms.filter(p=>p.length).map(platform=>{
     const outline=platform.flatMap(f=>rectangle(courtPoint(f),f.length/2,f.width/2)[0]);
     const frame={...platform[0]};
     frame.x=platform.reduce((sum,f)=>sum+f.x,0)/platform.length;
@@ -82,6 +82,45 @@ export function courtPlatforms(courts) {
     const halfWidth=Math.max(...outline.map(([x,z])=>Math.abs(-(x-frame.x)*s+(z-frame.z)*c)))+2.7;
     return {frame,halfLength,halfWidth};
   });
+  for(const platform of surfaces) {
+    const {frame,halfLength,halfWidth}=platform;
+    const c=Math.cos(frame.angle),s=Math.sin(frame.angle),at=courtPoint(frame);
+    const other=surfaces.find(p=>p!==platform);
+    const outside=other ? Math.sign(-(frame.x-other.frame.x)*s+(frame.z-other.frame.z)*c) :
+      (frame.id==='w925232319'?1:-1)*Math.sign(-s);
+    const v=(outside||1)*(halfWidth+.36);
+    // Flat cut-off luminaires stand on the outer sidelines. Their asymmetric
+    // optics throw light down and inward, towards the service boxes.
+    platform.masts=[-1,1].map(end=>{
+      const u=end*halfLength*.66;
+      return {u,v,aim:at(u*.78,v*.42)};
+    });
+  }
+  return surfaces;
+}
+
+function floodlit(material,spots,position) {
+  if(!spots.length) return material;
+  const compile=material.onBeforeCompile, key=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>key+'-court-led-'+spots.length;
+  material.onBeforeCompile=shader=>{
+    compile(shader);
+    shader.uniforms.uCourtNight=buildingUniforms.uNight;
+    shader.uniforms.uCourtSpots={value:spots};
+    shader.fragmentShader=`uniform float uCourtNight;
+      uniform vec3 uCourtSpots[${spots.length}];
+    `+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      if(uCourtNight>0.) {
+        float lightSum=0.;
+        for(int i=0;i<${spots.length};i++) {
+          vec2 delta=${position}-uCourtSpots[i].xy;
+          float falloff=max(0.,1.-dot(delta,delta)*uCourtSpots[i].z);
+          lightSum+=falloff*falloff;
+        }
+        totalEmissiveRadiance+=diffuseColor.rgb*vec3(.39,.44,.43)*uCourtNight*lightSum;
+      }`);
+  };
+  return material;
 }
 
 // Keep the position and orientation of every mapped pitch. Only the western
@@ -93,10 +132,12 @@ export function drawCourtFinishes(group,courts,terrain,{grass=false,netball}={})
   // Thin paint strokes need longitudinal samples too when crossing the DTM.
   const paint=new FlatBuilder(measured,2.5),metres=[];
   const frames=courts.map(record=>({id:record.id,...frameOf(ringOf(record.r[0]))}));
-  if(!grass) {
-    for(const {frame,halfLength,halfWidth} of courtPlatforms(courts)) {
-      base.poly(rectangle(courtPoint(frame),halfLength,halfWidth),.040,rgb('#547854'));
-    }
+  const platforms=grass?[]:courtPlatforms(courts);
+  const spots=[];
+  for(const {frame,halfLength,halfWidth,masts} of platforms) {
+    base.poly(rectangle(courtPoint(frame),halfLength,halfWidth),.040,rgb('#547854'));
+    const radius=halfLength+halfWidth*.68;
+    for(const {aim} of masts) spots.push(new THREE.Vector3(...aim,1/(radius*radius)));
   }
   for(const frame of frames) {
     const at=courtPoint(frame),l=frame.length/2,w=frame.width/2;
@@ -114,10 +155,11 @@ export function drawCourtFinishes(group,courts,terrain,{grass=false,netball}={})
   if(netball) netballLines(paint,frameOf(ringOf(netball.r[0])));
   for(const frame of frames) tennisLines(paint,frame);
   const type=grass?'lawn':'all-weather';
-  if(base.p.length) addSurface(group,base,groundMaterial('court'),-89,'Christ Church all-weather run-offs');
+  if(base.p.length) addSurface(group,base,floodlit(groundMaterial('court'),spots,'groundMetres'),-89,'Christ Church all-weather run-offs');
   if(finish.p.length) {
-    const mesh=addSurface(group,finish,grass?grassFinish():turfMaterial('synthetic-courts'),-88,'Christ Church '+type+' surfaces');
+    const surface=grass?grassFinish():floodlit(turfMaterial('synthetic-courts'),spots,'turfXZ');
+    const mesh=addSurface(group,finish,surface,-88,'Christ Church '+type+' surfaces');
     if(grass) mesh.geometry.setAttribute('courtMetres',new THREE.Float32BufferAttribute(metres,2));
   }
-  addSurface(group,paint,groundMaterial('court'),-87,'Christ Church '+type+' court markings');
+  addSurface(group,paint,floodlit(groundMaterial('court'),spots,'groundMetres'),-87,'Christ Church '+type+' court markings');
 }
