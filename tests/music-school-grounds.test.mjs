@@ -47,3 +47,11 @@ test('the shelter feet have collision and the existing Quinn arrival has a clear
     }
   }
 });
+
+test('the narrow street eave margin meets grass behind the public footway',()=>{
+  const grass=scene.getObjectByName('Music and Quinn building-side lawn');
+  assert.ok(Number.isFinite(height(walk,110.12,152.92)),'Hard surface alongside the Music wall');
+  assert.ok(Number.isFinite(height(grass,112,152.1)),'Street lawn between wall and hedge');
+  assert.equal(height(grass,106.4,130.2),undefined,'Public footway remains clear');
+  assert.equal(height(grass,104,153),undefined,'Grass stops at the building');
+});

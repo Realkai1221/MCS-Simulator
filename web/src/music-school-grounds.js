@@ -38,13 +38,25 @@ function courtFlagsMaterial() {
 function drawGround(group,terrain,frame) {
   const grade=terrain.bounds?terrain:null;
   const flags=new FlatBuilder(grade,1.1),details=new FlatBuilder(grade,.8);
+  const at=(u,v)=>frame.plan(u,v);
+  // PD-0020 marks grass between the road hedge and the long street eave.
+  // Leave the narrow wall margin hard. The south end tucks under the existing
+  // tree bed, whose own leaf litter and grasses draw above this base.
+  const lawn=new FlatBuilder(grade,1.3);
+  const verge=[[.05,-.88],[25.86,-.88],[29.13,-.41],[40.28,-.43],
+    [41.58,-2.35],[42.28,-7.69],[14.30,-7.02],[.05,-6.58]];
+  lawn.poly([verge.map(([u,v])=>at(u,v))],.052,rgb('#839663'));
+  const grass=lawn.mesh(groundMaterial('grass'),-78.2);
+  grass.name='Music and Quinn building-side lawn';group.add(grass);
   flags.poly([walk],.055,rgb('#a59f91'));
+  flags.poly([[[.05,-.88],[25.86,-.88],[29.13,-.41],[40.28,-.43],[40.27,.45],
+    [29.13,.47],[25.84,-.012],[14.32,.035],[10.88,.04],[.05,-.014]].map(([u,v])=>at(u,v))],
+    .055,rgb('#a6a294'));
   const floor=flags.mesh(courtFlagsMaterial(),-76);
   floor.name='Quinn and Music court walk';group.add(floor);
 
   // A narrow concrete strip bends across the tarmac between the two groups
   // of cycle racks. The adjoining tarmac already belongs to the schoolyard.
-  const at=(u,v)=>frame.plan(u,v);
   details.ribbon([at(-3.47,.85),at(-3.49,8.42),at(-4.42,11.71)],.32,.055,rgb('#afa99b'));
   function panel(u0,v0,u1,v1,y,colour) {
     details.poly([[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)]],y,rgb(colour));
