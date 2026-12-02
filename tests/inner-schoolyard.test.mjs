@@ -74,6 +74,16 @@ test('the four survey-visible Kingball courts have turf-coloured paint and chalk
   assert.equal(hits(paint,42,102).length,0);
 });
 
+test('the tarmac continues around Science to the Colin Sanders forecourt',()=>{
+  for(const [x,z] of [[66,111],[70,111.5],[74,111.8],[78,114],[84,118.5]]) {
+    const y=hits(asphalt,x,z)[0]?.point.y;
+    assert.ok(Math.abs(y-terrain.height(x,z)-.045)<.001,'Continuous tarmac at '+[x,z]);
+  }
+  for(const [x,z] of [[78,106],[76,125],[88,129],[88.5,112]]) {
+    assert.equal(hits(asphalt,x,z).length,0,'Keep building and planted edges clear at '+[x,z]);
+  }
+});
+
 test('surveyed paving follows the sloping yard edge and returns to the Richard Record footway',()=>{
   const builder=new FlatBuilder(terrain,1.5);
   addMainQuadPaving(builder);
