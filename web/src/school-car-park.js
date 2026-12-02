@@ -5,6 +5,7 @@ import {parkingApron, parkingLayout, parkingVerge, parkedVehicles, schoolParking
 import {drawParkedVehicles, parkingObstacles} from './parked-vehicles.js';
 import {addInnerSchoolyard, addKingballPaint} from './inner-schoolyard.js';
 import {addRecordFootway} from './record-footway.js';
+import {finishMainQuadPaving} from './main-quad-paving.js';
 
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const hump={x:-9.8,z:155.1,dx:.49,dz:.872};
@@ -112,6 +113,7 @@ export function drawSchoolCarPark(scene,data,terrain) {
 
   function add(builder,kind,order,name) {
     const mesh=builder.mesh(groundMaterial(kind),order);
+    if(builder===details) finishMainQuadPaving(details,mesh);
     mesh.name=name;
     mesh.frustumCulled=true;
     scene.add(mesh);
