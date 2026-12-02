@@ -41,25 +41,36 @@ export function carParkAggregateMap() {
   return sharedGrain=map;
 }
 
-const asphaltFragment=`
+// Both yards use the same aggregate in world metres. The playground binder is
+// lighter, and the parking finish changes gradually at the ends of the bays.
+const yardGrain=`
+  float chip = texture2D(carParkGrain,p/.96).r;
+  float coarse = patchNoise(p*.28+vec2(43.,8.));
+  float fines = texture2D(carParkGrain,vec2(-p.y,p.x)/3.4+vec2(.13,.4)).r;
+  float broad = patchNoise(p*.084+vec2(9.,21.));
+  float tone = 1. + .26*(coarse-.5) + .24*(broad-.5) + .19*(fines-.5) + .85*(chip-.5);
+  vec3 playground = vec3(.165,.169,.168)*tone;`;
+
+const asphaltFragment=yardGrain+`
+  diffuseColor.rgb=playground;
   if (vCarParkFinish.x > .5) {
-    // The apron polygon reaches slightly past the bay backs into the Kingball quad.
     float backX = p.y < 118.13 ? mix(20.4,21.,clamp((p.y-115.5)/2.63,0.,1.))
                               : mix(21.,22.8,clamp((p.y-118.13)/29.71,0.,1.));
     float southEdge = 147.84 - max(0.,p.x-22.8)*(.74/8.1);
-    float quad = smoothstep(-.025,.025,p.x-backX)*(1.-smoothstep(-.025,.025,p.y-southEdge));
-    float chip = texture2D(carParkGrain,p/.96).r;
-    float coarse = patchNoise(p*.28+vec2(43.,8.));
-    float fines = texture2D(carParkGrain,vec2(-p.y,p.x)/3.4+vec2(.13,.4)).r;
-    // Slight polish in the broad turn from the south row into the open aisle.
+    float insideLot = max(backX-p.x,p.y-southEdge);
+    float parking = smoothstep(0.,1.35,insideLot + .12*(coarse-.5));
     float radius = length((p-vec2(.5,140.))*vec2(.95,.87));
     float pass = 2.-smoothstep(.18,1.45,abs(radius-10.7))-smoothstep(.18,1.45,abs(radius-12.3));
     float wear = pass*smoothstep(127.,141.,p.y)*(1.-smoothstep(151.,158.,p.y));
-    float broad = patchNoise(p*.084+vec2(9.,21.));
-    float tone = 1. + .26*(coarse-.5) + .24*(broad-.5) + .19*(fines-.5) + .85*(chip-.5) - .10*wear;
-    vec3 asphalt = vColor.rgb*vec3(.64,.70,.77)*tone;
-    diffuseColor.rgb=mix(asphalt,diffuseColor.rgb,quad);
+    vec3 asphalt = vColor.rgb*vec3(.64,.70,.77)*(tone-.10*wear);
+    diffuseColor.rgb=mix(playground,asphalt,parking);
   }`;
+
+const kingballFragment=yardGrain+`
+  float wear = smoothstep(.31,.78,patchNoise(p*.48));
+  float exposed = .11 + .28*wear + .48*smoothstep(.60,.82,chip);
+  vec3 pigment = vColor.rgb*(.98+.38*(chip-.5)+.11*(coarse-.5));
+  diffuseColor.rgb=mix(pigment,playground,exposed);`;
 
 const paintFragment=`
   if (vCarParkFinish.x > .5) {
@@ -76,17 +87,20 @@ const paintFragment=`
     diffuseColor.rgb=mix(vec3(.102,.106,.111),pigment,cover);
   }`;
 
-function finishMaterial(material,isAsphalt) {
-  const original=material.onBeforeCompile;
-  const key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'-school-car-park-v1';
+function finishMaterial(material,kind) {
+  const fragment={asphalt:asphaltFragment,markings:paintFragment,kingball:kingballFragment}[kind];
+  const original=material.onBeforeCompile, key=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>key+'-school-'+kind;
   material.onBeforeCompile=function(shader,renderer) {
     original.call(this,shader,renderer);
     shader.uniforms.carParkGrain={value:carParkAggregateMap()};
-    shader.vertexShader='attribute vec2 carParkFinish;\nvarying vec2 vCarParkFinish;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvCarParkFinish = carParkFinish;');
-    shader.fragmentShader='uniform sampler2D carParkGrain;\nvarying vec2 vCarParkFinish;\n'+shader.fragmentShader
-      .replace('#include <alphamap_fragment>','#include <alphamap_fragment>\n'+(isAsphalt ? asphaltFragment : paintFragment));
+    if(kind!=='kingball') {
+      shader.vertexShader='attribute vec2 carParkFinish;\nvarying vec2 vCarParkFinish;\n'+shader.vertexShader
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvCarParkFinish = carParkFinish;');
+      shader.fragmentShader='varying vec2 vCarParkFinish;\n'+shader.fragmentShader;
+    }
+    shader.fragmentShader='uniform sampler2D carParkGrain;\n'+shader.fragmentShader
+      .replace('#include <alphamap_fragment>','#include <alphamap_fragment>\n'+fragment);
   };
 }
 
@@ -114,7 +128,7 @@ function cover(details,x,z,yaw) {
 
 // Emit the parking paint once, in the same batch as the courtyard markings.
 // Invoke after addInnerSchoolyard and before the mapped lot/apron polygons.
-export function addSchoolCarParkFinishes(surface,details) {
+export function addSchoolCarParkFinishes(surface,details,courtPaint) {
   const asphaltStart=count(surface);
   cover(details,8.3,148.8,-1.06);
   cover(details,12.4,151.3,-1.06);
@@ -172,6 +186,10 @@ export function addSchoolCarParkFinishes(surface,details) {
   const paintEnd=count(details);
   return {
     applyTo(mesh,builder) {
+      if (builder===courtPaint) {
+        finishMaterial(mesh.material,'kingball');
+        return;
+      }
       if (builder!==surface && builder!==details) return;
       const isAsphalt=builder===surface, vertices=mesh.geometry.getAttribute('position').count;
       const flags=new Int8Array(vertices*2);
@@ -181,7 +199,7 @@ export function addSchoolCarParkFinishes(surface,details) {
         if (!isAsphalt) flags[i*2+1]=edges[i-first] ?? 0;
       }
       mesh.geometry.setAttribute('carParkFinish',new THREE.BufferAttribute(flags,2,true));
-      finishMaterial(mesh.material,isAsphalt);
+      finishMaterial(mesh.material,isAsphalt ? 'asphalt' : 'markings');
     }
   };
 }

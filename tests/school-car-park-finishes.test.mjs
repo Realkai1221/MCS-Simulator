@@ -13,6 +13,7 @@ const {groundMaterial}=await import('../web/src/ground-material.js');
 const {addInnerSchoolyard}=await import('../web/src/inner-schoolyard.js');
 const {parkingApron,parkingLayout,schoolParkingId}=await import('../web/src/parking-layout.js');
 const {addSchoolCarParkFinishes}=await import('../web/src/school-car-park-finishes.js');
+const {drawSchoolCarPark}=await import('../web/src/school-car-park.js');
 const read=name=>readFileSync(new URL('data/'+name,page));
 const data=JSON.parse(read('world.json')),meta=JSON.parse(read('oxford-terrain.json')),bytes=read(meta.file);
 const terrain=decodeTerrain(meta,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
@@ -40,6 +41,22 @@ function hits(mesh,ground,[x,z]) {
   const y=ground.height(x,z);
   return new THREE.Raycaster(new THREE.Vector3(x,y+1,z),down,0,2).intersectObject(mesh);
 }
+
+test('the playable car park, paving batch and Kingball paint share one aggregate texture',()=>{
+  const scene=new THREE.Scene();
+  drawSchoolCarPark(scene,data,terrain);
+  const shaders=['School car park asphalt','Entrance quad paving and bay markings','Main quad Kingball paint']
+    .map(name=>{
+      const mesh=scene.getObjectByName(name);
+      const shader={...THREE.ShaderLib.lambert,uniforms:{}};
+      mesh.material.onBeforeCompile(shader);
+      assert.ok(shader.uniforms.carParkGrain?.value?.isDataTexture,name);
+      return shader;
+    });
+  assert.equal(new Set(shaders.map(s=>s.uniforms.carParkGrain.value)).size,1);
+  assert.match(shaders[1].vertexShader,/attribute float quadFinish/);
+  assert.match(shaders[1].vertexShader,/attribute vec2 carParkFinish/);
+});
 
 for(const [label,ground] of [['measured terrain',terrain],['flat fallback',flatTerrain]]) {
   test('all existing bay dividers, the accessible hatch and aisle arrows remain on '+label,()=>{

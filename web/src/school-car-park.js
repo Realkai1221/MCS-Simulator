@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {FlatBuilder, rgb, ringOf} from './geom.js';
 import {groundMaterial} from './ground-material.js';
-import {parkingApron, parkingLayout, parkingVerge, parkedVehicles, schoolParkingId} from './parking-layout.js';
+import {parkingApron, parkingVerge, parkedVehicles, schoolParkingId} from './parking-layout.js';
 import {drawParkedVehicles, parkingObstacles} from './parked-vehicles.js';
 import {addInnerSchoolyard, addKingballPaint} from './inner-schoolyard.js';
 import {addRecordFootway} from './record-footway.js';
 import {finishMainQuadPaving} from './main-quad-paving.js';
+import {addSchoolCarParkFinishes} from './school-car-park-finishes.js';
 
-const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const hump={x:-9.8,z:155.1,dx:.49,dz:.872};
 const onHump=(across,along)=>[hump.x+hump.dx*along-hump.dz*across,
   hump.z+hump.dz*along+hump.dx*across];
@@ -21,12 +21,6 @@ export function entranceRise(x,z) {
   const across=Math.abs(-dx*hump.dz+dz*hump.dx);
   if(along>=.85 || across>=2.7) return 0;
   return .095*(1+Math.cos(Math.PI*along/.85))/2*Math.min(1,(2.7-across)/.45);
-}
-
-function arrow(builder,x,z,yaw) {
-  const points=[[-.14,-1.3],[.14,-1.3],[.14,.26],[.51,.26],[0,1.28],[-.51,.26],[-.14,.26]];
-  builder.poly([points.map(([u,v])=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),
-    z-u*Math.sin(yaw)+v*Math.cos(yaw)])],.06,rgb('#d8d3bf'));
 }
 
 function raisedKerbs(scene,terrain,rings) {
@@ -74,6 +68,7 @@ export function drawSchoolCarPark(scene,data,terrain) {
   const asphalt=rgb('#787673'), kerb=rgb('#b4b1a5'), paint=rgb('#e3dfcf');
   addInnerSchoolyard(surface,details,planting);
   addKingballPaint(courtPaint);
+  const carParkFinishes=addSchoolCarParkFinishes(surface,details,courtPaint);
   surface.poly(area.r.map(ringOf),.045,asphalt);
   surface.poly([parkingApron],.045,asphalt);
   planting.poly([parkingVerge],.05,rgb('#879865'));
@@ -86,16 +81,6 @@ export function drawSchoolCarPark(scene,data,terrain) {
   planting.poly([bed],.055,rgb('#635e48'));
   details.ribbon([...bed,bed[0]],.17,.073,kerb);
   raisedKerbs(scene,terrain,[parkingVerge,bed]);
-
-  for(const ends of parkingLayout.lines) details.ribbon(ends,.095,.062,paint,false);
-  const [a,b,c,d]=parkingLayout.accessibleAisle;
-  for(let i=0;i<8;i++) {
-    const from=i/8,to=(i+1)/8;
-    details.ribbon([mix(a,d,from),mix(b,c,to)],.08,.063,paint,false);
-    details.ribbon([mix(b,c,from),mix(a,d,to)],.08,.063,paint,false);
-  }
-  arrow(details,10.6,127.4,-.05);
-  arrow(details,11.2,146,-1.07);
 
   const crown=new FlatBuilder({...terrain,height:(x,z)=>terrain.height(x,z)+entranceRise(x,z)});
   const spans=[-2.7,-2.25,0,2.25,2.7];
@@ -113,6 +98,7 @@ export function drawSchoolCarPark(scene,data,terrain) {
 
   function add(builder,kind,order,name) {
     const mesh=builder.mesh(groundMaterial(kind),order);
+    carParkFinishes.applyTo(mesh,builder);
     if(builder===details) finishMainQuadPaving(details,mesh);
     mesh.name=name;
     mesh.frustumCulled=true;
@@ -120,7 +106,7 @@ export function drawSchoolCarPark(scene,data,terrain) {
   }
   add(surface,'parking',-80,'School car park asphalt');
   add(planting,'grass',-79,'Entrance quad planting');
-  add(courtPaint,'kingball',-78.5,'Main quad Kingball paint');
+  add(courtPaint,'parking',-78.5,'Main quad Kingball paint');
   add(details,'path',-78,'Entrance quad paving and bay markings');
   add(crown,'road',-77,'Cowley Place entrance hump');
   drawParkedVehicles(scene,terrain,parkedVehicles);

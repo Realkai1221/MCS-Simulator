@@ -8,10 +8,6 @@ The photographed asphalt has fine aggregate, subtle differences in tone and a fe
 
 The numeral stencils follow the survey’s legible sequences 1–7, 9–18 and 19–30, plus the individually recorded 32 and 35 on the short return. Their baselines follow the directions on the drawing. In bay 21 the number sits farther into the bay, leaving the wheelchair symbol towards the aisle. The three words of the minibus legend keep their separate positions on the aisle side of the row, with “MCS” nearest bay 2 and “ONLY” nearest bay 5. The game uses approximate stencil shapes, paint widths and offsets from the dividers.
 
-## Integration in `web/src/school-car-park.js`
+## In the simulator
 
-1. Import `addSchoolCarParkFinishes` from `./school-car-park-finishes.js`. In `drawSchoolCarPark`, call `const finishes = addSchoolCarParkFinishes(surface, details);` immediately after `addInnerSchoolyard(surface, details, planting);`, before adding the parking polygons.
-2. Remove the original parking paint block from `for (const ends of parkingLayout.lines)` through `arrow(details,11.2,146,-1.07);` inclusive. The module draws those marks at their original coordinates. Remove the now-unused local `arrow` function and `parkingLayout` import if they have no other callers. The hump still uses the local `paint` colour.
-3. In the local `add(builder,kind,order,name)` helper, call `finishes.applyTo(mesh, builder);` immediately after `builder.mesh(...)` creates the mesh. The existing batch order keeps the colonnade pavement and kerb over the bay ends. The new aggregate and paint share one 256 × 256 single-channel texture generated in memory.
-
-For the adjoining quad material, `carParkAggregateMap()` from the same module returns that shared texture. Sample its red channel at `worldXZ / .96` to match the parking-side grain scale and phase.
+A 256 × 256 single-channel texture represents the aggregate in the car park, connecting tarmac and Kingball paint. The renderer generates it once and samples it at the same scale throughout the quad. The parking binder darkens towards the aisle. The stone footway tapers to meet the bay ends along the Richard Record colonnade. [Quad and colonnade paving](entrance-quad-footway.md)

@@ -8,8 +8,8 @@ The July 2025 existing-site survey labels the main playground as tarmac. It reco
 - **North end.** Cut flags fill the taper between the mapped yard edge and the existing Big School passage. The taper is widest beside the 1928 corner. Its cut stones and precise boundary are a fit to the two existing game surfaces.
 - **Play area.** The game's four green Kingball courts follow its January 2014 aerial trace. The 2025 drawing shows additional overlapping linework whose use and colour are uncertain. The three existing flush covers retain their original finish.
 
-## Integration
+## In the simulator
 
-Keep the existing call to `addMainQuadPaving(details)` in `addInnerSchoolyard`. Import `finishMainQuadPaving` from `./main-quad-paving.js` in `school-car-park.js`. In its local `add` function, call `if (builder === details) finishMainQuadPaving(details, mesh)` immediately after `const mesh = builder.mesh(groundMaterial(kind), order)`. The hook adds stone grain and a directional brushed finish to this module's vertices in the existing draw call. Movement uses the existing terrain.
+The flagstones and concrete share the existing paving draw call. World-space grain gives the stone a fine fleck and the concrete a brushed finish. Both follow the walking terrain.
 
 The Science start is at (40, 99). For the long courses, stand at (31.5, 133) looking towards (56, 120.6). The cut-stone join is at (20.9, 66.9). Coordinates are game X/Z metres. [Player-height views of the four paving details](../docs/main-quad-paving.jpg)
