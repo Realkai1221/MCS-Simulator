@@ -96,7 +96,7 @@ test('the hard surface spans the common run-off and stops at all four mapped edg
 test('hard courts use the new surface while grass courts keep their original paint and turf',()=>{
   function art() {
     return {fills:0,lines:0,add(){},box(){},
-      surface(points){if(points.every(p=>p[1]<.3))this.fills++;},
+      surface(points,color){if(color==='#598878' || color==='#8ca872')this.fills++;},
       beam(a,b,w,d,color){if(color==='#eceadf')this.lines++;}
     };
   }
@@ -110,7 +110,12 @@ test('hard courts use the new surface while grass courts keep their original pai
   for(const [x,z] of mast) {
     assert.equal(pointInRing(x,z,apron)||existing.contains(x,z),false,'Mast clears the apron and other fixtures');
   }
-  assert.equal(scene.getObjectByName('Milham Ford tennis nets').visible,true);
+  const courtNets=scene.getObjectByName('Milham Ford tennis nets');
+  assert.equal(courtNets.visible,true);
+  const binding=courtNets.geometry.getAttribute('netBinding');
+  for(let i=0;i<binding.count;i++) {
+    assert.equal(binding.getX(i),i%60<48 ? 1 : 0,'Only the centre nets carry the foot cord');
+  }
   assert.deepEqual([hard.fills,hard.lines],[0,0]);
   const grass=art(),control=courts.slice(0,1);
   drawTennisCourts(new THREE.Scene(),grass,control,flatTerrain.height,'Grass control',true);

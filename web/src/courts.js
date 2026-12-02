@@ -73,10 +73,9 @@ export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=
       const d=at(0,va,top(va)), e=at(0,vb,top(vb));
       if (detailedNets) {
         const hemA=at(0,va,top(va)-.056), hemB=at(0,vb,top(vb)-.056);
-        netting.panel(a,b,hemB,hemA,.045,'#242b2a');
+        netting.panel(a,b,hemB,hemA,.045,'#242b2a',false,true);
         art.surface([hemA,hemB,e,d],'#f3f1e7');
         art.beam(d,e,.018,.018,'#e2dfd2');
-        art.beam(a,b,.014,.014,'#3d4541');
       } else {
         netting.panel(a,b,e,d,.045,'#364849');
         art.beam(d,e,.034,.045,'#e4e1cf');
@@ -85,9 +84,10 @@ export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=
     for (const v of [-reach,reach]) {
       if (detailedNets) {
         const [x,y,z]=at(0,v,surfaceRise);
-        art.add('round',x,y+.55,z,.046,1.10,.046,'#303431');
-        art.add('round',x,y+1.114,z,.052,.028,.052,'#464b45');
-        art.add('round',x,y+.017,z,.076,.034,.076,'#62635a');
+        const rotation=[0,-frame.angle,0];
+        art.box(x,y+.55,z,.085,1.10,.085,'#303431',rotation);
+        art.box(x,y+1.114,z,.092,.028,.092,'#464b45',rotation);
+        art.box(x,y+.017,z,.14,.034,.14,'#62635a',rotation);
       } else art.beam(at(0,v,surfaceRise-.025),at(0,v,surfaceRise+1.135),.07,.07,'#475754');
     }
     if (detailedNets) {
