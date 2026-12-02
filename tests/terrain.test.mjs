@@ -133,6 +133,33 @@ test('Christ Church switches the playing surfaces, goals and net collisions toge
   }
 });
 
+test('the three all-weather courts keep their floor and nets while the adjacent lawn changes season',()=>{
+  const surface=scene.getObjectByName('Christ Church all-weather surfaces');
+  const apron=scene.getObjectByName('Christ Church all-weather run-offs');
+  const markings=scene.getObjectByName('Christ Church all-weather court markings');
+  const outfield=scene.getObjectByName('Christ Church outfield and cricket square');
+  const lawns=scene.getObjectByName('Christ Church lawn surfaces');
+  const stop=world.landmarks.find(p=>p.id==='christ-church-courts');
+  assert.ok(stop && !world.collides(stop.x,stop.z));
+  assert.ok(markings.renderOrder>surface.renderOrder && surface.renderOrder>apron.renderOrder);
+  assert.equal(lawns.geometry.attributes.courtMetres.count,lawns.geometry.attributes.position.count);
+  const ray=new THREE.Raycaster();
+  for(const season of ['winter','summer']) {
+    world.setSeason(season);
+    assert.equal(outfield.material.userData.summer.value,Number(season==='summer'));
+    assert.equal(lawns.parent.visible,season==='summer');
+    for(const id of ['w925232317','w925232318','w925232319']) {
+      const court=frameOf(ringOf(data.areas.find(a=>a.id===id).r[0]));
+      assert.ok(world.collides(court.x,court.z),'physical centre net on '+id);
+      const x=court.x+3*Math.cos(court.angle),z=court.z+3*Math.sin(court.angle);
+      ray.set(new THREE.Vector3(x,30,z),new THREE.Vector3(0,-1,0));
+      const hit=ray.intersectObject(surface)[0];
+      assert.ok(hit && Math.abs(hit.point.y-terrain.height(x,z))<.14,'floor follows the court terrain');
+      assert.equal(world.collides(x,z),false,'clear playing surface');
+    }
+  }
+});
+
 test('the Iffley Road exteriors sit on their mapped foundations and the arrival faces a building',()=>{
   for(const [id,kind] of IFFLEY_MODELS) {
     const record=data.buildings.find(b=>b.id===id);

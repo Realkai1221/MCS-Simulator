@@ -32,28 +32,30 @@ function drawBallStop(netting,art,at,u) {
   return [[...edge.map(([v,depth])=>corner(v,depth)),...edge.reverse().map(([v,depth])=>corner(v,-depth))]];
 }
 
-export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=false}={}) {
+export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=false,netsOnly=false,surfaceRise=.125}={}) {
   const netting = new SportsNet(), barriers = [];
   for (const court of courts) {
     const frame = frameOf(ringOf(court.r[0])), l = frame.length/2, w = frame.width/2;
     const c = Math.cos(frame.angle), s = Math.sin(frame.angle);
     const at = (u,v,h) => {
       const x=frame.x+u*c-v*s, z=frame.z+u*s+v*c;
-      return [x,ground(x,z)+h,z];
+      return [x,ground(x,z)+h+surfaceRise-.125,z];
     };
-    const paint = (u,v,uu,vv) => art.beam(at(u,v,.16),at(uu,vv,.16),.056,.025,'#eceadf');
-    // Subdivide the surface so that the baselines and net follow the surveyed ground.
-    for (let u = -l; u < l; u += 3) {
-      const end = Math.min(u+3,l);
-      art.surface([at(u,-w,.125),at(end,-w,.125),at(end,w,.125),at(u,w,.125)],
-        grass?'#8ca872':'#598878',grass?'grass':'plain');
-      for(const v of [-w,-w*.75,w*.75,w]) paint(u,v,end,v);
-    }
-    for (const end of [-1,1]) {
-      paint(end*l,-w,end*l,w);
-      paint(end*6.40,-w*.75,end*6.40,w*.75);
-      paint(0,0,end*6.40,0);
-      paint(end*l,0,end*(l-.20),0);
+    if(!netsOnly) {
+      const paint = (u,v,uu,vv) => art.beam(at(u,v,.16),at(uu,vv,.16),.056,.025,'#eceadf');
+      // Subdivide the surface so that the baselines and net follow the surveyed ground.
+      for (let u = -l; u < l; u += 3) {
+        const end = Math.min(u+3,l);
+        art.surface([at(u,-w,.125),at(end,-w,.125),at(end,w,.125),at(u,w,.125)],
+          grass?'#8ca872':'#598878',grass?'grass':'plain');
+        for(const v of [-w,-w*.75,w*.75,w]) paint(u,v,end,v);
+      }
+      for (const end of [-1,1]) {
+        paint(end*l,-w,end*l,w);
+        paint(end*6.40,-w*.75,end*6.40,w*.75);
+        paint(0,0,end*6.40,0);
+        paint(end*l,0,end*(l-.20),0);
+      }
     }
     const reach = w+.45, top = v => .125+.914+.155*(v/reach)**2;
     for (let i=0; i<8; i++) {

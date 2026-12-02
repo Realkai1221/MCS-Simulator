@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {ringOf} from './geom.js';
 import {frameOf} from './world-data.js';
+import {addTurfSampling} from './playing-turf.js';
 
 const aerialCorners = [[-46.8,343.8],[7.6,314.5],[53.0,397.2],[-.7,427.2]];
 const aerialSource = 'https://environment.data.gov.uk/KB6uNVj5ZcJr7jUP/ArcGIS/rest/services/Vertical_Aerial_Photography_Catalogues/FeatureServer/0/32002';
@@ -43,6 +44,7 @@ function markedGrass() {
   const turf = new THREE.Color('#83a76a'), chalk = new THREE.Color('#ececdb');
   material.customProgramCacheKey = () => 'christ-church-marked-grass-v1';
   material.onBeforeCompile = shader => {
+    addTurfSampling(shader);
     shader.uniforms.turfColour = {value:turf};
     shader.uniforms.chalkColour = {value:chalk};
     shader.vertexShader = `attribute vec2 pitchMetres;
@@ -83,8 +85,11 @@ function markedGrass() {
                       clamp(.12/footprint,.72,1.);
         float stripe = smoothstep(-.22,.22,sin((p.x+h.x)/h.x*3.14159265*10.));
         float wear = sin(p.x*.27+p.y*.16)*sin(p.y*.31-p.x*.12);
-        float grass = .93+.135*stripe+.025*wear;
-        diffuseColor.rgb = mix(turfColour*grass, chalkColour, paint);
+        float grain = sward(turfXZ);
+        float grass = (.85+.135*stripe+.025*wear)*grain;
+        float goalWear=exp(-inward*inward/21.-p.y*p.y/27.);
+        vec3 pitchColour=mix(turfColour,vec3(.246,.221,.128),.57*goalWear);
+        diffuseColor.rgb = mix(pitchColour*grass, chalkColour*(.90+.10*grain), paint);
       `);
   };
   return material;

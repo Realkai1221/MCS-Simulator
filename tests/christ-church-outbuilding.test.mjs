@@ -37,6 +37,17 @@ test('courtside roof has two parallel surveyed ridges and a continuous low valle
   for (const [x,z] of [[-82.85,317.28],[-85.42,318.87]]) {
     assert.equal(trace(x,z)?.object.name,'Campus glass surfaces');
   }
+  // Trace parallel to the ridge, halfway between two tile courses and clear
+  // of the ridge cap or lights. The curved rolls have shallow physical relief.
+  const s=.162, strip=[];
+  for(let i=0;i<=36;i++) {
+    const t=.10+i*.0008;
+    const x=(1-t)*(-84.9+7.4*s)+t*(-95.8+7.5*s);
+    const z=(1-t)*(304+12.2*s)+t*(310.7+12.2*s);
+    strip.push(trace(x,z).point.y);
+  }
+  const relief=Math.max(...strip)-Math.min(...strip);
+  assert.ok(relief>.018&&relief<.035,`Tile roll relief was ${relief} m`);
   for (const [x,z] of [[-85,302],[-76,316],[-97,311],[-88,325]]) assert.equal(trace(x,z),undefined);
 });
 

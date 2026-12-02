@@ -54,6 +54,7 @@ assert.ok(nearCottages.every(b=>b.roofFit?.ridge.length===4),'surveyed ridges ab
 const highlighted = new Map(map.mapFeatures.map(feature => [feature.name, feature]));
 for (const [id,name] of [['pavilion','School Field Pavilion'],['school-quad','Main School Quad'],['school-frontage','Cowley Place Frontage'],
   ['cowley-place-walk','Cowley Place Walk'],
+  ['christ-church-courts','Christ Church All-Weather Courts'],
   ['christ-church-pavilion','Christ Church Sports Pavilion']]) {
   const stop=map.landmarks.find(p=>p.id===id);
   assert.ok(stop?.name===name && Number.isFinite(stop.yaw),name+' has its own walkable arrival');

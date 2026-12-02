@@ -1,11 +1,15 @@
 import * as THREE from 'three';
-import {ringOf} from './geom.js';
-import {Footprints,frameOf} from './world-data.js';
+import {Footprints} from './world-data.js';
 import {drawTennisCourts} from './courts.js';
 import {makeArt} from './world-art.js';
 import {SportsNet} from './sports-net.js';
 import {christChurchPitches, drawFootballPitches} from './football-pitches.js';
 import {drawCricketSquare} from './cricket-square.js';
+
+import {drawCourtFinishes,grassCourtIds,hardCourtIds,netballId} from './christ-church-courts.js';
+import {drawChristChurchCourtFixtures} from './christ-church-court-fixtures.js';
+import {drawPavilionForecourt} from './pavilion-forecourt.js';
+import {drawPracticeNets} from './cricket-practice.js';
 
 function pitchPoint(frame,terrain) {
   const c=Math.cos(frame.angle), s=Math.sin(frame.angle);
@@ -42,46 +46,9 @@ function drawGoal(art,nets,frame,end,terrain,obstacles) {
   netWall(obstacles,at(2,-half),at(2,half));
 }
 
-// The builder records four lanes, a 4 m green frame and two shades of
-// artificial turf. The OSM polygon locates the 26 m facility on the survey.
-function drawPracticeNets(art,nets,record,terrain,obstacles) {
-  const frame=frameOf(ringOf(record.r[0]));
-  const at=pitchPoint(frame,terrain), l=frame.length/2, w=frame.width/2;
-  const lanes=4, stations=4, steel='#39674f', cord='#344e40';
-  // The run-ups approach from the open playing field at the southern end.
-  const back=Math.sin(frame.angle)>0 ? -l : l;
-  const uAt=i=>back*(1-2*i/stations), vAt=i=>-w+2*w*i/lanes;
-  for(let row=0;row<stations;row++) {
-    const u=uAt(row), next=uAt(row+1);
-    for(let lane=0;lane<=lanes;lane++) {
-      const v=vAt(lane), a=at(u,v), b=at(next,v), d=at(u,v,4), c=at(next,v,4);
-      if (lane===0 || lane===lanes) {
-        art.beam(a,d,.065,.065,steel);
-        if(row===stations-1) art.beam(b,c,.065,.065,steel);
-      }
-      art.beam(d,c,.034,.034,steel);
-      nets.panel(a,b,c,d,.05,cord);
-      netWall(obstacles,a,b);
-      if (lane===lanes) continue;
-      const other=vAt(lane+1);
-      const turf=(left,right,tint)=>art.surface([at(u,left,.10),at(next,left,.10),at(next,right,.10),at(u,right,.10)],tint,'grass');
-      turf(v,v+.36,'#447653'); turf(v+.36,other-.36,'#779264'); turf(other-.36,other,'#447653');
-      nets.panel(d,c,at(next,other,4),at(u,other,4),.05,cord);
-      if(row===0) {
-        nets.panel(a,at(u,other),at(u,other,4),d,.05,cord);
-        netWall(obstacles,a,at(u,other));
-      }
-    }
-    art.beam(at(u,-w,4),at(u,w,4),.075,.075,steel);
-  }
-  art.beam(at(-back,-w,4),at(-back,w,4),.075,.075,steel);
-}
-
-// These eleven marked rectangles are on the eastern grass lawn. The three
-// hard courts beyond the pavilion are a separate facility.
-const grassCourts = new Set(Array.from({length:11},(_,i)=>'w'+(925232323+i)));
-export function isSeasonalPitch(area) {
-  return area.id==='w122664721' || grassCourts.has(area.id);
+export function hasChristChurchSurface(area) {
+  return ['w122664721','w940696212',netballId].includes(area.id) ||
+    grassCourtIds.has(area.id) || hardCourtIds.has(area.id);
 }
 
 export function drawChristChurchSports(scene,data,terrain,season) {
@@ -99,13 +66,19 @@ export function drawChristChurchSports(scene,data,terrain,season) {
   }
   goalNets.finish(football,'Christ Church goal nets');
   goals.finish();
-  const summerArt=makeArt(summer);
-  const tennisWalls=drawTennisCourts(summer,summerArt,data.areas.filter(a=>grassCourts.has(a.id)),terrain.height,'Christ Church grass',true);
+  const art=makeArt(group),summerArt=makeArt(summer);
+  const lawns=data.areas.filter(a=>grassCourtIds.has(a.id)), hard=data.areas.filter(a=>hardCourtIds.has(a.id));
+  drawCourtFinishes(summer,lawns,terrain,{grass:true});
+  drawCourtFinishes(group,hard,terrain,{netball:data.areas.find(a=>a.id===netballId)});
+  const tennisWalls=drawTennisCourts(summer,summerArt,lawns,terrain.height,'Christ Church grass',true,{netsOnly:true,surfaceRise:.048});
+  const obstacles=drawTennisCourts(group,art,hard,terrain.height,'Christ Church all-weather',false,{netsOnly:true,surfaceRise:.048,detailedNets:true});
+  obstacles.push(...drawChristChurchCourtFixtures(group,art,hard,terrain));
+  tennisWalls.push(...drawPavilionForecourt(art,summerArt,data,terrain));
   if(frames.length) drawCricketSquare(summerArt,terrain);
   summerArt.finish();
-  const art=makeArt(group), nets=new SportsNet(), obstacles=[];
+  const nets=new SportsNet();
   const practice=data.areas.find(a=>a.id==='w940696212');
-  if (practice) drawPracticeNets(art,nets,practice,terrain,obstacles);
+  if (practice) drawPracticeNets(group,art,nets,practice,terrain,obstacles);
   nets.finish(group,'Christ Church cricket nets');
   art.finish();
   scene.add(group);

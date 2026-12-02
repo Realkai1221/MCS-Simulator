@@ -6,6 +6,7 @@ import { flatTerrain, foundation } from './terrain.js';
 import { surveyGround } from './terrain-mesh.js';
 import { canopyLeafLayer, crownGeometries, crownLayout, crownMaterial, trunkGeometry } from './foliage.js';
 import { groundMaterial } from './ground-material.js';
+import {turfMaterial} from './playing-turf.js';
 import { buildRoadscape } from './roadscape.js';
 import { createGroundIndex } from './walkable-ground.js';
 import { drawSpitLawn } from './school-field-paths.js';
@@ -158,6 +159,11 @@ export class City {
     if (!measured) L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], 0, rgb(GROUND));
     for (const a of d.areas) {
       const kind = AREA_KINDS[a.k];
+      if(a.id==='r12604939') {
+        layers.christChurchLawn=new FlatBuilder(measured,5);
+        layers.christChurchLawn.poly(a.r.map(ringOf),.015,rgb('#759855'));
+        continue;
+      }
       if (a.id==='w926160943') {
         // The six marked Milham Ford courts share a single all-weather apron.
         L('hardCourts').poly(a.r.map(ringOf),.035,rgb('#78a18e'));
@@ -179,7 +185,15 @@ export class City {
     if(streetDetails) this.group.add(streetDetails);
     const grass = groundMaterial('grass'), path = groundMaterial('path');
     const base=groundMaterial('grass');
-    applyAerialGround(base, grass);
+    const field=layers.christChurchLawn;
+    if(field) {
+      this.fieldTurf=turfMaterial('outfield');
+      const lawn=field.mesh(this.fieldTurf,-98.9);
+      lawn.name='Christ Church outfield and cricket square';
+      lawn.frustumCulled=true;
+      this.group.add(lawn);
+    }
+    applyAerialGround(base,grass,...(field?[this.fieldTurf]:[]));
     base.depthTest=true;
     base.depthWrite=true;
     const surface = {base, area1:grass, area2:groundMaterial('pitch'), area3:this.waterMat,
@@ -280,6 +294,7 @@ export class City {
   setSeason(name) {
     if (this.season === name) return;
     this.season = name;
+    if(this.fieldTurf) this.fieldTurf.userData.summer.value=Number(name==='summer');
     const season = SEASONS[name] || SEASONS.summer;
     const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), scale = new THREE.Vector3();
     const colour = new THREE.Color();

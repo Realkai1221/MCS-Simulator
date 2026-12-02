@@ -31,7 +31,7 @@ export function drawChristChurchOutbuilding(art, record) {
   const peak = record.h, valley = peak-1.75, eave = peak-2.02;
   const stations = [-.13, width*.25, width*.49, width*.735, width+.13];
   const levels = [eave, peak, valley, peak-.04, eave];
-  const wallBrick = '#ac7056', tile = ['#996c59','#b87e5d','#926b5c','#bb805c'];
+  const wallBrick = '#ac7056', terracotta = ['#aa735a','#b68161','#ab785b','#ae7960','#b27b5b'];
   const rainwater = '#484c49', fascia = '#5c5047';
   const bottom = -1.02; // The south-west corner is 0.74 m below the median foundation.
   const end0 = -.14, end1 = depth+.14;
@@ -45,7 +45,25 @@ export function drawChristChurchOutbuilding(art, record) {
       face([[l,roofY(l)+lift,v0],[l,roofY(l)+lift,v1],
         [r,roofY(r)+lift,v1],[r,roofY(r)+lift,v0]],color,material);
     }
-    roofPanel(left,right,end0,end1,0,tile[i],'slate');
+    // The courtside photograph shows rounded clay profiles catching the light
+    // from eave to ridge. Keep a solid shadow-casting underlay below the clay.
+    roofPanel(left,right,end0,end1,-.015,terracotta[0],'slate');
+    const rolls=Math.round((end1-end0)/.25), tileWidth=(end1-end0)/rolls;
+    const profile=[[0,0],[.29,0],[.49,.027],[.66,.021],[1,0]];
+    for(let j=0;j<rolls;j++) {
+      const clay=terracotta[(j+Math.floor(j/7)+i)%terracotta.length];
+      for(let k=1;k<profile.length;k++) {
+        const [s0,h0]=profile[k-1],[s1,h1]=profile[k];
+        const v0=end0+(j+s0)*tileWidth,v1=end0+(j+s1)*tileWidth;
+        face([[left,roofY(left)+h0,v0],[left,roofY(left)+h1,v1],
+          [right,roofY(right)+h1,v1],[right,roofY(right)+h0,v0]],clay);
+      }
+    }
+    const courses=Math.round(Math.hypot(right-left,levels[i+1]-levels[i])/.34);
+    for(let j=1;j<courses;j++) {
+      const u=left+(right-left)*j/courses;
+      roofPanel(u-.012,u+.012,end0,end1,.029,'#8c6653');
+    }
     const wallLeft = Math.max(0,left), wallRight = Math.min(width,right);
     for (const [v,verge] of [[0,end0],[depth,end1]]) {
       face([[wallLeft,bottom,v],[wallRight,bottom,v],

@@ -37,7 +37,7 @@ import { drawStHildasFrontage } from './st-hildas-frontage.js';
 import { drawStHildasSouth } from './st-hildas-south.js';
 import { HILDAS_HALL_ID, drawHildasHall } from './st-hildas-hall.js';
 import { ANNIVERSARY_ID, anniversaryGroundPolygons, drawAnniversaryBuilding } from './st-hildas-anniversary.js';
-import { drawChristChurchSports, isSeasonalPitch } from './christ-church-sports.js';
+import { drawChristChurchSports, hasChristChurchSurface } from './christ-church-sports.js';
 import { CHRIST_CHURCH_OUTBUILDING_ID, drawChristChurchOutbuilding, fitsChristChurchOutbuilding } from './christ-church-outbuilding.js';
 import { campusDestinations } from './sports-destinations.js';
 import { streetPlaces } from './street-places.js';
@@ -289,6 +289,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
     destinationView('sports-hall',[42,14,234],[6.3,4.2,220.5],.12),
     destinationView('milham-ford',[9.52,1.76,196.32],[14.3,1.82,190.7],.035),
     destinationView('christ-church-sports-ground',[106,80,437],[3,1,338]),
+    destinationView('christ-church-courts',[-99.9,1.72,369.2],[-86.7,0,346.5],.024),
     destinationView('christ-church-pavilion',[-16,8.0,322],[-49,2.3,303],.08),
     ...streetPlaces.map(p=>destinationView(p.id,p.eye,p.target,p.arc)),
   ].filter(Boolean);
@@ -297,7 +298,7 @@ function titleViews(frames,bridges,landmarks,buildings,terrain) {
 export function createWorld(scene,data,options={}) {
   const selected=data.buildings.filter(b=>!MODELS.has(b.id) && !mappedExterior(b)
     && b.id!==HILDAS_PAVILION_ID && b.id!==BOTANIC_GATEWAY_ID);
-  const city=new City({...data,buildings:selected,areas:data.areas.filter(a=>!isSeasonalPitch(a))},options);
+  const city=new City({...data,buildings:selected,areas:data.areas.filter(a=>!hasChristChurchSurface(a))},options);
   scene.add(city.group);
   const terrain=options.terrain ?? flatTerrain;
   const season=options.season || 'summer';
