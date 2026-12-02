@@ -3,7 +3,8 @@ import {FlatBuilder, rgb, ringOf} from './geom.js';
 import {groundMaterial} from './ground-material.js';
 import {parkingApron, parkingLayout, parkingVerge, parkedVehicles, schoolParkingId} from './parking-layout.js';
 import {drawParkedVehicles, parkingObstacles} from './parked-vehicles.js';
-import {addInnerSchoolyard} from './inner-schoolyard.js';
+import {addInnerSchoolyard, addKingballPaint} from './inner-schoolyard.js';
+import {addRecordFootway} from './record-footway.js';
 
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const hump={x:-9.8,z:155.1,dx:.49,dz:.872};
@@ -68,20 +69,16 @@ export function drawSchoolCarPark(scene,data,terrain) {
   // and the speed hump on the same 2 m survey surface.
   const measured=terrain.bounds?terrain:null, surface=new FlatBuilder(measured,1.5);
   const details=new FlatBuilder(measured,1.5), planting=new FlatBuilder(measured,1.5);
+  const courtPaint=new FlatBuilder(measured,1.5);
   const asphalt=rgb('#787673'), kerb=rgb('#b4b1a5'), paint=rgb('#e3dfcf');
   addInnerSchoolyard(surface,details,planting);
+  addKingballPaint(courtPaint);
   surface.poly(area.r.map(ringOf),.045,asphalt);
   surface.poly([parkingApron],.045,asphalt);
   planting.poly([parkingVerge],.05,rgb('#879865'));
   details.ribbon([...parkingVerge,parkingVerge[0]],.18,.065,kerb);
 
-  // Footway under the sixth-form centre's colonnade and its flush stone edge.
-  details.poly([[[30.85,147.12],[-.72,164.52],[-1.59,162.98],[29.95,145.54]]],.057,rgb('#b6afa1'));
-  details.ribbon([[29.95,145.54],[-1.59,162.98]],.17,.062,kerb);
-  for(let i=1;i<30;i++) {
-    const edge=mix([29.95,145.54],[-1.59,162.98],i/30);
-    details.ribbon([edge,[edge[0]+.89,edge[1]+1.55]],.022,.061,rgb('#99958d'),false);
-  }
+  addRecordFootway(details);
 
   // Tree pit recorded on the entrance axis, also visible in Tim Ronalds' quad photographs.
   const bed=[[-1.96,150.30],[.28,149.04],[1.03,150.40],[-1.21,151.66]];
@@ -121,6 +118,7 @@ export function drawSchoolCarPark(scene,data,terrain) {
   }
   add(surface,'parking',-80,'School car park asphalt');
   add(planting,'grass',-79,'Entrance quad planting');
+  add(courtPaint,'kingball',-78.5,'Main quad Kingball paint');
   add(details,'path',-78,'Entrance quad paving and bay markings');
   add(crown,'road',-77,'Cowley Place entrance hump');
   drawParkedVehicles(scene,terrain,parkedVehicles);

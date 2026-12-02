@@ -38,7 +38,9 @@ export function addInnerSchoolyard(surface,details,planting) {
   details.ribbon([...bed,bed[0]],.14,.065,rgb('#aaa99a'),false);
 
   addMainQuadPaving(details);
+}
 
+export function addKingballPaint(details) {
   const green=rgb('#658275'), white=rgb('#e5e4d5');
   for (const {corner,across,along} of courts) {
     const at=([u,v])=>[corner[0]+across[0]*u+along[0]*v,corner[1]+across[1]*u+along[1]*v];

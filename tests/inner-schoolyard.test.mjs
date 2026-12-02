@@ -10,18 +10,38 @@ registerHooks({resolve(specifier,context,next) {
 }});
 const THREE=await import('three');
 const {FlatBuilder,pointInRing,ringOf}=await import('../web/src/geom.js');
-const {addInnerSchoolyard}=await import('../web/src/inner-schoolyard.js');
+const {addInnerSchoolyard,addKingballPaint}=await import('../web/src/inner-schoolyard.js');
 const {addMainQuadPaving}=await import('../web/src/main-quad-paving.js');
 const {parkingLayout}=await import('../web/src/parking-layout.js');
+const {addRecordFootway}=await import('../web/src/record-footway.js');
 const data=JSON.parse(readFileSync(new URL('data/world.json',page)));
 const terrain={bounds:data.bounds,height:(x,z)=>2+.02*x+.04*z};
 const builders=[new FlatBuilder(terrain),new FlatBuilder(terrain),new FlatBuilder(terrain)];
 addInnerSchoolyard(...builders);
-const [asphalt, paint, bed]=builders.map(builder=>builder.mesh(new THREE.MeshBasicMaterial(),0));
+const [asphalt, yardDetails, bed]=builders.map(builder=>builder.mesh(new THREE.MeshBasicMaterial(),0));
+const courtPaint=new FlatBuilder(terrain);
+addKingballPaint(courtPaint);
+const paint=courtPaint.mesh(new THREE.MeshBasicMaterial(),0);
 const down=new THREE.Vector3(0,-1,0);
 function hits(mesh,x,z) {
   return new THREE.Raycaster(new THREE.Vector3(x,40,z),down).intersectObject(mesh,false);
 }
+
+test('the colonnade kerb meets the painted ends of the parking bays along the sloping frontage',()=>{
+  const builder=new FlatBuilder(terrain,1.5);
+  addRecordFootway(builder);
+  const walk=builder.mesh(new THREE.MeshBasicMaterial(),0);
+  // These two corners come from the transport plan. Probe both sides of
+  // each divider to catch a straight, constant-width footway cutting through it.
+  const bays=parkingLayout.spaces[2].length;
+  for(let i=0;i<bays;i++) {
+    const x=18.89-20.71*i/bays, z=151.73+11.8*i/bays;
+    assert.equal(hits(walk,x-.03,z-.05).length,0,'Paint lands on the tarmac');
+    const px=x+.03,pz=z+.05;
+    const y=hits(walk,px,pz)[0]?.point.y;
+    assert.ok(Math.abs(y-terrain.height(px,pz)-.060)<.006,'Kerb meets the row');
+  }
+});
 
 test('the courtyard joins the parking edge without paving the tree bed, buildings or Big School forecourt',()=>{
   for (const [x,z] of [[22.8,131],[25,138],[32,100],[28,70],[61,114]]) {
@@ -58,7 +78,7 @@ test('surveyed paving follows the sloping yard edge and returns to the Richard R
   const builder=new FlatBuilder(terrain,1.5);
   addMainQuadPaving(builder);
   const paving=builder.mesh(new THREE.MeshBasicMaterial(),0);
-  assert.ok(hits(paint,27.70,144.43).length,'Paved return reaches the playable ground batch');
+  assert.ok(hits(yardDetails,27.70,144.43).length,'Paved return reaches the playable ground batch');
   // Walk from the south-west return around Colin Sanders; check both other
   // playground margins and one of the flush castings out on the blacktop.
   for(const [x,z] of [[27.70,144.43],[25.03,138.93],[36.18,132.21],[54.70,121.19],

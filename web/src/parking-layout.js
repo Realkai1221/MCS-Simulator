@@ -2,12 +2,13 @@
 // Parking-row ends and widths come from the 2025 transport statement, Appendix A.
 // https://docs.planning.org.uk/20250915/8/T0XAKKMFLGA00/n371q34a42u6wi84.pdf#page=32
 export const schoolParkingId = 'w191317937';
+export const recordBayBack = [[18.89,151.73],[-1.82,163.53]];
 
 // Each row runs between the back corners. The last vector points into the aisle.
 const rows = [
   {back:[21,118.13], end:[22.8,147.84], depth:[-4.7,.06], count:12, transferAfter:9, transferWidth:1.1},
   {back:[.87,117.56], end:[-.83,136.94], depth:[6.29,.57], count:7},
-  {back:[18.89,151.73], end:[-1.82,163.53], depth:[-2.08,-3.67], count:10},
+  {back:recordBayBack[0], end:recordBayBack[1], depth:[-2.08,-3.67], count:10},
   {back:[.78,137.94], end:[-9.73,143.53], depth:[1.99,3.63], count:5},
   {back:[-16.06,161.48], end:[-11.51,169.83], depth:[3.76,-2.05], count:4},
 ];

@@ -8,6 +8,7 @@
 import { drawChristChurchPavilion } from './christ-church-pavilion.js';
 import { drawMusicFrontage } from './music-school-frontage.js';
 import { drawNorthLabRoof, drawScienceSetback } from './science-street.js';
+import { recordFlags } from './record-footway.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { ringArea, ringOf } from './geom.js';
 
@@ -642,10 +643,11 @@ function drawRichardRecord(art, ring, height, materials) {
   const inset = 2.10;
   // The level stone paving has a continuous footing where the quad slopes away.
   const lip = 0.16;
-  quad.slab(mainLength/2,-0.23,(lip-inset)/2,mainLength,0.54,inset+lip,sill);
-  for (let i=1;i<18;i++) {
-    quad.slab(mainLength*i/18,0.041,(lip-inset)/2,0.018,0.003,inset+lip,'#a69c88');
-  }
+  quad.slab(mainLength/2,-0.23,(lip-inset)/2,mainLength,0.54,inset+lip,'#aba496');
+  recordFlags(mainLength,-inset,lip,(u0,v0,u1,v1,tint)=>{
+    art.surface([quad.point(u0,.049,v0),quad.point(u1,.049,v0),
+      quad.point(u1,.049,v1),quad.point(u0,.049,v1)],tint);
+  });
   wall(quad,0,mainLength,0,3.05,-inset,brick,'masonry');
   wall(quad,0,mainLength,3.02,7.27,-0.42,brick,'masonry');
   wall(quad,0,mainLength,7.24,11.37,-0.17,brick,'masonry');
