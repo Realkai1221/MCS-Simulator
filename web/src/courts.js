@@ -1,12 +1,19 @@
 import {ringOf} from './geom.js';
 import {frameOf} from './world-data.js';
 import {SportsNet} from './sports-net.js';
+import {addMilhamLamps} from './milham-court-equipment.js';
+import {hasMilhamApron} from './milham-court-surface.js';
 
 // The six surveyed pitch polygons are the marked courts (roughly 24 × 11 m).
 export function drawMilhamFord(scene, art, data, ground) {
   const venue = data.mapFeatures?.find(f => f.id === 'milham-ford');
   const ids = new Set(venue?.courtIds);
-  return drawTennisCourts(scene,art,data.areas.filter(a=>ids.has(a.id)),ground,'Milham Ford',false,{ballStops:true});
+  const courts=data.areas.filter(a=>ids.has(a.id));
+  const hasSurface=hasMilhamApron(venue);
+  const barriers=drawTennisCourts(scene,art,courts,ground,'Milham Ford',false,{
+    netsOnly:hasSurface, ballStops:true, detailedNets:true, surfaceRise:hasSurface ? .035 : .125
+  });
+  return courts.length && hasSurface ? barriers.concat(addMilhamLamps(art,venue,ground)) : barriers;
 }
 
 // Freestanding practice equipment. Dimensions are illustrative. Each screen
@@ -32,7 +39,24 @@ function drawBallStop(netting,art,at,u) {
   return [[...edge.map(([v,depth])=>corner(v,depth)),...edge.reverse().map(([v,depth])=>corner(v,-depth))]];
 }
 
-export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=false}={}) {
+function drawCourtFloor(art,at,l,w,grass) {
+  const paint = (u,v,uu,vv) => art.beam(at(u,v,.16),at(uu,vv,.16),.056,.025,'#eceadf');
+  // Subdivide the surface so that the baselines and net follow the surveyed ground.
+  for (let u = -l; u < l; u += 3) {
+    const end = Math.min(u+3,l);
+    art.surface([at(u,-w,.125),at(end,-w,.125),at(end,w,.125),at(u,w,.125)],
+      grass?'#8ca872':'#598878',grass?'grass':'plain');
+    for(const v of [-w,-w*.75,w*.75,w]) paint(u,v,end,v);
+  }
+  for (const end of [-1,1]) {
+    paint(end*l,-w,end*l,w);
+    paint(end*6.40,-w*.75,end*6.40,w*.75);
+    paint(0,0,end*6.40,0);
+    paint(end*l,0,end*(l-.20),0);
+  }
+}
+
+export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=false,netsOnly=false,detailedNets=false,surfaceRise=.125}={}) {
   const netting = new SportsNet(), barriers = [];
   for (const court of courts) {
     const frame = frameOf(ringOf(court.r[0])), l = frame.length/2, w = frame.width/2;
@@ -41,28 +65,40 @@ export function drawTennisCourts(scene,art,courts,ground,venue,grass,{ballStops=
       const x=frame.x+u*c-v*s, z=frame.z+u*s+v*c;
       return [x,ground(x,z)+h,z];
     };
-    const paint = (u,v,uu,vv) => art.beam(at(u,v,.16),at(uu,vv,.16),.056,.025,'#eceadf');
-    // Subdivide the surface so that the baselines and net follow the surveyed ground.
-    for (let u = -l; u < l; u += 3) {
-      const end = Math.min(u+3,l);
-      art.surface([at(u,-w,.125),at(end,-w,.125),at(end,w,.125),at(u,w,.125)],
-        grass?'#8ca872':'#598878',grass?'grass':'plain');
-      for(const v of [-w,-w*.75,w*.75,w]) paint(u,v,end,v);
-    }
-    for (const end of [-1,1]) {
-      paint(end*l,-w,end*l,w);
-      paint(end*6.40,-w*.75,end*6.40,w*.75);
-      paint(0,0,end*6.40,0);
-      paint(end*l,0,end*(l-.20),0);
-    }
-    const reach = w+.45, top = v => .125+.914+.155*(v/reach)**2;
+    if (!netsOnly) drawCourtFloor(art,at,l,w,grass);
+    const reach=w+.45, top=v=>surfaceRise+.914+.155*(v/reach)**2;
     for (let i=0; i<8; i++) {
       const va=-reach+2*reach*i/8, vb=va+2*reach/8;
-      const a=at(0,va,.17), b=at(0,vb,.17), d=at(0,va,top(va)), e=at(0,vb,top(vb));
-      netting.panel(a,b,e,d,.045,'#364849');
-      art.beam(d,e,.034,.045,'#e4e1cf');
+      const a=at(0,va,surfaceRise+.045), b=at(0,vb,surfaceRise+.045);
+      const d=at(0,va,top(va)), e=at(0,vb,top(vb));
+      if (detailedNets) {
+        const hemA=at(0,va,top(va)-.056), hemB=at(0,vb,top(vb)-.056);
+        netting.panel(a,b,hemB,hemA,.045,'#242b2a');
+        art.surface([hemA,hemB,e,d],'#f3f1e7');
+        art.beam(d,e,.018,.018,'#e2dfd2');
+        art.beam(a,b,.014,.014,'#3d4541');
+      } else {
+        netting.panel(a,b,e,d,.045,'#364849');
+        art.beam(d,e,.034,.045,'#e4e1cf');
+      }
     }
-    for (const v of [-reach,reach]) art.beam(at(0,v,.1),at(0,v,1.26),.07,.07,'#475754');
+    for (const v of [-reach,reach]) {
+      if (detailedNets) {
+        const [x,y,z]=at(0,v,surfaceRise);
+        art.add('round',x,y+.55,z,.046,1.10,.046,'#303431');
+        art.add('round',x,y+1.114,z,.052,.028,.052,'#464b45');
+        art.add('round',x,y+.017,z,.076,.034,.076,'#62635a');
+      } else art.beam(at(0,v,surfaceRise-.025),at(0,v,surfaceRise+1.135),.07,.07,'#475754');
+    }
+    if (detailedNets) {
+      const [x,y,z]=at(0,0,surfaceRise), rotation=[0,-frame.angle,0];
+      // Centre webbing passes over the white headband and down to the anchor.
+      art.box(x,y+.464,z,.028,.914,.051,'#f5f2e5',rotation);
+      art.box(x,y+.092,z,.032,.024,.056,'#828781',rotation);
+      art.box(x,y+.012,z,.12,.017,.095,'#616864',rotation);
+      art.beam(at(0,reach,.77),at(.085,reach,.77),.028,.028,'#8f938b');
+      art.beam(at(.085,reach,.77),at(.085,reach,.66),.025,.025,'#525b56');
+    }
     barriers.push([[[-.07,-reach],[.07,-reach],[.07,reach],[-.07,reach]].map(([u,v])=>{
       const [x,,z] = at(u,v,0);
       return [x,z];

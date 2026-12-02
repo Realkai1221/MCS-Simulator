@@ -6,6 +6,7 @@ import { flatTerrain, foundation } from './terrain.js';
 import { surveyGround } from './terrain-mesh.js';
 import { canopyLeafLayer, crownGeometries, crownLayout, crownMaterial, trunkGeometry } from './foliage.js';
 import { groundMaterial } from './ground-material.js';
+import { createMilhamCourtSurface } from './milham-court-surface.js';
 import { buildRoadscape } from './roadscape.js';
 import { createGroundIndex } from './walkable-ground.js';
 import { drawSpitLawn } from './school-field-paths.js';
@@ -156,10 +157,15 @@ export class City {
     const measured = this.terrain.bounds ? this.terrain : null;
     const L = name => (layers[name] ||= new FlatBuilder(name === 'area3' ? null : measured));
     if (!measured) L('base').poly([[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], 0, rgb(GROUND));
+    const milham=d.mapFeatures?.find(f=>f.id==='milham-ford');
+    const courts=new Set(milham?.courtIds);
+    const courtSurface=createMilhamCourtSurface(milham,d.areas.filter(a=>courts.has(a.id)),this.terrain.height);
+    if (courtSurface) this.group.add(courtSurface);
     for (const a of d.areas) {
       const kind = AREA_KINDS[a.k];
+      if (courtSurface && (courts.has(a.id) || milham.osmIds?.includes(a.id) || a.id==='w926160943')) continue;
       if (a.id==='w926160943') {
-        // The six marked Milham Ford courts share a single all-weather apron.
+        // Older/incomplete map extracts can still display the shared green apron.
         L('hardCourts').poly(a.r.map(ringOf),.035,rgb('#78a18e'));
         continue;
       }
