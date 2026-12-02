@@ -14,9 +14,16 @@ export function addMilhamLamps(art,venue,ground) {
   const at=(u,h,v)=>[x+c*u-s*v,base+h,z+s*u+c*v];
   const steel='#a8aeac', bracket='#747e7c';
 
-  art.add('round',x,base+.07,z,.17,.14,.17,'#89908b');
-  art.add('round',x,base+3.3,z,.103,6.6,.103,steel);
-  art.add('round',x,base+9.10,z,.074,5,.074,steel);
+  // Keep the slender octagonal column with the existing court faces. Putting
+  // it in the campus cylinder batch extends that batch over all six courts.
+  const sections=[[0,.17],[.14,.17],[.145,.103],[6.6,.09],[6.61,.074],[11.60,.062]];
+  const ring=(i,[height,radius])=>at(radius*Math.cos(i*Math.PI/4),height,radius*Math.sin(i*Math.PI/4));
+  for (let j=1;j<sections.length;j++) {
+    for (let i=0;i<8;i++) {
+      const bottom=sections[j-1],top=sections[j];
+      art.surface([ring(i,bottom),ring(i,top),ring(i+1,top),ring(i+1,bottom)],j<3?'#89908b':steel);
+    }
+  }
   for(const [h,tilt] of [[11.03,.55],[11.55,.36]]) {
     art.beam(at(-.55,h,0),at(.55,h,0),.064,.075,bracket);
     for(const column of [-1,0,1]) {
